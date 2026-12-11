@@ -12,6 +12,7 @@ import { HighlightTop, IdeasPeek } from '../components/Ideas';
 import Scoreboard from '../components/Scoreboard';
 import { PropheticButton } from '../components/Prophetic';
 import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
+import { CounselButton } from '../components/Counsel';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -767,6 +768,8 @@ const Feed = () => {
 
         {/* Palavra profética: bem à vista, logo depois de publicar */}
         {user.role !== 'admin' && <PropheticButton />}
+        {/* Precisa conversar? Fala no privado com alguém da liderança */}
+        {!!user.churchId && user.role !== 'admin' && <CounselButton />}
         {!!user.churchId && <DailyQuestionCard />}
 
         {!user.birthDate && user.role !== 'admin' && <BirthDateAsk />}

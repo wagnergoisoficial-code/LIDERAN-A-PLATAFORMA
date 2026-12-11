@@ -41,6 +41,7 @@ const cargoRoutes = require('./routes/cargo.routes');
 const verticeRoutes = require('./routes/vertice.routes');
 const pointsRoutes = require('./routes/points.routes');
 const engageRoutes = require('./routes/engage.routes');
+const counselRoutes = require('./routes/counsel.routes');
 
 class App {
   constructor() {
@@ -166,6 +167,7 @@ class App {
     this.app.use('/api/vertice', verticeRoutes);
     this.app.use('/api/points', pointsRoutes);
     this.app.use('/api/engage', engageRoutes);
+    this.app.use('/api/counsel', counselRoutes);
 
     // 404 handler
     this.app.use((req, res) => {

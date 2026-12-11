@@ -238,6 +238,13 @@ class ConversationService {
       }),
     ]);
 
+    // "Precisa conversar?": a primeira resposta do conselheiro marca o pedido como respondido
+    try {
+      await this.prisma.counselRequest?.updateMany({ where: { conversationId, counselorId: user.id, answeredAt: null }, data: { answeredAt: now } });
+    } catch (error) {
+      console.error('Não foi possível marcar o pedido de conversa como respondido:', error.message);
+    }
+
     return this.formatMessage(message, user.id);
   }
 

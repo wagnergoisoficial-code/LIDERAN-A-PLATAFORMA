@@ -50,6 +50,7 @@ model Church {
   visitors       Visitor[]
   dailyQuestions DailyQuestion[]
   liveCodes      LiveCode[]
+  counselRequests CounselRequest[]
   songs          Song[]
   rollCalls      RollCall[]
 
@@ -76,6 +77,8 @@ model User {
   age               Int?
   birthDate         DateTime?
   gender            String?   // masculino | feminino
+  // Atende o "Precisa conversar?" (o líder marca quem é)
+  counselor         Boolean   @default(false)
   bio               String?
   skills            String? // JSON string of skills
   profileImage      String?
@@ -140,6 +143,8 @@ model User {
   visitorsInvited    Visitor[]          @relation("VisitorInviter")
   dailyAnswers       DailyAnswer[]
   liveCodeClaims     LiveCodeClaim[]
+  counselAsked       CounselRequest[]   @relation("CounselYouth")
+  counselReceived    CounselRequest[]   @relation("CounselCounselor")
 
   @@index([churchId])
   @@index([congregationId])
@@ -1091,4 +1096,26 @@ model LiveCodeClaim {
   @@unique([liveCodeId, userId])
   @@index([userId])
   @@map("live_code_claims")
+}
+
+// "Precisa conversar?": o jovem escolhe um conselheiro e a conversa vai para o PV dele.
+// Guarda só quando pediu e quando o conselheiro respondeu (para o relatório do líder, sem o texto).
+model CounselRequest {
+  id             String    @id @default(cuid())
+  conversationId String
+  createdAt      DateTime  @default(now())
+  answeredAt     DateTime?
+
+  churchId       String
+  church         Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  youthId        String
+  youth          User      @relation("CounselYouth", fields: [youthId], references: [id], onDelete: Cascade)
+  counselorId    String
+  counselor      User      @relation("CounselCounselor", fields: [counselorId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, createdAt])
+  @@index([conversationId, counselorId])
+  @@index([youthId])
+  @@index([counselorId])
+  @@map("counsel_requests")
 }

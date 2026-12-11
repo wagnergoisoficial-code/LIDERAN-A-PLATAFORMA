@@ -51,6 +51,7 @@ import VerticeHighlight from './pages/panel/VerticeHighlight';
 import VerticeQuestion from './pages/panel/VerticeQuestion';
 import VerticeLive from './pages/panel/VerticeLive';
 import SectorPost from './pages/panel/SectorPost';
+import Counselors from './pages/panel/Counselors';
 import { hasPanel, panelLabel } from './lib/cargos';
 import { Badges, BadgeContext, NO_BADGES } from './lib/badges';
 
@@ -724,6 +725,7 @@ export default function App() {
         <Route path="vertice/live" element={<PanelGuard area="vertice"><VerticeLive /></PanelGuard>} />
         <Route path="vertice/postar" element={<PanelGuard area="vertice"><SectorPost sector="vertice" /></PanelGuard>} />
         <Route path="lideranca/postar" element={<PanelGuard area="lideranca"><SectorPost sector="lideranca" /></PanelGuard>} />
+        <Route path="lideranca/conselheiros" element={<PanelGuard area="lideranca"><Counselors /></PanelGuard>} />
         <Route path="secretaria/postar" element={<PanelGuard area="secretario"><SectorPost sector="secretaria" /></PanelGuard>} />
         <Route path="ester/postar" element={<PanelGuard area="ester"><SectorPost sector="ester" /></PanelGuard>} />
       </Route>

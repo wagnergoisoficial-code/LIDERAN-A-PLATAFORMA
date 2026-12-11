@@ -596,6 +596,12 @@ export const api = {
     request('/conversations/prophetic', { method: 'POST', body: JSON.stringify(data) }),
   // Pergunta do dia e palavra-código da live
   getDailyQuestion: () => request('/engage/daily-question'),
+  // "Precisa conversar?"
+  getCounselors: () => request('/counsel/counselors'),
+  askCounsel: (data: { counselorId: string; content: string }) => request('/counsel', { method: 'POST', body: JSON.stringify(data) }),
+  getCounselManage: () => request('/counsel/manage'),
+  setCounselor: (userId: string, counselor: boolean) => request(`/counsel/counselors/${userId}`, { method: 'PUT', body: JSON.stringify({ counselor }) }),
+  getCounselReport: (quarter?: string) => request(`/counsel/report${quarter ? `?quarter=${encodeURIComponent(quarter)}` : ''}`),
   // Só o líder: zera o campeonato (escrevendo ZERAR)
   resetPoints: (confirm: string) => request('/points/reset', { method: 'POST', body: JSON.stringify({ confirm }) }),
   answerDailyQuestion: (option: number) => request('/engage/daily-question/answer', { method: 'POST', body: JSON.stringify({ option }) }),
