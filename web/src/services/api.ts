@@ -581,6 +581,16 @@ export const api = {
   // Campeonato das igrejas: placar do mês e pontos por ler a Bíblia
   getScoreboard: (month?: string) => request(`/points/scoreboard${month ? `?month=${month}` : ''}`),
   markBibleRead: (book: string, chapter: number) => request('/points/bible', { method: 'POST', body: JSON.stringify({ book, chapter }) }),
+  // Visitantes do culto (o visitante não tem conta; a secretaria confirma)
+  registerVisitor: (data: { rollCallId: string; ticket: string; name: string; invitedBy?: string }) =>
+    request('/attendance/visitor', { method: 'POST', body: JSON.stringify(data) }),
+  registerByCheckIn: (data: any) => request('/attendance/register', { method: 'POST', body: JSON.stringify(data) }),
+  getVisitors: () => request('/panel/visitors'),
+  confirmVisitor: (id: string, invitedById: string | null) =>
+    request(`/panel/visitors/${id}/confirm`, { method: 'POST', body: JSON.stringify({ invitedById }) }),
+  rejectVisitor: (id: string) => request(`/panel/visitors/${id}/reject`, { method: 'POST' }),
+  addVisitor: (rollCallId: string, data: { name: string; invitedById?: string | null }) =>
+    request(`/panel/attendance/${rollCallId}/visitors`, { method: 'POST', body: JSON.stringify(data) }),
   getRollCalls: () => request('/panel/attendance'),
   // Presença por QR: a tela da secretaria pede o código do momento; o jovem marca a presença
   getAttendanceQr: (id: string) => request(`/panel/attendance/${id}/qr`),

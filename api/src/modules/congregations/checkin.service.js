@@ -57,6 +57,17 @@ const validTicket = (rollCallId, ticket, now = Date.now()) => {
   return expected.length === given.length && crypto.timingSafeEqual(expected, given);
 };
 
+/** Sem conta: a chamada do QR, validada pelo bilhete (15 min) ou pelo código do momento. */
+const callForTicket = async (rollCallId, { ticket, token } = {}, now = Date.now()) => {
+  const id = String(rollCallId || '');
+  if (!validTicket(id, ticket, now) && !validToken(id, token, now)) {
+    throw new ValidationError('Este QR já mudou. Aponte a câmera de novo para a tela da secretaria.');
+  }
+  const call = await prisma().rollCall.findUnique({ where: { id }, select: { id: true, date: true, title: true, churchId: true, congregationId: true } });
+  if (!call || !isNearToday(call.date, now)) throw new NotFoundError('Chamada não encontrada');
+  return call;
+};
+
 /** Para a tela da secretaria: o código do momento, quanto tempo dura e quem já está presente. */
 const qrToken = async (user, rollCallId, now = Date.now()) => {
   const { church, congregationId } = await attendanceScope(user);
@@ -66,6 +77,7 @@ const qrToken = async (user, rollCallId, now = Date.now()) => {
       id: true, date: true, title: true,
       congregation: { select: { name: true } },
       present: { select: { user: { select: { id: true, name: true } } } },
+      visitors: { where: { status: { not: 'rejected' } }, select: { id: true, name: true, invitedByText: true }, orderBy: { createdAt: 'asc' } },
     },
   });
   if (!call) throw new NotFoundError('Chamada não encontrada');
@@ -77,6 +89,7 @@ const qrToken = async (user, rollCallId, now = Date.now()) => {
     title: call.title,
     congregation: call.congregation?.name || null,
     present: call.present.map((p) => p.user),
+    visitors: call.visitors || [],
   };
 };
 
@@ -112,4 +125,4 @@ const checkIn = async (user, rollCallId, token, now = Date.now(), ticket = null)
   return { title: call.title, alreadyMarked: !!existing, congregation: mine?.name || null, points: award?.points || 0 };
 };
 
-module.exports = { qrToken, checkIn, issueTicket, validToken, validTicket, sign, windowAt, isNearToday, WINDOW_MS };
+module.exports = { qrToken, checkIn, issueTicket, callForTicket, validToken, validTicket, sign, windowAt, isNearToday, WINDOW_MS };

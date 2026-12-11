@@ -115,6 +115,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   donations: '/painel/confirmar-doacoes',
   cargos: '/painel/cargos',
   idea: '/ideias',
+  visitors: '/painel/presenca',
 };
 
 // Para o administrador, os avisos de líderes e contas abrem a consola

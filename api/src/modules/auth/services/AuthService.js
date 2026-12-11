@@ -187,6 +187,42 @@ class AuthService {
     return this.formatAuthResponse(saved, this.signToken(saved));
   }
 
+  // Criar a conta pelo QR do culto: entra na comunidade da chamada e a presença já conta.
+  // Na chamada de uma igreja (Sede, Waterbury…), a pessoa já fica nessa igreja.
+  async registerByCheckIn(rollCallId, data) {
+    const checkin = require('../../congregations/checkin.service');
+    const points = require('../../points/points.service');
+    const { ticket, token, guardian, cargoTitle, ...rest } = data || {};
+    const call = await checkin.callForTicket(rollCallId, { ticket, token });
+    const prisma = getPrismaClient();
+    const church = await prisma.church.findUnique({ where: { id: call.churchId } });
+    const leader = church?.leaderID ? await prisma.user.findUnique({ where: { id: church.leaderID } }) : null;
+    if (!church || !leader || (leader.role !== 'admin' && !leader.leaderVerifiedAt)) {
+      throw new NotFoundError('Esta comunidade ainda não aceita cadastros pelo QR. Fale com o seu líder.');
+    }
+    const dto = new RegisterMemberDto({ ...rest, churchId: church.id });
+    if (dto.birthDate && !Number.isNaN(dto.birthDate.getTime()) && dto.age < 18) {
+      throw new ValidationError('Menores de 18 anos são cadastrados pelo líder da comunidade, com a autorização dos pais. Fale com o seu líder.');
+    }
+    dto.validate();
+
+    const { user } = await this.registerMember(dto, leader);
+    let saved = user;
+    if (call.congregationId) {
+      saved = await prisma.user.update({ where: { id: user.id }, data: { congregationId: call.congregationId } });
+    }
+    await prisma.rollCallPresence.create({ data: { rollCallId: call.id, userId: user.id } }).catch(() => {});
+    const award = await points.award({ userId: user.id, action: 'presenca', refId: call.id, day: new Date(call.date).toISOString().slice(0, 10) });
+    await notifyUser(leader.id, {
+      type: 'member_joined',
+      title: `${user.name} criou a conta pelo QR do culto`,
+      body: church.name,
+      linkId: user.id,
+      linkType: 'member',
+    });
+    return { ...this.formatAuthResponse(saved, this.signToken(saved)), checkIn: { title: call.title, points: award?.points || 0, congregation: award?.congregation || null } };
+  }
+
   signToken(user) {
     return JwtUtil.sign({
       id: user.id,

@@ -18,6 +18,19 @@ interface RollCall { id: string; date: string; title: string; presentIds: string
 // thenQr: depois de criar, abre o QR de presença
 interface Draft { id?: string; date: string; title: string; present: string[]; congregationId: string; base?: string[]; thenQr?: boolean }
 interface Congregation { id: string; name: string }
+interface Visitor {
+  id: string; name: string; invitedByText?: string | null; status: 'pending' | 'confirmed' | 'rejected'; createdAt: string;
+  invitedBy?: { id: string; name: string } | null; rollCall: { id: string; title: string; date: string; congregationId?: string | null };
+}
+
+// "joao" → João Silva: sem acentos e sem maiúsculas; só sugere quando há um único nome que combina
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const guessInviter = (text: string | null | undefined, members: { id: string; name: string }[]) => {
+  const t = plain(text || '');
+  if (t.length < 2) return '';
+  const hits = members.filter(m => plain(m.name).startsWith(t) || plain(m.name).split(' ')[0] === t.split(' ')[0]);
+  return hits.length === 1 ? hits[0].id : '';
+};
 
 // A participação conta as últimas chamadas
 const RECENT = 10;
@@ -37,6 +50,11 @@ const Attendance = () => {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [qrFor, setQrFor] = useState<string | null>(null);
+  const [visitors, setVisitors] = useState<Visitor[]>([]);
+  const [inviter, setInviter] = useState<Record<string, string>>({});
+  const [addingFor, setAddingFor] = useState<RollCall | null>(null);
+  const [newVisitor, setNewVisitor] = useState({ name: '', invitedById: '' });
+  const loadVisitors = () => api.getVisitors().then(res => setVisitors(res.data || [])).catch(() => setVisitors([]));
   const [congregations, setCongregations] = useState<Congregation[]>([]);
   // O auxiliar da secretaria só vê e faz a chamada da sua igreja
   const helperOf = !canOpen(user, 'secretario') && user?.cargo === 'auxiliar' ? user.congregationId || null : null;
@@ -49,6 +67,7 @@ const Attendance = () => {
       .catch(() => setMembers([]));
     api.getEvents().then(res => setEvents(res.data || [])).catch(() => setEvents([]));
     api.getCongregations().then(res => setCongregations(res.data.congregations || [])).catch(() => setCongregations([]));
+    loadVisitors();
   }, [user]);
 
   const congregationName = (id?: string | null) => (id ? congregations.find(c => c.id === id)?.name || 'Igreja' : 'Todas as igrejas');
@@ -116,6 +135,42 @@ const Attendance = () => {
   const closeQr = (presentIds: string[]) => {
     setCalls(list => (list || []).map(c => (c.id === qrFor ? { ...c, presentIds } : c)));
     setQrFor(null);
+    loadVisitors();
+  };
+
+  // Visitantes do QR: a secretaria confirma (e escolhe quem convidou) ou recusa
+  const pendingVisitors = visitors.filter(v => v.status === 'pending' && (!filter || !v.rollCall.congregationId || v.rollCall.congregationId === filter));
+  const inviterOf = (v: Visitor) => inviter[v.id] ?? guessInviter(v.invitedByText, members);
+  const confirmVisitor = async (v: Visitor) => {
+    try {
+      const res = await api.confirmVisitor(v.id, inviterOf(v) || null);
+      setVisitors(list => list.map(x => (x.id === v.id ? { ...x, ...res.data } : x)));
+      notify(res.message, 'success');
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível confirmar');
+    }
+  };
+  const rejectVisitor = async (v: Visitor) => {
+    if (!confirm(`Recusar o visitante "${v.name}"?`)) return;
+    try {
+      const res = await api.rejectVisitor(v.id);
+      setVisitors(list => list.map(x => (x.id === v.id ? { ...x, ...res.data } : x)));
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível recusar');
+    }
+  };
+  const addVisitor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addingFor) return;
+    try {
+      const res = await api.addVisitor(addingFor.id, { name: newVisitor.name.trim(), invitedById: newVisitor.invitedById || null });
+      setVisitors(list => [res.data, ...list]);
+      setAddingFor(null);
+      setNewVisitor({ name: '', invitedById: '' });
+      notify(res.message, 'success');
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível adicionar');
+    }
   };
 
   return (
@@ -155,6 +210,36 @@ const Attendance = () => {
         </div>
       )}
 
+      {pendingVisitors.length > 0 && (
+        <section aria-labelledby="visitors-title" style={{ marginBottom: '20px' }}>
+          <h2 id="visitors-title" className="list-label">Visitantes a confirmar · {pendingVisitors.length}</h2>
+          <div className="card">
+            {pendingVisitors.map(v => (
+              <div key={v.id} className="list-row visitor-row">
+                <span className="visitor-icon" aria-hidden="true"><Icon name="heart" size={18} /></span>
+                <span style={{ flex: '1 1 200px', minWidth: 0 }}>
+                  <span className="list-row-title"><span className="truncate">{v.name}</span></span>
+                  <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>
+                    {v.rollCall.title} · {dayOf(v.rollCall.date, { day: '2-digit', month: '2-digit' })}
+                    {v.invitedByText ? ` · disse que foi convidado por "${v.invitedByText}"` : ' · não disse quem convidou'}
+                  </span>
+                </span>
+                <span className="visitor-actions">
+                  <select className="form-input" aria-label={`Quem convidou ${v.name}`} value={inviterOf(v)}
+                    onChange={e => setInviter(m => ({ ...m, [v.id]: e.target.value }))}>
+                    <option value="">Ninguém (sem pontos)</option>
+                    {members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                  <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => rejectVisitor(v)}>Recusar</button>
+                  <button type="button" className="uk-button uk-button-primary uk-button-small" onClick={() => confirmVisitor(v)}><Icon name="check" size={16} /> Confirmar</button>
+                </span>
+              </div>
+            ))}
+            <p className="form-hint" style={{ margin: '8px 0 0' }}>Confirmar dá 50 pontos para quem convidou e para a igreja dele.</p>
+          </div>
+        </section>
+      )}
+
       {calls === null ? (
         <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>
       ) : visibleCalls.length === 0 ? (
@@ -182,6 +267,7 @@ const Attendance = () => {
                       <td style={{ textAlign: 'right' }}>
                         <MoreMenu label={`Opções da chamada ${call.title}`} actions={[
                           ...(call.date.slice(0, 10) === today() ? [{ label: 'QR de presença', icon: 'qr' as const, onSelect: () => setQrFor(call.id) }] : []),
+                          { label: 'Adicionar visitante', icon: 'user-plus' as const, onSelect: () => setAddingFor(call) },
                           { label: 'Corrigir', icon: 'pencil', onSelect: () => setDraft({ id: call.id, date: call.date.slice(0, 10), title: call.title, present: call.presentIds, base: call.presentIds, congregationId: call.congregationId || '' }) },
                           { label: 'Apagar', icon: 'trash', danger: true, onSelect: () => remove(call) },
                         ]} />
@@ -217,6 +303,23 @@ const Attendance = () => {
       )}
 
       {qrFor && <AttendanceQr rollCallId={qrFor} onClose={closeQr} />}
+
+      {addingFor && (
+        <Modal title={`Visitante · ${addingFor.title}`} onClose={() => setAddingFor(null)} width={460} onSubmit={addVisitor}>
+          <label className="form-label" htmlFor="add-vis-name">Nome do visitante</label>
+          <input id="add-vis-name" className="form-input" required minLength={2} maxLength={60} value={newVisitor.name}
+            onChange={e => setNewVisitor({ ...newVisitor, name: e.target.value })} />
+          <label className="form-label" htmlFor="add-vis-by" style={{ marginTop: '12px' }}>Quem convidou</label>
+          <select id="add-vis-by" className="form-input" value={newVisitor.invitedById} onChange={e => setNewVisitor({ ...newVisitor, invitedById: e.target.value })}>
+            <option value="">Ninguém (sem pontos)</option>
+            {membersOf(addingFor.congregationId || '').map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+          <div className="form-btn-row">
+            <button type="button" className="form-btn" onClick={() => setAddingFor(null)}>Cancelar</button>
+            <button type="submit" className="form-btn primary" disabled={newVisitor.name.trim().length < 2}>Adicionar</button>
+          </div>
+        </Modal>
+      )}
 
       {draft && (
         <Modal title={draft.id ? 'Corrigir chamada' : 'Nova chamada'} onClose={() => setDraft(null)} width={680} onSubmit={save}>

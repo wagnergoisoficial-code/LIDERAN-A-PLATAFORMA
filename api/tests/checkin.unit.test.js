@@ -111,3 +111,14 @@ describe('QR de presença', () => {
     await expect(checkin.issueTicket('geral', 'x'.repeat(22), AT)).rejects.toThrow('já mudou');
   });
 });
+
+describe('sem conta (visitante ou cadastro no culto)', () => {
+  test('o bilhete ou o código do momento abrem a chamada; código velho não', async () => {
+    const qr = await checkin.qrToken(secretaria, 'geral', AT);
+    await expect(checkin.callForTicket('geral', { token: qr.token }, AT)).resolves.toMatchObject({ id: 'geral', churchId: 'c1' });
+    const { ticket } = await checkin.issueTicket('geral', qr.token, AT);
+    await expect(checkin.callForTicket('geral', { ticket }, AT + 10 * 60 * 1000)).resolves.toMatchObject({ id: 'geral' });
+    await expect(checkin.callForTicket('geral', { token: qr.token }, AT + 5 * 60 * 1000)).rejects.toThrow('já mudou');
+    await expect(checkin.callForTicket('chicopee', { ticket }, AT)).rejects.toThrow('já mudou');
+  });
+});

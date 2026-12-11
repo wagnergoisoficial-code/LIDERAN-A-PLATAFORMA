@@ -18,6 +18,7 @@ const AttendanceQr = ({ rollCallId, onClose }: Props) => {
   const [info, setInfo] = useState<{ title: string; congregation: string | null } | null>(null);
   const [present, setPresent] = useState<Person[]>([]);
   const [arrivals, setArrivals] = useState<Person[]>([]);
+  const [visitors, setVisitors] = useState<{ id: string; name: string }[]>([]);
   const [error, setError] = useState('');
   const known = useRef<Set<string> | null>(null);
   const presentRef = useRef<Person[]>([]);
@@ -32,6 +33,7 @@ const AttendanceQr = ({ rollCallId, onClose }: Props) => {
       setToken(data.token);
       setExpiresAt(Date.now() + data.expiresInMs);
       setPresent(data.present);
+      setVisitors(data.visitors || []);
       presentRef.current = data.present;
       // Quem acabou de chegar aparece em destaque (na primeira leitura, ninguém é "novo")
       if (known.current) {
@@ -116,6 +118,9 @@ const AttendanceQr = ({ rollCallId, onClose }: Props) => {
 
         <aside className="aqr-side" aria-live="polite">
           <p className="aqr-count"><strong>{present.length}</strong> {present.length === 1 ? 'presente' : 'presentes'}</p>
+          {visitors.length > 0 && (
+            <p className="aqr-visitors"><strong>{visitors.length} {visitors.length === 1 ? 'visitante' : 'visitantes'}</strong> · {visitors.map(v => v.name.split(' ')[0]).join(', ')}</p>
+          )}
           {arrivals.length > 0 && (
             <>
               <p className="aqr-label">Acabou de chegar</p>

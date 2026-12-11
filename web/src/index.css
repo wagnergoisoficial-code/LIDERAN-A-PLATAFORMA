@@ -4571,3 +4571,26 @@ button.year-event:hover { background: var(--bg-surface); }
 .score-rules li .faint { grid-column: 1 / -1; font-size: 12px; }
 .checkin-points { margin: 0; padding: 6px 14px; border-radius: 99px; background: color-mix(in srgb, #f59e0b 18%, transparent); color: #b45309; font-weight: 800; }
 [data-theme="dark"] .checkin-points { color: #fbbf24; }
+
+/* ─── Visitantes do culto ─── */
+.checkin-options { display: grid; gap: 10px; width: 100%; margin-top: 6px; }
+.checkin-option {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--border-strong); border-radius: 14px;
+  background: var(--bg-surface); color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.checkin-option:hover { border-color: var(--accent); text-decoration: none; color: var(--text); }
+.checkin-option > .icon { flex: none; color: var(--accent); }
+.checkin-option > span { display: flex; flex-direction: column; gap: 2px; }
+.checkin-option > span > span { color: var(--text-muted); font-size: 13px; }
+.checkin-form { display: grid; gap: 6px; width: 100%; text-align: left; }
+.checkin-form h1 { text-align: center; margin-bottom: 8px; }
+.checkin-form .link-btn { justify-self: center; margin-top: 4px; }
+.checkin-error { margin: 4px 0; color: #dc2626; font-size: 14px; }
+[data-theme="dark"] .checkin-error { color: #f87171; }
+.visitor-row { flex-wrap: wrap; }
+.visitor-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, #e11d48 14%, transparent); color: #e11d48; }
+.visitor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 320px; justify-content: flex-end; }
+.visitor-actions select { flex: 1 1 180px; min-width: 0; max-width: 260px; }
+@media (max-width: 639px) { .visitor-actions { padding-left: 48px; } .visitor-actions select { flex: 1 1 100%; max-width: none; } .visitor-actions .uk-button { flex: 1; justify-content: center; } }
+.visitor-row .list-row-meta { white-space: normal; }
+.aqr-visitors { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: #3b0b1d; color: #fecdd3; font-size: 15px; }

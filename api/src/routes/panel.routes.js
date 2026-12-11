@@ -1,6 +1,7 @@
 const express = require('express');
 const service = require('../modules/panels/panel.service');
 const checkin = require('../modules/congregations/checkin.service');
+const visitors = require('../modules/congregations/visitor.service');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const { documentUpload } = require('../shared/middlewares/document-upload.middleware');
 const { uploadImageMiddleware } = require('../shared/middlewares/upload.middleware');
@@ -76,6 +77,22 @@ router.get('/attendance', handle(async (req, res) => {
 router.post('/attendance', handle(async (req, res) => {
   res.status(201).json({ success: true, message: 'Chamada registrada', data: await service.saveRollCall(req.user, req.body) });
 }));
+// Visitantes do culto: a secretaria (ou o auxiliar da igreja) confirma; quem convidou ganha pontos
+router.get('/visitors', handle(async (req, res) => {
+  res.json({ success: true, data: await visitors.list(req.user) });
+}));
+router.post('/visitors/:id/confirm', handle(async (req, res) => {
+  const data = await visitors.confirm(req.user, req.params.id, req.body || {});
+  res.json({ success: true, message: data.points ? `Visitante confirmado: +${data.points} pontos para quem convidou` : 'Visitante confirmado', data });
+}));
+router.post('/visitors/:id/reject', handle(async (req, res) => {
+  res.json({ success: true, message: 'Visitante recusado', data: await visitors.reject(req.user, req.params.id) });
+}));
+router.post('/attendance/:id/visitors', handle(async (req, res) => {
+  const data = await visitors.addManually(req.user, req.params.id, req.body || {});
+  res.status(201).json({ success: true, message: data.points ? `Visitante adicionado: +${data.points} pontos para quem convidou` : 'Visitante adicionado', data });
+}));
+
 // QR da chamada: muda a cada 30 segundos (a tela da secretaria pede um novo antes de acabar)
 router.get('/attendance/:id/qr', handle(async (req, res) => {
   res.set('Cache-Control', 'no-store');

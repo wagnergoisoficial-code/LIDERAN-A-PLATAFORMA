@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import Icon from '../components/Icon';
+import { PasswordInput } from '../components/AuthLayout';
+import { isMinorDate, todayInput } from '../components/GuardianFields';
 
 // Quem leu o QR sem a conta aberta: o bilhete fica guardado enquanto entra (15 minutos)
 export const PENDING_CHECKIN_KEY = 'fourux-presenca-pendente';
@@ -18,19 +20,32 @@ export const pendingCheckIn = (): Pending | null => {
   return null;
 };
 
+// Mesma regra do servidor
+const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+
 type State =
   | { kind: 'loading' }
-  | { kind: 'done'; title: string; congregation: string | null; already: boolean; points: number }
-  | { kind: 'login' }
+  | { kind: 'done'; title: string; congregation: string | null; already: boolean; points: number; created?: boolean }
+  | { kind: 'choose' }
+  | { kind: 'visitor' }
+  | { kind: 'visitorDone'; name: string }
+  | { kind: 'register' }
   | { kind: 'error'; message: string };
 
-// Abre quando o jovem aponta a câmera para o QR da secretaria: marca a presença e confirma
+// Abre quando alguém aponta a câmera para o QR da secretaria. Com conta: marca a presença.
+// Sem conta: é visitante (diz quem convidou), cria a conta ali mesmo, ou entra na conta que já tem.
 const CheckIn = () => {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const token = params.get('t') || '';
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, user, login } = useAuth();
   const [state, setState] = useState<State>({ kind: 'loading' });
+  const [ticket, setTicket] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [visitor, setVisitor] = useState({ name: '', invitedBy: '' });
+  const [form, setForm] = useState({ name: '', email: '', birthDate: '', password: '', confirmPassword: '' });
+  const [showPassword, setShowPassword] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -41,17 +56,18 @@ const CheckIn = () => {
       if (!token) { setState({ kind: 'error', message: 'Aponte a câmera para o QR na tela da secretaria.' }); return; }
       api.getCheckInTicket({ rollCallId: id, token })
         .then((res) => {
+          setTicket(res.data.ticket);
           try { localStorage.setItem(PENDING_CHECKIN_KEY, JSON.stringify({ rollCallId: id, ...res.data })); } catch { /* sem armazenamento */ }
-          setState({ kind: 'login' });
+          setState({ kind: 'choose' });
         })
         .catch((err) => setState({ kind: 'error', message: err.message || 'Não foi possível ler o QR' }));
       return;
     }
 
     const pending = pendingCheckIn();
-    const ticket = !token && pending?.rollCallId === id ? pending.ticket : undefined;
-    if (!token && !ticket) { setState({ kind: 'error', message: 'Aponte a câmera para o QR na tela da secretaria.' }); return; }
-    api.checkIn({ rollCallId: id, token: token || undefined, ticket })
+    const saved = !token && pending?.rollCallId === id ? pending.ticket : undefined;
+    if (!token && !saved) { setState({ kind: 'error', message: 'Aponte a câmera para o QR na tela da secretaria.' }); return; }
+    api.checkIn({ rollCallId: id, token: token || undefined, ticket: saved })
       .then((res) => {
         try { localStorage.removeItem(PENDING_CHECKIN_KEY); } catch { /* sem armazenamento */ }
         setState({ kind: 'done', title: res.data.title, congregation: res.data.congregation, already: res.data.alreadyMarked, points: res.data.points || 0 });
@@ -59,6 +75,40 @@ const CheckIn = () => {
       })
       .catch((err) => setState({ kind: 'error', message: err.message || 'Não foi possível marcar a presença' }));
   }, [id, token, isAuthenticated, isLoading]);
+
+  const sendVisitor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api.registerVisitor({ rollCallId: id, ticket, name: visitor.name.trim(), invitedBy: visitor.invitedBy.trim() || undefined });
+      setState({ kind: 'visitorDone', name: visitor.name.trim().split(' ')[0] });
+    } catch (err: any) {
+      setError(err.message || 'Não foi possível enviar');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const minor = isMinorDate(form.birthDate);
+  const createAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!PASSWORD_RULE.test(form.password)) { setError('A senha deve ter pelo menos 8 caracteres, com letra maiúscula, minúscula e número.'); return; }
+    if (form.password !== form.confirmPassword) { setError('As senhas não conferem.'); return; }
+    setBusy(true);
+    try {
+      const res = await api.registerByCheckIn({ rollCallId: id, ticket, ...form });
+      login(res.data.user, res.data.token);
+      try { localStorage.removeItem(PENDING_CHECKIN_KEY); } catch { /* sem armazenamento */ }
+      const c = res.data.checkIn || {};
+      setState({ kind: 'done', title: c.title || 'Culto', congregation: c.congregation || null, already: false, points: c.points || 0, created: true });
+    } catch (err: any) {
+      setError(err.message || 'Não foi possível criar a conta');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const firstName = (user?.name || '').split(' ')[0];
 
@@ -70,28 +120,84 @@ const CheckIn = () => {
         {state.kind === 'loading' && (
           <>
             <span uk-spinner="ratio: 1.2"></span>
-            <p className="muted">Marcando a sua presença…</p>
+            <p className="muted">Um instante…</p>
           </>
         )}
 
         {state.kind === 'done' && (
           <>
             <span className="checkin-icon ok"><Icon name="check" size={40} /></span>
-            <h1>{state.already ? 'Você já estava na chamada' : `Presença marcada${firstName ? `, ${firstName}` : ''}!`}</h1>
+            <h1>{state.created ? `Bem-vindo${firstName ? `, ${firstName}` : ''}!` : state.already ? 'Você já estava na chamada' : `Presença marcada${firstName ? `, ${firstName}` : ''}!`}</h1>
             <p className="checkin-what">{state.title}{state.congregation ? ` · ${state.congregation}` : ''}</p>
             {state.points > 0 && <p className="checkin-points">+{state.points} pontos{state.congregation ? ` para a ${state.congregation}` : ''}</p>}
-            <p className="muted">Bom encontro. Pode guardar o celular.</p>
+            <p className="muted">{state.created ? 'A sua conta foi criada e a presença já conta.' : 'Bom encontro. Pode guardar o celular.'}</p>
             <Link to="/" className="form-btn primary checkin-btn">Abrir a Fourux</Link>
           </>
         )}
 
-        {state.kind === 'login' && (
+        {state.kind === 'choose' && (
           <>
-            <span className="checkin-icon"><Icon name="lock" size={36} /></span>
-            <h1>Falta entrar na sua conta</h1>
-            <p className="muted">Entre na Fourux neste celular. A presença é marcada logo a seguir. Você tem 15 minutos.</p>
-            <Link to="/login" className="form-btn primary checkin-btn">Entrar</Link>
+            <h1>Bem-vindo ao culto!</h1>
+            <p className="muted">Escolha uma opção:</p>
+            <div className="checkin-options">
+              <button type="button" className="checkin-option" onClick={() => setState({ kind: 'visitor' })}>
+                <Icon name="heart" size={22} /> <span><strong>Sou visitante</strong><span>É a minha primeira vez ou estou visitando</span></span>
+              </button>
+              <button type="button" className="checkin-option" onClick={() => setState({ kind: 'register' })}>
+                <Icon name="user-plus" size={22} /> <span><strong>Quero criar a minha conta</strong><span>Faço parte dos jovens e ainda não tenho conta</span></span>
+              </button>
+              <Link to="/login" className="checkin-option">
+                <Icon name="lock" size={22} /> <span><strong>Já tenho conta</strong><span>Entrar; a presença é marcada logo a seguir</span></span>
+              </Link>
+            </div>
           </>
+        )}
+
+        {state.kind === 'visitor' && (
+          <form className="checkin-form" onSubmit={sendVisitor}>
+            <h1>Que bom ter você aqui!</h1>
+            <label className="form-label" htmlFor="vis-name">O seu nome</label>
+            <input id="vis-name" className="form-input" required minLength={2} maxLength={60} autoComplete="name" value={visitor.name}
+              onChange={e => setVisitor({ ...visitor, name: e.target.value })} />
+            <label className="form-label" htmlFor="vis-by">Quem te convidou? <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
+            <input id="vis-by" className="form-input" maxLength={60} value={visitor.invitedBy} placeholder="Nome de quem te chamou"
+              onChange={e => setVisitor({ ...visitor, invitedBy: e.target.value })} />
+            {error && <p className="checkin-error" role="alert">{error}</p>}
+            <button type="submit" className="form-btn primary checkin-btn" disabled={busy || visitor.name.trim().length < 2}>{busy ? 'Enviando…' : 'Enviar'}</button>
+            <button type="button" className="link-btn" onClick={() => setState({ kind: 'choose' })}>Voltar</button>
+          </form>
+        )}
+
+        {state.kind === 'visitorDone' && (
+          <>
+            <span className="checkin-icon ok"><Icon name="heart" size={36} /></span>
+            <h1>Seja bem-vindo, {state.name}!</h1>
+            <p className="muted">Ficamos muito felizes com a sua visita. Volte sempre!</p>
+            <button type="button" className="form-btn checkin-btn" onClick={() => setState({ kind: 'register' })}>Quero fazer parte: criar a minha conta</button>
+          </>
+        )}
+
+        {state.kind === 'register' && (
+          <form className="checkin-form" onSubmit={createAccount}>
+            <h1>Criar a sua conta</h1>
+            <label className="form-label" htmlFor="reg-name">Nome completo</label>
+            <input id="reg-name" className="form-input" required minLength={2} autoComplete="name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+            <label className="form-label" htmlFor="reg-email">E-mail</label>
+            <input id="reg-email" className="form-input" type="email" required autoComplete="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+            <label className="form-label" htmlFor="reg-birth">Data de nascimento</label>
+            <input id="reg-birth" className="form-input" type="date" required max={todayInput()} value={form.birthDate} onChange={e => setForm({ ...form, birthDate: e.target.value })} />
+            {minor && <p className="checkin-error" role="alert">Menores de 18 anos são cadastrados pelo líder, com a autorização dos pais. Hoje, entre como visitante.</p>}
+            <label className="form-label" htmlFor="reg-pass">Senha</label>
+            <PasswordInput id="reg-pass" name="password" autoComplete="new-password" value={form.password} onChange={v => setForm({ ...form, password: v })}
+              visible={showPassword} placeholder="Crie uma senha" onToggle={() => setShowPassword(v => !v)} toggleControls="reg-pass reg-confirm" describedBy="reg-pass-hint" />
+            <p className="form-hint" id="reg-pass-hint">Mínimo de 8 caracteres, com letra maiúscula, minúscula e número.</p>
+            <label className="form-label" htmlFor="reg-confirm">Confirmar senha</label>
+            <PasswordInput id="reg-confirm" name="confirmPassword" autoComplete="new-password" value={form.confirmPassword} onChange={v => setForm({ ...form, confirmPassword: v })}
+              visible={showPassword} placeholder="Repita a senha" />
+            {error && <p className="checkin-error" role="alert">{error}</p>}
+            <button type="submit" className="form-btn primary checkin-btn" disabled={busy || minor}>{busy ? 'Criando…' : 'Criar conta e marcar presença'}</button>
+            <button type="button" className="link-btn" onClick={() => setState({ kind: 'choose' })}>Voltar</button>
+          </form>
         )}
 
         {state.kind === 'error' && (

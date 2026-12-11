@@ -48,6 +48,7 @@ model Church {
   ideas          Idea[]
   verticeHighlights VerticeHighlight[]
   pointEvents    PointEvent[]
+  visitors       Visitor[]
   songs          Song[]
   rollCalls      RollCall[]
 
@@ -134,6 +135,7 @@ model User {
   ideaVotes          IdeaVote[]
   verticeHighlights  VerticeHighlight[] @relation("HighlightAuthor")
   pointEvents        PointEvent[]
+  visitorsInvited    Visitor[]          @relation("VisitorInviter")
 
   @@index([churchId])
   @@index([congregationId])
@@ -775,6 +777,7 @@ model RollCall {
   churchId    String
   church      Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
   present     RollCallPresence[]
+  visitors    Visitor[]
 
   // Vazio: chamada de todas as igrejas da comunidade; preenchido: só de uma igreja
   congregationId String?
@@ -983,4 +986,27 @@ model PointEvent {
   @@index([userId, day])
   @@index([congregationId])
   @@map("point_events")
+}
+
+// Visitante do culto: lê o QR e diz quem o convidou; a secretaria confirma e quem convidou ganha pontos
+model Visitor {
+  id            String    @id @default(cuid())
+  name          String
+  invitedByText String?   // como o visitante escreveu "quem te convidou"
+  status        String    @default("pending") // pending | confirmed | rejected
+  confirmedById String?
+  confirmedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  invitedById   String?   // membro escolhido pela secretaria
+  invitedBy     User?     @relation("VisitorInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  rollCallId    String
+  rollCall      RollCall  @relation(fields: [rollCallId], references: [id], onDelete: Cascade)
+  churchId      String
+  church        Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, status])
+  @@index([rollCallId])
+  @@index([invitedById])
+  @@map("visitors")
 }

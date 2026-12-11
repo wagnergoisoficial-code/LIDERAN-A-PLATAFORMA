@@ -2,6 +2,9 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const checkin = require('../modules/congregations/checkin.service');
+const visitors = require('../modules/congregations/visitor.service');
+const AuthService = require('../modules/auth/services/AuthService');
+const UserRepository = require('../modules/auth/repositories/UserRepository');
 
 // O jovem leu o QR da chamada: marca a presença dele
 const router = express.Router();
@@ -17,6 +20,42 @@ const ticketLimiter = rateLimit({
 router.post('/ticket', ticketLimiter, async (req, res, next) => {
   try {
     res.json({ success: true, data: await checkin.issueTicket(req.body?.rollCallId, req.body?.token) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Visitante (sem conta): nome e quem convidou. A secretaria confirma depois.
+const visitorLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 200, // a igreja inteira pode estar no mesmo Wi-Fi
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { success: false, message: 'Muitas tentativas. Espere um pouco.', statusCode: 429 },
+});
+router.post('/visitor', visitorLimiter, async (req, res, next) => {
+  try {
+    const call = await checkin.callForTicket(req.body?.rollCallId, { ticket: req.body?.ticket, token: req.body?.token });
+    const data = await visitors.registerFromQr(call, req.body);
+    res.status(201).json({ success: true, message: 'Seja bem-vindo!', data: { name: data.name, title: call.title } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Criar a conta no culto, pelo QR: a presença já conta
+const registerLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { success: false, message: 'Muitos cadastros seguidos. Espere um pouco.', statusCode: 429 },
+});
+router.post('/register', registerLimiter, async (req, res, next) => {
+  try {
+    const auth = new AuthService(new UserRepository());
+    const data = await auth.registerByCheckIn(req.body?.rollCallId, req.body);
+    res.status(201).json({ success: true, message: 'Conta criada e presença marcada!', data });
   } catch (error) {
     next(error);
   }
