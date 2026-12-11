@@ -2,6 +2,9 @@ const { getPrismaClient } = require('../../config/database');
 const { NotFoundError, ValidationError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, canManageChurch } = require('../../shared/utils/church.util');
 const { isMinor } = require('../../shared/utils/minor.util');
+const { notifyUser } = require('../../shared/utils/notifier');
+const { getChapter } = require('../bible/bible-text');
+const points = require('../points/points.service');
 
 const MAX_LENGTH = 2000;
 const PARTICIPANT_USER = { id: true, name: true, profileImage: true, role: true, birthDate: true, age: true, status: true };
@@ -27,7 +30,7 @@ class ConversationService {
         ? { id: other.id, name: other.name, profileImage: other.profileImage, role: other.role, isMinor: isMinor(other), status: other.status }
         : null,
       lastMessage: last
-        ? { content: last.content, createdAt: last.createdAt, fromMe: last.senderId === userId }
+        ? { content: last.content, createdAt: last.createdAt, fromMe: last.senderId === userId, kind: last.kind || null }
         : null,
       lastMessageAt: conversation.lastMessageAt,
       protected: this.isProtected(conversation.participants),
@@ -41,6 +44,9 @@ class ConversationService {
       createdAt: message.createdAt,
       sender: message.sender,
       fromMe: message.senderId === userId,
+      kind: message.kind || null,
+      verseRef: message.verseRef || null,
+      verseText: message.verseText || null,
     };
   }
 
@@ -208,7 +214,7 @@ class ConversationService {
     };
   }
 
-  async send(user, conversationId, content) {
+  async send(user, conversationId, content, extra = {}) {
     const conversation = await this.findForParticipant(user, conversationId);
     const text = typeof content === 'string' ? content.trim() : '';
 
@@ -222,7 +228,7 @@ class ConversationService {
     const now = new Date();
     const [message] = await this.prisma.$transaction([
       this.prisma.directMessage.create({
-        data: { conversationId, senderId: user.id, content: text },
+        data: { conversationId, senderId: user.id, content: text, ...extra },
         include: { sender: { select: SENDER } },
       }),
       this.prisma.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } }),
@@ -233,6 +239,34 @@ class ConversationService {
     ]);
 
     return this.formatMessage(message, user.id);
+  }
+
+  // Palavra profética: vai direto para o PV da pessoa (mesmas regras do PV: mesma comunidade, bloqueios,
+  // conversas com menores guardadas e visíveis para a liderança), com versículo opcional e um aviso
+  async sendProphetic(user, toUserId, { content, verse } = {}) {
+    const text = typeof content === 'string' ? content.trim() : '';
+    if (text.length < 3) throw new ValidationError('Escreva a palavra');
+    if (text.length > 1000) throw new ValidationError('A palavra pode ter no máximo 1000 caracteres');
+    let verseRef = null;
+    let verseText = null;
+    if (verse && verse.book) {
+      const found = getChapter(verse.book, verse.chapter);
+      const v = found?.verses.find((x) => x.verse === Number(verse.verse));
+      if (!v) throw new ValidationError('Versículo não encontrado');
+      verseRef = `${found.book.name} ${found.chapter}:${v.verse}`;
+      verseText = v.text;
+    }
+    const conversation = await this.start(user, toUserId);
+    const message = await this.send(user, conversation.id, text, { kind: 'profetica', verseRef, verseText });
+    await notifyUser(toUserId, {
+      type: 'prophetic',
+      title: `✨ ${user.name} enviou uma palavra profética para você`,
+      body: verseRef || 'Toque para ler no seu PV.',
+      linkId: conversation.id,
+      linkType: 'conversation',
+    });
+    await points.award({ userId: user.id, action: 'palavra', refId: message.id });
+    return { conversationId: conversation.id, message };
   }
 
   // Apagar só é possível nas conversas entre adultos (a mensagem fica oculta para os dois)

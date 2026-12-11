@@ -36,6 +36,21 @@ router.post('/', handle(async (req, res) => {
   res.status(201).json({ success: true, data: await conversationService.start(req.user, req.body.userId) });
 }));
 
+// Palavra profética: direto no PV de alguém da comunidade
+const rateLimit = require('express-rate-limit');
+const propheticLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => `prophetic:${req.user.id}`,
+  message: { success: false, message: 'Muitas palavras seguidas. Tente mais tarde.', statusCode: 429 },
+});
+router.post('/prophetic', propheticLimiter, handle(async (req, res) => {
+  const data = await conversationService.sendProphetic(req.user, req.body?.userId, req.body || {});
+  res.status(201).json({ success: true, message: 'Palavra enviada', data });
+}));
+
 router.get('/:id/messages', handle(async (req, res) => {
   res.json({ success: true, data: await conversationService.messages(req.user, req.params.id, { after: req.query.after }) });
 }));

@@ -11,17 +11,18 @@ import Icon from '../components/Icon';
 import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
 import ReportButton from '../components/ReportButton';
+import { PropheticBubble } from '../components/Prophetic';
 
 interface Person { id: string; name: string; profileImage?: string | null; role?: string; isMinor?: boolean; title?: string | null }
 interface ConversationItem {
   id: string;
   with: Person | null;
-  lastMessage: { content: string; createdAt: string; fromMe: boolean } | null;
+  lastMessage: { content: string; createdAt: string; fromMe: boolean; kind?: string | null } | null;
   lastMessageAt: string;
   protected: boolean;
   unread?: number;
 }
-interface DirectMessage { id: string; content: string; createdAt: string; sender: Person; fromMe: boolean }
+interface DirectMessage { id: string; content: string; createdAt: string; sender: Person; fromMe: boolean; kind?: string | null; verseRef?: string | null; verseText?: string | null }
 
 const Messages = () => {
   const { user } = useAuth();
@@ -208,7 +209,7 @@ const Messages = () => {
                       {c.protected && <Icon name="lock" size={14} className="faint" />}
                     </span>
                     <span className="conversation-preview" style={{ display: 'block', fontWeight: c.unread && c.id !== activeId ? 600 : undefined, color: c.unread && c.id !== activeId ? 'var(--text)' : undefined }}>
-                      {c.lastMessage ? `${c.lastMessage.fromMe ? 'Você: ' : ''}${c.lastMessage.content}` : 'Sem mensagens'}
+                      {c.lastMessage ? `${c.lastMessage.fromMe ? 'Você: ' : ''}${c.lastMessage.kind === 'profetica' ? '✨ Palavra profética: ' : ''}${c.lastMessage.content}` : 'Sem mensagens'}
                     </span>
                   </span>
                   <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', flexShrink: 0 }}>
@@ -260,7 +261,9 @@ const Messages = () => {
                   messages.map(m => (
                     <div key={m.id} className={`msg-row msg-in${m.fromMe ? ' is-own' : ''}`}>
                       <div className="msg-stack">
-                        <div className="bubble">{m.content}</div>
+                        {m.kind === 'profetica'
+                          ? <PropheticBubble content={m.content} verseRef={m.verseRef} verseText={m.verseText} from={m.sender?.name || ''} mine={m.fromMe} />
+                          : <div className="bubble">{m.content}</div>}
                         <time className="msg-time" dateTime={m.createdAt} title={fullDate(m.createdAt)}>{shortTime(m.createdAt)}</time>
                       </div>
                       {m.fromMe && !active?.protected && (

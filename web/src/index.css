@@ -4594,3 +4594,33 @@ button.year-event:hover { background: var(--bg-surface); }
 @media (max-width: 639px) { .visitor-actions { padding-left: 48px; } .visitor-actions select { flex: 1 1 100%; max-width: none; } .visitor-actions .uk-button { flex: 1; justify-content: center; } }
 .visitor-row .list-row-meta { white-space: normal; }
 .aqr-visitors { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: #3b0b1d; color: #fecdd3; font-size: 15px; }
+
+/* ─── Palavra profética ─── */
+.prophetic-btn {
+  display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 16px; padding: 14px 16px; border: 0; border-radius: 16px;
+  background: linear-gradient(120deg, #5b21b6 0%, #9333ea 55%, #db2777 100%); color: #fff; font: inherit; text-align: left; cursor: pointer;
+  box-shadow: 0 8px 22px rgba(147, 51, 234, 0.28);
+}
+.prophetic-btn:hover { filter: brightness(1.06); }
+.prophetic-btn > .icon { flex: none; opacity: .9; }
+.prophetic-btn-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.18); }
+.prophetic-btn-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.prophetic-btn-text strong { font-size: 18px; }
+.prophetic-btn-text span { font-size: 14px; opacity: .9; }
+.prophetic-people { display: grid; gap: 4px; max-height: 340px; overflow-y: auto; margin-top: 10px; }
+.prophetic-person { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.prophetic-person:hover { background: var(--bg-surface); }
+.prophetic-to { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px; border-radius: 12px; background: var(--bg-surface); }
+.prophetic-to > span { flex: 1; display: flex; flex-direction: column; }
+.prophetic-verse-toggle { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; font-weight: 600; cursor: pointer; }
+.prophetic-verse { display: grid; grid-template-columns: 1fr 76px 76px; gap: 8px; }
+.prophetic-verse-text { grid-column: 1 / -1; margin: 2px 0 0; padding: 10px 12px; border-left: 3px solid #9333ea; border-radius: 8px; background: color-mix(in srgb, #9333ea 10%, transparent); font-style: italic; color: var(--text-muted); }
+.prophetic-verse-text strong { font-style: normal; color: var(--text); }
+.prophetic-sent { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.prophetic-sent h3 { margin: 6px 0 0; }
+.prophetic-sent-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(120deg, #7c3aed, #db2777); color: #fff; }
+.prophetic-bubble { max-width: 100%; padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, #4c1d95, #9333ea 60%, #be185d); color: #fff; }
+.prophetic-bubble-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
+.prophetic-bubble-text { margin: 6px 0 0; font-size: 16px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.prophetic-bubble-verse { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.25); font-style: italic; font-size: 14px; opacity: .95; }
+.prophetic-bubble-verse strong { font-style: normal; }

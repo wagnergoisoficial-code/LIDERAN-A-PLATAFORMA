@@ -591,6 +591,9 @@ export const api = {
   rejectVisitor: (id: string) => request(`/panel/visitors/${id}/reject`, { method: 'POST' }),
   addVisitor: (rollCallId: string, data: { name: string; invitedById?: string | null }) =>
     request(`/panel/attendance/${rollCallId}/visitors`, { method: 'POST', body: JSON.stringify(data) }),
+  // Palavra profética: direto no PV
+  sendProphetic: (data: { userId: string; content: string; verse?: { book: string; chapter: number; verse: number } }) =>
+    request('/conversations/prophetic', { method: 'POST', body: JSON.stringify(data) }),
   getRollCalls: () => request('/panel/attendance'),
   // Presença por QR: a tela da secretaria pede o código do momento; o jovem marca a presença
   getAttendanceQr: (id: string) => request(`/panel/attendance/${id}/qr`),

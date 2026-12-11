@@ -16,6 +16,7 @@ const RULES = {
   comentario: { points: 1, cap: 5, group: 'interacao', label: 'Comentar a publicação de alguém' },
   oracao: { points: 1, cap: 5, group: 'interacao', label: 'Orar pelo pedido de alguém' },
   visitante: { points: 50, cap: 5, group: 'visitante', label: 'Levar um visitante ao culto (a secretaria confirma)' },
+  palavra: { points: 1, cap: 1, group: 'palavra', label: 'Enviar uma palavra profética' },
 };
 
 const prisma = () => getPrismaClient();

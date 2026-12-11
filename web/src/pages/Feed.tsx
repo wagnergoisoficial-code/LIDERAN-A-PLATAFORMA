@@ -10,6 +10,7 @@ import { NO_TITLE } from '../lib/cargoTitles';
 import CargoTitleOptions from '../components/CargoTitleOptions';
 import { HighlightTop, IdeasPeek } from '../components/Ideas';
 import Scoreboard from '../components/Scoreboard';
+import { PropheticButton } from '../components/Prophetic';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -730,6 +731,9 @@ const Feed = () => {
             <button type="button" className="ghost-btn" onClick={() => openComposer('donation')}><Icon name="gift" size={22} /> Doação</button>
           </div>
         </section>
+
+        {/* Palavra profética: bem à vista, logo depois de publicar */}
+        {user.role !== 'admin' && <PropheticButton />}
 
         {!user.birthDate && user.role !== 'admin' && <BirthDateAsk />}
         {!!user.churchId && <IdeasPeek />}

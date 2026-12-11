@@ -584,6 +584,10 @@ model DirectMessage {
   content   String
   createdAt DateTime  @default(now())
   deletedAt DateTime? // só em conversas entre adultos
+  // "profetica": palavra profética (visual especial no PV), com versículo opcional
+  kind      String?
+  verseRef  String?
+  verseText String?
 
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)

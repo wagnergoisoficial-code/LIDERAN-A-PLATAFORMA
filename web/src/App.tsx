@@ -346,7 +346,8 @@ export const Notifications: React.FC = () => {
       setNotifications(prev => prev.map(item => item.id === n.id ? { ...item, isRead: true } : item));
       setUnreadCount(prev => Math.max(0, prev - 1));
     }
-    const to = n.linkType ? (user?.role === 'admin' && ADMIN_NOTIFICATION_ROUTES[n.linkType]) || NOTIFICATION_ROUTES[n.linkType] : undefined;
+    const to = n.linkType === 'conversation' && n.linkId ? `/messages?c=${n.linkId}`
+      : n.linkType ? (user?.role === 'admin' && ADMIN_NOTIFICATION_ROUTES[n.linkType]) || NOTIFICATION_ROUTES[n.linkType] : undefined;
     if (to) {
       setOpen(false);
       navigate(to);
