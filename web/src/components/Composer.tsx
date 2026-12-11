@@ -42,11 +42,13 @@ interface Draft {
   event: EventDraft;
   // Cor de fundo de um texto curto ou de um pedido de oração
   background: BackgroundKey;
+  // Pedido de oração sem mostrar o nome (só a liderança vê)
+  anonymous: boolean;
 }
 
 const EMPTY_DRAFT: Draft = {
   kind: 'post', content: '', title: '', verse: '', url: '', category: 'pregacao', place: '', coords: null,
-  question: '', options: ['', ''], expiresAt: '', event: EMPTY_EVENT, background: 'azul',
+  question: '', options: ['', ''], expiresAt: '', event: EMPTY_EVENT, background: 'azul', anonymous: false,
 };
 const MAX_CONTENT = 5000;
 const MAX_IMAGE = 5 * 1024 * 1024;
@@ -231,7 +233,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, initialContent, onPub
         announceFeedChange('video', res.data);
         finish(res.data?.status === 'approved' ? 'Vídeo publicado no feed' : 'Vídeo enviado: aparece no feed depois da aprovação do líder');
       } else if (kind === 'prayer') {
-        const res = await api.createPrayerRequest({ title: draft.title.trim(), content: draft.content.trim(), background: draft.background });
+        const res = await api.createPrayerRequest({ title: draft.title.trim(), content: draft.content.trim(), background: draft.background, anonymous: !!draft.anonymous });
         announceFeedChange('prayer', res.data);
         finish('Pedido de oração publicado');
       } else if (kind === 'devotional') {
@@ -338,8 +340,14 @@ export const Composer: React.FC<ComposerProps> = ({ start, initialContent, onPub
             <label className="form-label" htmlFor="composer-text">Conte um pouco mais</label>
             <textarea id="composer-text" className="form-input" rows={4} maxLength={2000} aria-required="true"
               placeholder="A comunidade vai orar por você" value={draft.content} onChange={e => set({ content: e.target.value })} />
-            <p className="form-hint">Seu nome aparece no pedido.</p>
           </div>
+          <label className="anon-toggle">
+            <input type="checkbox" checked={!!draft.anonymous} onChange={e => set({ anonymous: e.target.checked })} />
+            <span>
+              <strong>Pedir sem mostrar meu nome</strong>
+              <span className="form-hint">{draft.anonymous ? 'A comunidade ora sem saber quem pediu. Só a liderança vê o seu nome.' : 'Seu nome aparece no pedido.'}</span>
+            </span>
+          </label>
         </>
       )}
 

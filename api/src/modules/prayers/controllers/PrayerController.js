@@ -1,18 +1,26 @@
+const { isLeaderOrAdmin } = require('../../../shared/utils/church.util');
+
+const seesAnonymousNames = (user) => isLeaderOrAdmin(user) || user?.cargo === 'vice_lider';
+
 class PrayerController {
   constructor(prayerService) {
     this.prayerService = prayerService;
   }
 
-  format(pr, userId) {
+  // Pedido anônimo: o nome só vai para quem pediu e para a liderança (líder e vice-líder)
+  format(pr, viewer) {
+    const userId = viewer?.id;
+    const hidden = !!pr.anonymous && pr.userId !== userId && !seesAnonymousNames(viewer);
     return {
       id: pr.id,
       title: pr.title,
       content: pr.content,
       isAnswered: pr.isAnswered,
       background: pr.background || null,
-      userId: pr.userId,
-      authorName: pr.author?.name || null,
-      authorProfileImage: pr.author?.profileImage || null,
+      anonymous: !!pr.anonymous,
+      userId: hidden ? null : pr.userId,
+      authorName: hidden ? null : pr.author?.name || null,
+      authorProfileImage: hidden ? null : pr.author?.profileImage || null,
       isMine: pr.userId === userId,
       prayCount: pr.prayers?.length || 0,
       hasPrayed: pr.prayers?.some(p => p.userId === userId) || false,
@@ -24,21 +32,21 @@ class PrayerController {
   async create(req, res, next) {
     try {
       const pr = await this.prayerService.create(req.body, req.user);
-      res.status(201).json({ success: true, message: 'Pedido de oração enviado', data: this.format(pr, req.user.id) });
+      res.status(201).json({ success: true, message: 'Pedido de oração enviado', data: this.format(pr, req.user) });
     } catch (e) { next(e); }
   }
 
   async getAll(req, res, next) {
     try {
       const list = await this.prayerService.getAll(req.user);
-      res.json({ success: true, data: list.map(pr => this.format(pr, req.user.id)) });
+      res.json({ success: true, data: list.map(pr => this.format(pr, req.user)) });
     } catch (e) { next(e); }
   }
 
   async markAnswered(req, res, next) {
     try {
       const pr = await this.prayerService.markAnswered(req.params.id, req.user);
-      res.json({ success: true, message: 'Marcado como respondido', data: this.format(pr, req.user.id) });
+      res.json({ success: true, message: 'Marcado como respondido', data: this.format(pr, req.user) });
     } catch (e) { next(e); }
   }
 
@@ -52,14 +60,14 @@ class PrayerController {
   async pray(req, res, next) {
     try {
       const pr = await this.prayerService.pray(req.params.id, req.user);
-      res.json({ success: true, message: 'Você está orando por este pedido', data: this.format(pr, req.user.id) });
+      res.json({ success: true, message: 'Você está orando por este pedido', data: this.format(pr, req.user) });
     } catch (e) { next(e); }
   }
 
   async unpray(req, res, next) {
     try {
       const pr = await this.prayerService.unpray(req.params.id, req.user);
-      res.json({ success: true, message: 'Oração removida', data: this.format(pr, req.user.id) });
+      res.json({ success: true, message: 'Oração removida', data: this.format(pr, req.user) });
     } catch (e) { next(e); }
   }
 }

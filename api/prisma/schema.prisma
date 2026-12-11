@@ -48,6 +48,8 @@ model Church {
   verticeHighlights VerticeHighlight[]
   pointEvents    PointEvent[]
   visitors       Visitor[]
+  dailyQuestions DailyQuestion[]
+  liveCodes      LiveCode[]
   songs          Song[]
   rollCalls      RollCall[]
 
@@ -135,6 +137,8 @@ model User {
   verticeHighlights  VerticeHighlight[] @relation("HighlightAuthor")
   pointEvents        PointEvent[]
   visitorsInvited    Visitor[]          @relation("VisitorInviter")
+  dailyAnswers       DailyAnswer[]
+  liveCodeClaims     LiveCodeClaim[]
 
   @@index([churchId])
   @@index([congregationId])
@@ -347,6 +351,8 @@ model PrayerRequest {
   title     String
   content   String
   isAnswered Boolean  @default(false)
+  // Pedido anônimo: o nome só aparece para quem pediu e para a liderança
+  anonymous Boolean  @default(false)
   // Cor de fundo do pedido no feed; "none" = sem cor
   background String?
   createdAt DateTime @default(now())
@@ -1012,4 +1018,74 @@ model Visitor {
   @@index([rollCallId])
   @@index([invitedById])
   @@map("visitors")
+}
+
+// Pergunta do dia: uma por comunidade por dia (dia de Connecticut). Sem pergunta da liderança/Vértice,
+// o servidor usa uma do banco de perguntas. Responder com um toque dá pontos.
+model DailyQuestion {
+  id          String   @id @default(cuid())
+  day         String   // AAAA-MM-DD
+  question    String
+  options     String   // JSON: ["opção 1", "opção 2", ...]
+  answerIndex Int?     // perguntas de Bíblia: a opção certa (opcional)
+  reference   String?  // ex.: "Gênesis 6:14"
+  createdById String?  // vazio = pergunta automática do banco
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  churchId    String
+  church      Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  answers     DailyAnswer[]
+
+  @@unique([churchId, day])
+  @@map("daily_questions")
+}
+
+model DailyAnswer {
+  id             String   @id @default(cuid())
+  option         Int
+  congregationId String?  // igreja de quem respondeu (para o "quem mais respondeu")
+  createdAt      DateTime @default(now())
+
+  questionId     String
+  question       DailyQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, userId])
+  @@index([userId])
+  @@map("daily_answers")
+}
+
+// Palavra-código da live: a liderança cria uma palavra que é dita na live do YouTube;
+// quem assistiu digita na Fourux e ganha pontos (uma vez por palavra).
+model LiveCode {
+  id          String   @id @default(cuid())
+  code        String   // guardada sem acentos e em maiúsculas
+  title       String?
+  link        String?
+  expiresAt   DateTime
+  createdById String
+  createdAt   DateTime @default(now())
+
+  churchId    String
+  church      Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  claims      LiveCodeClaim[]
+
+  @@index([churchId, expiresAt])
+  @@map("live_codes")
+}
+
+model LiveCodeClaim {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+
+  liveCodeId String
+  liveCode   LiveCode @relation(fields: [liveCodeId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([liveCodeId, userId])
+  @@index([userId])
+  @@map("live_code_claims")
 }

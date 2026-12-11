@@ -48,6 +48,8 @@ import Ideas from './pages/Ideas';
 import VerticeIdeas from './pages/panel/VerticeIdeas';
 import VerticeDevotional from './pages/panel/VerticeDevotional';
 import VerticeHighlight from './pages/panel/VerticeHighlight';
+import VerticeQuestion from './pages/panel/VerticeQuestion';
+import VerticeLive from './pages/panel/VerticeLive';
 import { hasPanel, panelLabel } from './lib/cargos';
 import { Badges, BadgeContext, NO_BADGES } from './lib/badges';
 
@@ -116,6 +118,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   cargos: '/painel/cargos',
   idea: '/ideias',
   visitors: '/painel/presenca',
+  live: '/',
 };
 
 // Para o administrador, os avisos de líderes e contas abrem a consola
@@ -716,6 +719,8 @@ export default function App() {
         <Route path="vertice/ideias" element={<PanelGuard area="vertice"><VerticeIdeas /></PanelGuard>} />
         <Route path="vertice/devocional" element={<PanelGuard area="vertice"><VerticeDevotional /></PanelGuard>} />
         <Route path="vertice/post-especial" element={<PanelGuard area="vertice"><VerticeHighlight /></PanelGuard>} />
+        <Route path="vertice/pergunta" element={<PanelGuard area="vertice"><VerticeQuestion /></PanelGuard>} />
+        <Route path="vertice/live" element={<PanelGuard area="vertice"><VerticeLive /></PanelGuard>} />
       </Route>
       <Route path="/dashboard" element={<Navigate to="/painel/lideranca" replace />} />
       <Route path="/" element={<PrivateRoute><Feed /></PrivateRoute>} />

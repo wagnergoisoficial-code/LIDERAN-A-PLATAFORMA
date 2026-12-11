@@ -594,6 +594,18 @@ export const api = {
   // Palavra profética: direto no PV
   sendProphetic: (data: { userId: string; content: string; verse?: { book: string; chapter: number; verse: number } }) =>
     request('/conversations/prophetic', { method: 'POST', body: JSON.stringify(data) }),
+  // Pergunta do dia e palavra-código da live
+  getDailyQuestion: () => request('/engage/daily-question'),
+  answerDailyQuestion: (option: number) => request('/engage/daily-question/answer', { method: 'POST', body: JSON.stringify({ option }) }),
+  getScheduledQuestions: () => request('/engage/daily-question/scheduled'),
+  scheduleDailyQuestion: (data: { day: string; question: string; options: string[]; answerIndex?: number | null }) =>
+    request('/engage/daily-question', { method: 'POST', body: JSON.stringify(data) }),
+  deleteDailyQuestion: (id: string) => request(`/engage/daily-question/${id}`, { method: 'DELETE' }),
+  getLiveCode: () => request('/engage/live'),
+  createLiveCode: (data: { code: string; title?: string; link?: string; hours: number }) =>
+    request('/engage/live', { method: 'POST', body: JSON.stringify(data) }),
+  claimLiveCode: (code: string) => request('/engage/live/claim', { method: 'POST', body: JSON.stringify({ code }) }),
+  endLiveCode: (id: string) => request(`/engage/live/${id}/end`, { method: 'POST' }),
   getRollCalls: () => request('/panel/attendance'),
   // Presença por QR: a tela da secretaria pede o código do momento; o jovem marca a presença
   getAttendanceQr: (id: string) => request(`/panel/attendance/${id}/qr`),

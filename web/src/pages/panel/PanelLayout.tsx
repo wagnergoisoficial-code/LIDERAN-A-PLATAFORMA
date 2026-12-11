@@ -42,10 +42,12 @@ const GROUPS: Group[] = [
     { to: '/painel/repertorio', label: 'Repertório', icon: 'music' },
   ] },
   // Conselho jovem
-  { area: 'vertice', title: 'Vértice', icon: 'sparkles', about: 'Ideias, devocionais e post especial', links: [
+  { area: 'vertice', title: 'Vértice', icon: 'sparkles', about: 'Ideias, devocional, post especial, pergunta do dia e live', links: [
     { to: '/painel/vertice/ideias', label: 'Ideias', icon: 'sparkles' },
     { to: '/painel/vertice/devocional', label: 'Devocional', icon: 'book' },
     { to: '/painel/vertice/post-especial', label: 'Post especial', icon: 'fire' },
+    { to: '/painel/vertice/pergunta', label: 'Pergunta do dia', icon: 'poll' },
+    { to: '/painel/vertice/live', label: 'Palavra da live', icon: 'play-circle' },
   ] },
   // Auxiliar da secretaria: a chamada da sua igreja
   { area: 'auxiliar', title: 'Secretaria da sua igreja', icon: 'list', about: 'Presença da sua igreja', links: [

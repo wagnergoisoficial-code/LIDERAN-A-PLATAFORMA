@@ -4624,3 +4624,87 @@ button.year-event:hover { background: var(--bg-surface); }
 .prophetic-bubble-text { margin: 6px 0 0; font-size: 16px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
 .prophetic-bubble-verse { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.25); font-style: italic; font-size: 14px; opacity: .95; }
 .prophetic-bubble-verse strong { font-style: normal; }
+
+/* ─── Pergunta do dia ───────────────────────────────────────── */
+.dq-card { margin: 0 0 16px; padding: 16px; border: 2px solid color-mix(in srgb, #0d9488 45%, transparent); }
+.dq-head { display: flex; align-items: center; gap: 8px; }
+.dq-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #0d9488; color: #fff; font-size: .8rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.dq-points { margin-left: auto; font-size: .85rem; font-weight: 700; color: #0d9488; }
+.dq-manage { margin-left: auto; font-size: .85rem; font-weight: 600; }
+.dq-question { margin: 12px 0 14px; font-size: 1.2rem; line-height: 1.35; }
+.dq-options { display: grid; gap: 8px; }
+.dq-option {
+  width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--border-strong); border-radius: 12px;
+  background: var(--bg-surface); color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+  transition: border-color var(--t), background var(--t);
+}
+.dq-option:hover:not(:disabled) { border-color: #0d9488; background: color-mix(in srgb, #0d9488 8%, var(--bg-surface)); }
+.dq-option:disabled { opacity: .7; cursor: default; }
+.dq-note { margin: 4px 0 0; font-size: .85rem; color: var(--text-faint); }
+.dq-verdict { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg-surface); }
+.dq-verdict.is-right { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--text); font-weight: 700; }
+.dq-results { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dq-result { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; overflow: hidden; border: 1.5px solid var(--border-strong); border-radius: 12px; }
+.dq-result.is-mine { border-color: #0d9488; }
+.dq-result.is-correct { border-color: var(--success); }
+.dq-bar { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, #0d9488 16%, transparent); transition: width .6s var(--ease-out); }
+.dq-result.is-correct .dq-bar { background: color-mix(in srgb, var(--success) 20%, transparent); }
+.dq-result-text { position: relative; display: inline-flex; align-items: center; gap: 6px; flex: 1; font-weight: 600; }
+.dq-you { padding: 1px 8px; border-radius: 999px; background: #0d9488; color: #fff; font-size: .72rem; font-weight: 700; }
+.dq-pct { position: relative; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dq-verse { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid #0d9488; border-radius: 8px; background: var(--bg-surface); font-style: italic; color: var(--text-muted); }
+.dq-verse strong { font-style: normal; color: var(--text); }
+.dq-footer { margin: 12px 0 0; font-size: .88rem; color: var(--text-muted); }
+
+/* ─── Palavra-código da live ────────────────────────────────── */
+.live-card { margin: 0 0 16px; padding: 16px; border: 2px solid #dc2626; background: color-mix(in srgb, #dc2626 6%, var(--bg)); }
+.live-head { display: flex; align-items: center; gap: 10px; }
+.live-head h2 { margin: 0; font-size: 1.1rem; }
+.live-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #dc2626; box-shadow: 0 0 0 0 rgba(220, 38, 38, .6); animation: live-pulse 1.6s infinite; }
+@keyframes live-pulse { 70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+.live-text { margin: 10px 0 12px; }
+.live-form { display: flex; gap: 8px; }
+.live-form .form-input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.live-form .form-input::placeholder { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.live-done { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-weight: 700; color: var(--success); }
+.live-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; font-size: .88rem; color: var(--text-muted); }
+.live-foot:empty { display: none; }
+.live-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.live-admin { padding: 20px; text-align: center; }
+.live-admin-label { margin: 0; font-size: .8rem; font-weight: 700; text-transform: uppercase; color: #dc2626; letter-spacing: .06em; }
+.live-admin-code { margin: 6px 0; font-size: 2rem; font-weight: 800; letter-spacing: .08em; word-break: break-all; }
+.live-admin-meta { margin: 0; color: var(--text-muted); }
+.live-admin .form-btn-row { justify-content: center; }
+
+/* ─── Pergunta do dia (painel do Vértice) ───────────────────── */
+.dq-admin-list { display: grid; gap: 10px; margin: 0 0 20px; padding: 0; list-style: none; }
+.dq-admin-item { padding: 14px 16px; }
+.dq-admin-top { display: flex; align-items: center; gap: 8px; }
+.dq-admin-top .icon-btn { margin-left: auto; }
+.dq-admin-day { font-weight: 800; text-transform: capitalize; }
+.dq-admin-tag { padding: 2px 8px; border-radius: 999px; background: var(--bg-surface); font-size: .78rem; font-weight: 600; color: var(--text-muted); }
+.dq-admin-q { margin: 8px 0 6px; font-weight: 600; }
+.dq-admin-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.dq-admin-options span { padding: 3px 10px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: .85rem; }
+.dq-admin-options span.is-correct { border-color: var(--success); color: var(--success); font-weight: 700; }
+.dq-admin-inputs { display: grid; gap: 8px; }
+.dq-admin-option { display: flex; align-items: center; gap: 8px; }
+.dq-admin-option input[type="radio"] { flex: none; width: 20px; height: 20px; accent-color: var(--success); }
+
+/* ─── Oração anônima ────────────────────────────────────────── */
+.anon-toggle { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--border-strong); border-radius: 12px; cursor: pointer; }
+.anon-toggle input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+.anon-toggle > span { display: grid; gap: 2px; }
+.anon-toggle .form-hint { margin: 0; }
+.avatar-anon { display: inline-grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--bg-elevated); color: var(--text-muted); }
+.anon-note { display: inline-flex; align-items: center; gap: 4px; }
+.form-error { margin: 8px 0 0; color: var(--danger); font-size: .9rem; font-weight: 600; }
+[data-theme="dark"] .form-error { color: #f87171; }
+.form-btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.form-btn.danger:hover { background: var(--danger-dark); border-color: var(--danger-dark); }
+/* Telemóvel: os cartões vão de ponta a ponta; a cor fica em cima e em baixo */
+@media (max-width: 639px) {
+  .feed-main .dq-card,
+  .feed-main .live-card { border-right: 0; border-left: 0; }
+}

@@ -11,6 +11,7 @@ import CargoTitleOptions from '../components/CargoTitleOptions';
 import { HighlightTop, IdeasPeek } from '../components/Ideas';
 import Scoreboard from '../components/Scoreboard';
 import { PropheticButton } from '../components/Prophetic';
+import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -696,6 +697,9 @@ const Feed = () => {
         {/* Placar das igrejas, fixo no topo do feed */}
         <Scoreboard />
 
+        {/* Live no ar: a palavra-código vale só enquanto dura */}
+        {!!user.churchId && <LiveCodeCard />}
+
         {people.length > 0 && (
           <section className="card people-card" aria-labelledby="people-title">
             <div className="card-head">
@@ -734,6 +738,7 @@ const Feed = () => {
 
         {/* Palavra profética: bem à vista, logo depois de publicar */}
         {user.role !== 'admin' && <PropheticButton />}
+        {!!user.churchId && <DailyQuestionCard />}
 
         {!user.birthDate && user.role !== 'admin' && <BirthDateAsk />}
         {!!user.churchId && <IdeasPeek />}

@@ -18,12 +18,14 @@ class PrayerService {
     if (title.length < 3) throw new ValidationError('O título deve ter pelo menos 3 caracteres');
     if (content.length < 5) throw new ValidationError('Descreva o pedido (mínimo 5 caracteres)');
     const background = normalizeBackground(dto.background);
+    // Anônimo: o nome fica guardado, mas só quem pediu e a liderança o veem
+    const anonymous = dto.anonymous === true;
 
-    const pr = await this.prayerRepository.create({ title, content, background, userId: user.id, churchId });
+    const pr = await this.prayerRepository.create({ title, content, background, anonymous, userId: user.id, churchId });
 
     await notifyChurch(churchId, user.id, {
       type: 'new_prayer',
-      title: `${user.name} pediu oração`,
+      title: anonymous ? 'Novo pedido de oração (anônimo)' : `${user.name} pediu oração`,
       body: preview(title),
       linkId: pr.id,
       linkType: 'prayer_request',

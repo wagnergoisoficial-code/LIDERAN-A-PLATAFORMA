@@ -36,6 +36,8 @@ export interface Prayer {
   userId: string | null; prayCount: number; hasPrayed: boolean;
   authorName?: string | null; authorProfileImage?: string | null;
   isMine?: boolean; prayingNames?: string[]; createdAt: string;
+  // Anônimo: userId e nome só chegam para quem pediu e para a liderança
+  anonymous?: boolean;
 }
 export interface Devotional {
   id: string; title: string; content: string; verse?: string | null; createdAt: string;
@@ -70,6 +72,8 @@ const isManager = (me: Me) => me.role === 'leader' || me.role === 'admin';
 interface ItemHeadProps {
   id: string;
   person: Person | null;
+  // Pedido anônimo: sem nome nem foto
+  anonymous?: boolean;
   // Perfil só para pessoas da mesma comunidade
   linkProfile: boolean;
   at: string;
@@ -79,9 +83,11 @@ interface ItemHeadProps {
   menuLabel: string;
 }
 
-const ItemHead: React.FC<ItemHeadProps> = ({ id, person, linkProfile, at, label, extra = [], actions, menuLabel }) => {
-  const name = person?.name || 'Liderança da comunidade';
-  const avatar = <Avatar name={name} profileImage={person?.profileImage} size={52} />;
+const ItemHead: React.FC<ItemHeadProps> = ({ id, person, anonymous, linkProfile, at, label, extra = [], actions, menuLabel }) => {
+  const name = anonymous && !person ? 'Pedido anônimo' : person?.name || 'Liderança da comunidade';
+  const avatar = anonymous && !person
+    ? <span className="avatar-anon" aria-hidden="true"><Icon name="lock" size={22} /></span>
+    : <Avatar name={name} profileImage={person?.profileImage} size={52} />;
   const profile = person && linkProfile ? `/profile/${person.id}` : null;
   return (
     <header className="post-head">
@@ -442,9 +448,11 @@ export const PrayerCard: React.FC<PrayerCardProps> = ({ prayer, me, onPray, onAn
       <ItemHead
         id={`prayer-${prayer.id}`}
         person={prayer.userId ? { id: prayer.userId, name: mine ? me.name : prayer.authorName || 'Membro', profileImage: prayer.authorProfileImage } : null}
+        anonymous={!!prayer.anonymous}
         linkProfile
         at={prayer.createdAt}
         label={{ icon: 'praying', text: prayer.isAnswered ? 'Oração respondida' : 'Pedido de oração' }}
+        extra={prayer.anonymous && prayer.userId ? [<span className="anon-note"><Icon name="lock" size={13} /> {mine ? 'Anônimo: só você e a liderança veem o nome' : 'Anônimo: só a liderança vê o nome'}</span>] : []}
         actions={actions}
         menuLabel="Opções do pedido"
       />
