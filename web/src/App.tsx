@@ -10,6 +10,7 @@ import Icon, { IconName } from './components/Icon';
 import { useDismiss, moveFocus } from './components/MoreMenu';
 import { ComposerProvider, useComposer } from './components/Composer';
 import DonateButton from './components/DonateButton';
+import CashPanels from './components/CashPanels';
 import { COMMUNITY_TABS } from './components/SectionTabs';
 
 import Login from './pages/Login';
@@ -513,6 +514,7 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
             </button>
           )}
           {!guardian && <DonateButton />}
+          {!guardian && <CashPanels variant="header" />}
           {!guardian && (
             <button type="button" className="uk-button uk-button-primary header-publish" onClick={() => openComposer()}>
               Publicar <Icon name="plus" size={18} strokeWidth={2.25} />
@@ -623,7 +625,11 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       <div className={`app${immersive ? ' is-immersive' : ''}${isPanelPath(location.pathname) ? ' is-wide' : ''}${!guardian && location.pathname === '/' ? ' is-feed' : ''}`}>
         <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
         <Header items={items} guardian={guardian} search={search} />
-        <main id="conteudo" className="app-main" tabIndex={-1}>{children}</main>
+        <main id="conteudo" className="app-main" tabIndex={-1}>
+          {/* Celular: o caixa e a meta numa faixa logo abaixo do cabeçalho, no feed e na comunidade */}
+          {!guardian && (location.pathname === '/' || location.pathname === '/comunidade') && <CashPanels variant="strip" />}
+          {children}
+        </main>
         <BottomNav items={items} guardian={guardian} search={search} />
       </div>
     </ComposerProvider>

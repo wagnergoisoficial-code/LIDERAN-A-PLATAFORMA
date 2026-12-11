@@ -233,14 +233,21 @@ module.exports = {
 
   /* ─── Doações pela app ─── */
   // Todos os membros veem as formas de doar da comunidade
+  // Se a tesouraria ligou "mostrar o caixa", todos veem o saldo e a meta ao lado do botão Doar
   async getDonations(user) {
-    const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { donationConfig: true } });
+    const churchId = requireChurch(user);
+    const church = await prisma().church.findUnique({ where: { id: churchId }, select: { donationConfig: true } });
     if (!church) throw new NotFoundError('Comunidade não encontrada');
+    let config;
     try {
-      return { ...NO_DONATIONS, ...JSON.parse(church.donationConfig || '{}') };
+      config = { ...NO_DONATIONS, ...JSON.parse(church.donationConfig || '{}') };
     } catch {
       return NO_DONATIONS;
     }
+    if (!config.showBalance) return config;
+    const totals = await prisma().financeEntry.groupBy({ by: ['kind'], where: { churchId }, _sum: { amountCents: true } });
+    const sum = (kind) => totals.find((t) => t.kind === kind)?._sum.amountCents || 0;
+    return { ...config, balance: { cents: sum('entrada') - sum('saida'), goalCents: config.balanceGoalCents || null } };
   },
 
   // A tesouraria e a liderança escolhem a moeda e as formas de doar
@@ -249,7 +256,16 @@ module.exports = {
     if (!CURRENCIES.includes(body.currency)) throw new ValidationError('Escolha a moeda');
     const methods = Array.isArray(body.methods) ? body.methods : [];
     if (methods.length > 8) throw new ValidationError('No máximo 8 formas de doar');
-    const config = { currency: body.currency, message: text(body.message, 300, 'a mensagem'), methods: methods.map(donationMethod) };
+    // Caixa ao lado do Doar: ligado só se a tesouraria escolher; a meta é opcional
+    let balanceGoalCents = null;
+    if (body.balanceGoal !== undefined && body.balanceGoal !== null && String(body.balanceGoal).trim() !== '') {
+      balanceGoalCents = Math.round(Number(String(body.balanceGoal).replace(',', '.')) * 100);
+      if (!Number.isFinite(balanceGoalCents) || balanceGoalCents <= 0 || balanceGoalCents > MAX_CENTS) throw new ValidationError('Meta do caixa inválida');
+    }
+    const config = {
+      currency: body.currency, message: text(body.message, 300, 'a mensagem'), methods: methods.map(donationMethod),
+      showBalance: body.showBalance === true, balanceGoalCents,
+    };
     await prisma().church.update({ where: { id: church.id }, data: { donationConfig: JSON.stringify(config) } });
     return config;
   },

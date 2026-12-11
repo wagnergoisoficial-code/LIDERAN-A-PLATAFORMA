@@ -12,7 +12,12 @@ export interface DonationMethod {
   qrUrl?: string | null;
 }
 
-export interface DonationConfig { currency: string; message?: string | null; methods: DonationMethod[] }
+export interface DonationConfig {
+  currency: string; message?: string | null; methods: DonationMethod[];
+  // Caixa ao lado do botão Doar (a tesouraria liga ou desliga)
+  showBalance?: boolean; balanceGoalCents?: number | null; balanceGoal?: string;
+  balance?: { cents: number; goalCents: number | null };
+}
 
 export const CURRENCIES: { code: string; label: string }[] = [
   { code: 'USD', label: 'Dólar (US$)' },

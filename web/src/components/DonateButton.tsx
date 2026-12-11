@@ -10,6 +10,7 @@ import { DonationConfig, DonationMethod, loadDonations } from '../lib/donations'
 import Icon from './Icon';
 import Modal from './Modal';
 import CampaignBar, { Campaign } from './CampaignBar';
+import { OPEN_DONATE_EVENT } from './CashPanels';
 import { api } from '../services/api';
 
 const PRESETS = [1, 5, 10, 20];
@@ -203,6 +204,12 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 const DonateButton: React.FC = () => {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  // Os painéis do caixa (ao lado) também abrem a doação
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_DONATE_EVENT, show);
+    return () => window.removeEventListener(OPEN_DONATE_EVENT, show);
+  }, []);
   if (!user?.churchId) return null;
   return (
     <>

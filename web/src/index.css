@@ -4414,3 +4414,43 @@ button.year-event:hover { background: var(--bg-surface); }
 .checkin-icon.ok { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
 .checkin-icon.warn { background: color-mix(in srgb, #d97706 16%, transparent); color: #d97706; }
 .checkin-btn { margin-top: 10px; width: 100%; justify-content: center; text-decoration: none; }
+
+/* ─── Caixa e meta ao lado do botão Doar ─── */
+.cash-panels {
+  position: relative; display: inline-flex; align-items: stretch; gap: 6px; padding: 0 0 5px;
+  border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left;
+}
+.cash-panel {
+  display: flex; flex-direction: column; justify-content: center; min-width: 84px; padding: 3px 10px;
+  border: 1px solid rgba(61, 220, 151, 0.45); border-radius: 8px; line-height: 1.15;
+}
+.cash-panel.is-goal { border-color: rgba(255, 255, 255, 0.18); }
+.cash-panel-label { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.cash-panel-value { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cash-panel:not(.is-goal) .cash-panel-value { color: #3ddc97; }
+.cash-bar { position: absolute; left: 2px; right: 2px; bottom: 0; height: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.cash-bar span { display: block; height: 100%; min-width: 3px; background: #3ddc97; border-radius: 99px; }
+.app-header .cash-panels.is-header { color: #fff; margin-left: -4px; }
+.cash-panels:hover .cash-panel { background: rgba(61, 220, 151, 0.08); }
+.cash-panels:focus-visible { outline: 2px solid #3ddc97; outline-offset: 2px; border-radius: 8px; }
+
+/* Faixa do celular: dois painéis lado a lado, a largura toda */
+.cash-panels.is-strip { display: none; }
+@media (max-width: 1199px) {
+  .cash-panels.is-header { display: none; }
+  .cash-panels.is-strip {
+    display: flex; width: 100%; gap: 8px; margin: 0 0 14px; padding-bottom: 8px;
+  }
+  .cash-panels.is-strip .cash-panel { flex: 1; padding: 8px 12px; border-radius: 12px; background: var(--bg-surface); border-color: color-mix(in srgb, #10b981 45%, var(--border)); }
+  .cash-panels.is-strip .cash-panel.is-goal { border-color: var(--border); }
+  .cash-panels.is-strip .cash-panel-label { color: var(--text-muted); opacity: 1; }
+  .cash-panels.is-strip .cash-panel-value { font-size: 20px; color: var(--text); }
+  .cash-panels.is-strip .cash-panel:not(.is-goal) .cash-panel-value { color: #10b981; }
+  [data-theme="dark"] .cash-panels.is-strip .cash-panel:not(.is-goal) .cash-panel-value { color: #3ddc97; }
+  .cash-panels.is-strip .cash-bar { left: 0; right: 0; height: 4px; background: var(--border); }
+}
+
+/* Tesouraria: ligar o caixa ao lado do Doar */
+.cash-toggle { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.cash-toggle input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--area, var(--accent)); }
+.cash-toggle > span { display: flex; flex-direction: column; gap: 2px; }

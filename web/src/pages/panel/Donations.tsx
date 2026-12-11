@@ -14,7 +14,9 @@ const Donations = () => {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<number | null>(null);
 
-  useEffect(() => { loadDonations(true).then(setConfig); }, []);
+  useEffect(() => {
+    loadDonations(true).then(c => setConfig({ ...c, balanceGoal: c.balanceGoalCents ? String(c.balanceGoalCents / 100) : '' }));
+  }, []);
 
   if (!config) return <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>;
 
@@ -43,7 +45,7 @@ const Donations = () => {
     setSaving(true);
     try {
       const res = await api.saveDonations(config);
-      setConfig(res.data);
+      setConfig({ ...res.data, balanceGoal: res.data.balanceGoalCents ? String(res.data.balanceGoalCents / 100) : '' });
       loadDonations(true);
       notify(res.message, 'success');
     } catch (err: any) {
@@ -73,6 +75,23 @@ const Donations = () => {
               value={config.message || ''} onChange={e => setConfig({ ...config, message: e.target.value })} />
           </div>
         </div>
+      </div>
+
+      <div className="card cash-setting" style={{ padding: '20px', marginBottom: '24px' }}>
+        <label className="cash-toggle">
+          <input type="checkbox" checked={!!config.showBalance} onChange={e => setConfig({ ...config, showBalance: e.target.checked })} />
+          <span>
+            <strong>Mostrar o caixa ao lado do botão Doar</strong>
+            <span className="muted">Todos os jovens veem o valor em caixa e a meta. Saídas também baixam o valor mostrado.</span>
+          </span>
+        </label>
+        {config.showBalance && (
+          <div style={{ marginTop: '14px', maxWidth: '280px' }}>
+            <label className="form-label" htmlFor="don-goal">Meta do caixa <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
+            <input id="don-goal" className="form-input" inputMode="decimal" placeholder="Ex.: 3000"
+              value={config.balanceGoal || ''} onChange={e => setConfig({ ...config, balanceGoal: e.target.value })} />
+          </div>
+        )}
       </div>
 
       <div className="section-head">
