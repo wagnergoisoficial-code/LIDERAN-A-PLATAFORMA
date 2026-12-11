@@ -30,8 +30,8 @@ jest.mock('../src/config/database', () => {
     },
     bibleAudio: {
       findUnique: jest.fn(async ({ where }) => {
-        const k = where.book_chapter_voice;
-        return store.audio.find((a) => a.book === k.book && a.chapter === k.chapter && a.voice === k.voice) || null;
+        const k = where.book_chapter_voice_part;
+        return store.audio.find((a) => a.book === k.book && a.chapter === k.chapter && a.voice === k.voice && a.part === k.part) || null;
       }),
       create: jest.fn(async ({ data }) => {
         const row = { id: `a${store.audio.length}`, lastUsedAt: new Date(), ...data };
@@ -128,7 +128,61 @@ describe('áudio dos capítulos', () => {
     expect(google).not.toHaveBeenCalled();
   });
 
-  test('grava na primeira vez, reutiliza depois e conta as letras do mês', async () => {
+  test('o capítulo é lido em partes: a primeira curta, nenhuma corta versículos, nada se perde', () => {
+    for (const [b, c] of [['JHN', 3], ['PSA', 119], ['PSA', 117], ['EST', 8]]) {
+      const { verses, book, chapter } = getChapter(b, c);
+      const script = tts.chapterScript({ book, chapter, verses });
+      const parts = tts.planParts(script);
+      // Contínuas, do título ao último versículo
+      expect(parts[0].start).toBe(0);
+      parts.forEach((p, i) => { if (i) expect(p.start).toBe(parts[i - 1].end); });
+      expect(parts[parts.length - 1].end).toBe(script.length);
+      // A primeira leva o título e pelo menos um versículo, e é curta (a voz começa depressa)
+      expect(parts[0].end).toBeGreaterThanOrEqual(2);
+      if (parts[0].end > 2) expect(script.slice(0, parts[0].end).join(' ').length).toBeLessThanOrEqual(450);
+      for (const p of parts) {
+        const text = script.slice(p.start, p.end).join(' ');
+        if (p.end - p.start > 1) expect(text.length).toBeLessThanOrEqual(1300);
+        expect(Buffer.byteLength(text, 'utf8')).toBeLessThanOrEqual(4500);
+      }
+      const plan = tts.getChapterPlan(b, c).parts;
+      expect(plan[0].from).toBe(verses[0].verse);
+      expect(plan[plan.length - 1].to).toBe(verses[verses.length - 1].verse);
+    }
+  });
+
+  test('parte que não existe é recusada antes de chamar o Google', async () => {
+    const google = fakeGoogle();
+    const total = tts.getChapterPlan('JHN', 3).parts.length;
+    await expect(tts.getChapterAudio('JHN', 3, { part: total, fetchImpl: google })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(tts.getChapterAudio('JHN', 3, { part: 'x', fetchImpl: google })).rejects.toMatchObject({ statusCode: 400 });
+    expect(google).not.toHaveBeenCalled();
+  });
+
+  test('o Google demorou: tenta mais uma vez e a voz sai', async () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const ok = fakeGoogle();
+    let first = true;
+    const google = jest.fn(async (...args) => {
+      if (first) { first = false; const e = new Error('The operation was aborted due to timeout'); e.name = 'TimeoutError'; throw e; }
+      return ok(...args);
+    });
+    const audio = await tts.getChapterAudio('MRK', 4, { fetchImpl: google });
+    expect(audio.data.length).toBeGreaterThan(0);
+    expect(google).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
+  });
+
+  test('o Google demorou duas vezes: aviso de voz indisponível (503), não erro do servidor', async () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const google = jest.fn(async () => { const e = new Error('timeout'); e.name = 'TimeoutError'; throw e; });
+    await expect(tts.getChapterAudio('ROM', 8, { fetchImpl: google })).rejects.toMatchObject({ statusCode: 503, code: 'TTS_FAILED' });
+    expect(google).toHaveBeenCalledTimes(2);
+    expect(getPrismaClient().store.audio.length).toBe(0);
+    spy.mockRestore();
+  });
+
+  test('grava cada parte na primeira vez, reutiliza depois e conta as letras do mês', async () => {
     const google = fakeGoogle();
     const first = await tts.getChapterAudio('JHN', 3, { fetchImpl: google });
     expect(first.mimeType).toBe('audio/mpeg');
@@ -143,12 +197,21 @@ describe('áudio dos capítulos', () => {
     expect(google.mock.calls.length).toBe(calls);
     expect(Buffer.compare(again.data, first.data)).toBe(0);
 
+    // A segunda parte é outra gravação
+    const second = await tts.getChapterAudio('JHN', 3, { part: 1, fetchImpl: google });
+    expect(second.data.length).toBeGreaterThan(0);
+    expect(getPrismaClient().store.audio.map((a) => a.part).sort()).toEqual([0, 1]);
+
     const month = new Date().toISOString().slice(0, 7);
     const { verses, book, chapter } = getChapter('JHN', 3);
-    expect(getPrismaClient().store.usage[month]).toBe(tts.chapterScript({ book, chapter, verses }).join(' ').length);
+    const script = tts.chapterScript({ book, chapter, verses });
+    const [p0, p1] = tts.planParts(script);
+    expect(getPrismaClient().store.usage[month]).toBe(
+      script.slice(p0.start, p0.end).join(' ').length + script.slice(p1.start, p1.end).join(' ').length,
+    );
   });
 
-  test('dois pedidos ao mesmo tempo gravam o capítulo uma só vez', async () => {
+  test('dois pedidos ao mesmo tempo gravam a parte uma só vez', async () => {
     const google = fakeGoogle();
     await Promise.all([tts.getChapterAudio('ROM', 8, { fetchImpl: google }), tts.getChapterAudio('ROM', 8, { fetchImpl: google })]);
     expect(getPrismaClient().store.audio.length).toBe(1);

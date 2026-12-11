@@ -21,6 +21,27 @@ const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIk
 const VOICE_CHANNEL = 'fourux-biblia-voz';
 const silenceDeviceVoice = () => { if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel(); };
 
+// O iPhone só deixa tocar som que começa no próprio toque. A voz demora a chegar do servidor, por isso
+// o toque em "Ouvir" toca logo um instante de silêncio no mesmo leitor: depois, o leitor fica liberado
+// para as partes da voz (e para os capítulos seguintes).
+let silenceUrl: string | null = null;
+const silence = () => {
+  if (silenceUrl) return silenceUrl;
+  const samples = 800; // 0,1 s
+  const buffer = new ArrayBuffer(44 + samples);
+  const view = new DataView(buffer);
+  const text = (at: number, value: string) => { for (let i = 0; i < value.length; i++) view.setUint8(at + i, value.charCodeAt(i)); };
+  text(0, 'RIFF'); view.setUint32(4, 36 + samples, true); text(8, 'WAVE'); text(12, 'fmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, 8000, true); view.setUint32(28, 8000, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true);
+  text(36, 'data'); view.setUint32(40, samples, true);
+  new Uint8Array(buffer, 44).fill(128);
+  silenceUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+  return silenceUrl;
+};
+
+type AudioPart = { from: number; to: number };
+
 const AMBIENT_OPTIONS: { id: AmbientKind; label: string; short: string; icon: 'rain' | 'waves' | 'close' }[] = [
   { id: 'chuva', label: 'Chuva', short: 'Chuva', icon: 'rain' },
   { id: 'calma', label: 'Música calma', short: 'Calma', icon: 'waves' },
@@ -71,6 +92,8 @@ const Bible = () => {
   const keepReading = useRef(false);
   const audio = useRef<HTMLAudioElement | null>(null);
   const audioUrl = useRef<string | null>(null);
+  // Partes do capítulo já pedidas ao servidor (a seguinte pede-se enquanto a atual toca)
+  const parts = useRef<{ key: string; blobs: Map<number, Promise<Blob | null>> }>({ key: '', blobs: new Map() });
 
   // Som de fundo
   const ambient = useRef<Ambient | null>(null);
@@ -91,6 +114,7 @@ const Bible = () => {
     if (audio.current) {
       audio.current.onended = null;
       audio.current.ontimeupdate = null;
+      audio.current.onloadedmetadata = null;
       audio.current.pause();
       audio.current.removeAttribute('src');
       audio.current.load();
@@ -153,36 +177,49 @@ const Bible = () => {
   const label = (place: { book: string; chapter: number }) => `${findBook(place.book)!.name} ${place.chapter}`;
 
   // ─── Voz humana (servidor) ─────────────────────────────────────────
-  // O áudio é um ficheiro só por capítulo: o versículo destacado é estimado pela posição no texto
-  const listenWithServer = async (list: Verse[], from: number, id: number) => {
-    const blob = await api.getBibleAudio(book.id, chapter);
+  // O capítulo chega em partes: a primeira é curta (a voz começa em poucos segundos) e a seguinte
+  // pede-se enquanto a atual toca. O versículo destacado é estimado pela posição no texto da parte.
+  const partBlob = (i: number) => {
+    const key = `${book.id}:${chapter}`;
+    if (parts.current.key !== key) parts.current = { key, blobs: new Map() };
+    if (!parts.current.blobs.has(i)) parts.current.blobs.set(i, api.getBibleAudio(book.id, chapter, i));
+    return parts.current.blobs.get(i)!;
+  };
+
+  const playPart = async (list: Verse[], plan: AudioPart[], i: number, from: number, id: number): Promise<boolean> => {
+    const player = audio.current!;
+    // Se a parte ainda não chegou, o botão mostra "Preparando…"
+    const slow = setTimeout(() => { if (run.current === id) setVoiceState('preparing'); }, 400);
+    const blob = await partBlob(i);
+    clearTimeout(slow);
     if (run.current !== id) return true;
     if (!blob) return false;
-    releaseAudio();
-    const player = audio.current || (audio.current = new Audio());
+    if (i + 1 < plan.length) void partBlob(i + 1);
+
+    if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
     audioUrl.current = URL.createObjectURL(blob);
     player.src = audioUrl.current;
 
-    const parts = [`${book.name}, capítulo ${chapter}.`, ...list.map(v => v.text)];
+    const { from: first, to: last } = plan[i];
+    const inPart = list.filter(v => v.verse >= first && v.verse <= last);
+    const texts = [...(i === 0 ? [`${book.name}, capítulo ${chapter}.`] : []), ...inPart.map(v => v.text)];
+    const verseOf = (k: number) => (i === 0 ? (k === 0 ? null : inPart[k - 1].verse) : inPart[k].verse);
     const starts: number[] = [];
     let total = 0;
-    for (const part of parts) { starts.push(total); total += part.length + 1; }
-    const verseAt = (fraction: number) => {
-      const pos = fraction * total;
-      let i = 0;
-      while (i + 1 < starts.length && starts[i + 1] <= pos) i++;
-      return i === 0 ? null : list[i - 1].verse;
-    };
+    for (const text of texts) { starts.push(total); total += text.length + 1; }
 
     player.onloadedmetadata = () => {
-      if (from > 1 && Number.isFinite(player.duration)) {
-        const i = list.findIndex(v => v.verse === from) + 1;
-        if (i > 0) player.currentTime = (starts[i] / total) * player.duration;
+      if (from > first && Number.isFinite(player.duration)) {
+        const k = texts.length - inPart.length + inPart.findIndex(v => v.verse === from);
+        if (k > 0) player.currentTime = (starts[k] / total) * player.duration;
       }
     };
     player.ontimeupdate = () => {
       if (run.current !== id || !player.duration) return;
-      const verse = verseAt(player.currentTime / player.duration);
+      const pos = (player.currentTime / player.duration) * total;
+      let k = 0;
+      while (k + 1 < starts.length && starts[k + 1] <= pos) k++;
+      const verse = verseOf(k);
       setReading(prev => {
         if (verse && verse !== prev) document.getElementById(`v${verse}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         return verse;
@@ -190,11 +227,38 @@ const Bible = () => {
     };
     player.onended = () => {
       if (run.current !== id) return;
+      if (i + 1 < plan.length) {
+        void playPart(list, plan, i + 1, plan[i + 1].from, id).then(ok => {
+          if (ok || run.current !== id) return;
+          stop();
+          notify('A voz parou. Toque em Ouvir para continuar.');
+        });
+        return;
+      }
       setReading(null);
       setVoiceState('idle');
       const n = nextRef.current;
       if (n) { keepReading.current = true; go(n.book, n.chapter); }
     };
+
+    try {
+      await player.play();
+      if (run.current !== id) return true;
+      setVoiceState('playing');
+      channel.current?.postMessage({ type: 'playing', from: tabKey.current });
+    } catch {
+      // O aparelho não deixou tocar sozinho: fica em pausa, à espera de um toque em "Continuar"
+      if (run.current === id) setVoiceState('paused');
+    }
+    return true;
+  };
+
+  const listenWithServer = async (list: Verse[], from: number, id: number) => {
+    const plan: AudioPart[] | null = await api.getBibleAudioPlan(book.id, chapter).then(res => res.data.parts).catch(() => null);
+    if (run.current !== id) return true;
+    if (!plan?.length) return false;
+    const i = Math.max(plan.findIndex(p => from >= p.from && from <= p.to), 0);
+    const player = audio.current!;
 
     // Controlos no ecrã bloqueado (para ouvir deitado, com o telemóvel desligado)
     if ('mediaSession' in navigator) {
@@ -205,20 +269,19 @@ const Bible = () => {
         navigator.mediaSession.setActionHandler('nexttrack', () => { const n = nextRef.current; if (n) { keepReading.current = true; go(n.book, n.chapter); } });
       } catch { /* navegador sem estes controlos */ }
     }
-
-    try {
-      await player.play();
-      setVoiceState('playing');
-      channel.current?.postMessage({ type: 'playing', from: tabKey.current });
-    } catch {
-      setVoiceState('paused');
-    }
-    return true;
+    return playPart(list, plan, i, from, id);
   };
 
   const listen = async (list: Verse[], from = 1) => {
     silenceDeviceVoice();
     releaseAudio();
+    // Ainda dentro do toque: libera o leitor no iPhone (ver silence())
+    const player = audio.current || (audio.current = new Audio());
+    player.preload = 'auto';
+    try {
+      player.src = silence();
+      player.play()?.catch(() => { /* sem som de liberação: segue igual */ });
+    } catch { /* leitor sem suporte: segue igual */ }
     const id = ++run.current;
     setVoiceState('preparing');
     // As outras abas param já, antes de a voz chegar

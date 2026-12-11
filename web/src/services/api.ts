@@ -118,9 +118,10 @@ export const api = {
     request('/bible/marks/note', { method: 'PUT', body: JSON.stringify({ book, chapter, verse, note }) }),
 
   // Áudio do capítulo com voz humana. null: a voz do servidor não está disponível (usa-se a do aparelho)
-  getBibleAudio: async (book: string, chapter: number): Promise<Blob | null> => {
+  getBibleAudioPlan: (book: string, chapter: number) => request(`/bible/audio/${encodeURIComponent(book)}/${chapter}/plan`),
+  getBibleAudio: async (book: string, chapter: number, part = 0): Promise<Blob | null> => {
     try {
-      const res = await fetch(`${BASE_URL}/bible/audio/${encodeURIComponent(book)}/${chapter}`, { headers: getHeadersWithoutContentType() });
+      const res = await fetch(`${BASE_URL}/bible/audio/${encodeURIComponent(book)}/${chapter}?part=${part}`, { headers: getHeadersWithoutContentType() });
       if (!res.ok || !(res.headers.get('Content-Type') || '').startsWith('audio/')) return null;
       return await res.blob();
     } catch {
