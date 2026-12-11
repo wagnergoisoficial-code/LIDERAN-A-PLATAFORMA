@@ -8,7 +8,7 @@ const { notifyUser } = require('../../shared/utils/notifier');
 const { attendanceScope } = require('../congregations/congregation.service');
 const { campaignOf } = require('../treasury/treasury.service');
 
-const CARGO_NAMES = { secretario: 'secretário(a)', tesoureiro: 'tesoureiro(a)', regente: 'regente', auxiliar: 'auxiliar da secretaria' };
+const CARGO_NAMES = { secretario: 'secretário(a)', tesoureiro: 'tesoureiro(a)', regente: 'regente', auxiliar: 'auxiliar da secretaria', vice_lider: 'vice-líder' };
 const FINANCE_KINDS = ['entrada', 'saida'];
 const DOCUMENT_KINDS = ['ata', 'recomendacao', 'transferencia', 'batismo', 'ficha', 'outro'];
 const MAX_CENTS = 1000000000;

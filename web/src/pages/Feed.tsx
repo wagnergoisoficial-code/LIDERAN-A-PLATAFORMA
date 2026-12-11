@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCommunity, FEED_CHANGED_EVENT, FeedKind } from '../lib/community';
 import { timeOnly, timeAgo, firstName, plural } from '../lib/format';
 import { celebrate } from '../lib/motion';
+import { CARGO_TITLES, NO_TITLE } from '../lib/cargoTitles';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -120,6 +121,43 @@ const BirthDateAsk = () => {
         <input id="ask-birth" className="form-input" type="date" required max={new Date().toLocaleDateString('en-CA')}
           value={value} onChange={e => setValue(e.target.value)} style={{ width: 'auto' }} />
         <button type="submit" className="uk-button uk-button-primary" disabled={saving || !value}>Guardar</button>
+      </span>
+    </form>
+  );
+};
+
+// "Qual é o seu cargo?": quem ainda não respondeu (no cadastro ou aqui). Escolher vira um pedido à liderança.
+const CargoAsk: React.FC = () => {
+  const { refreshUser } = useAuth();
+  const [value, setValue] = useState(NO_TITLE);
+  const [saving, setSaving] = useState(false);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await api.requestCargoTitle(value);
+      await refreshUser();
+      notify(value === NO_TITLE ? 'Resposta guardada' : 'Pedido enviado. A liderança vai confirmar o seu cargo.', 'success');
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível guardar');
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form className="card birthday-ask" onSubmit={save}>
+      <span className="group-avatar"><Icon name="badge" /></span>
+      <label htmlFor="ask-cargo" style={{ flex: '1 1 220px', minWidth: 0 }}>
+        <span className="list-row-title"><span>Qual é o seu cargo na comunidade?</span></span>
+        <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>A liderança confirma antes de aparecer no seu perfil.</span>
+      </label>
+      <span style={{ display: 'flex', gap: '8px', flex: '1 1 240px' }}>
+        <select id="ask-cargo" className="form-input" value={value} onChange={e => setValue(e.target.value)} style={{ flex: 1, minWidth: 0 }}>
+          <option value={NO_TITLE}>Não tenho cargo</option>
+          {CARGO_TITLES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+        </select>
+        <button type="submit" className="uk-button uk-button-primary" disabled={saving}>Enviar</button>
       </span>
     </form>
   );
@@ -686,6 +724,8 @@ const Feed = () => {
         </section>
 
         {!user.birthDate && user.role !== 'admin' && <BirthDateAsk />}
+        {/* Uma pergunta de cada vez: o cargo depois do aniversário */}
+        {!!user.birthDate && !!user.churchId && !user.cargoAsked && user.role === 'member' && <CargoAsk />}
 
         <section aria-labelledby="posts-title">
           <div className="feed-heading">

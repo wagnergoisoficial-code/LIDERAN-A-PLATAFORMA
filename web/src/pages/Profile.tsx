@@ -12,12 +12,14 @@ import { sendReport } from '../components/ReportButton';
 import { useMemberAdmin, ManagedMember } from '../components/MemberAdmin';
 import { statusLabel } from '../components/MemberProtection';
 import { useCommunity } from '../lib/community';
+import { cargoTitleLabel } from '../lib/cargoTitles';
 
 interface UserProfile {
   id: string;
   name: string;
   email: string;
   role: string;
+  cargoTitle?: string | null;
   age?: number;
   bio?: string;
   skills?: string[];
@@ -237,6 +239,7 @@ const Profile = () => {
           <Avatar name={profile.name} profileImage={profile.profileImage} size={96} />
           <div className="profile-info">
             <h1 id="profile-name" className="profile-name">{profile.name}</h1>
+            {profile.cargoTitle && <p className="cargo-title-badge"><Icon name="badge" size={14} /> {cargoTitleLabel(profile.cargoTitle)}</p>}
             {profile.title && <p className="profile-title">{profile.title}</p>}
             <div className="profile-facts">
               <span><Icon name={profile.role === 'leader' || profile.role === 'admin' ? 'shield' : 'user'} size={16} /> {roleLabel(profile.role)}</span>

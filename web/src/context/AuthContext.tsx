@@ -11,7 +11,11 @@ interface User {
   title?: string | null;
   leaderVerified?: boolean;
   // Cargo com painel próprio (o líder entra em todos)
-  cargo?: 'secretario' | 'tesoureiro' | 'regente' | 'auxiliar' | null;
+  cargo?: 'secretario' | 'tesoureiro' | 'regente' | 'auxiliar' | 'vice_lider' | null;
+  // Cargo escolhido no cadastro: aprovado (no perfil), pedido à espera, e se já respondeu à pergunta
+  cargoTitle?: string | null;
+  cargoRequest?: string | null;
+  cargoAsked?: boolean;
   congregationId?: string | null;
   birthDate?: string | null;
 }

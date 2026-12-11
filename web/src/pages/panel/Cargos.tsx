@@ -3,6 +3,8 @@ import UIkit from 'uikit';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { CARGOS } from '../../lib/cargos';
+import { cargoTitleLabel } from '../../lib/cargoTitles';
+import Icon from '../../components/Icon';
 import Avatar from '../../components/Avatar';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
@@ -14,12 +16,40 @@ const Cargos = () => {
   const { user } = useAuth();
   const [members, setMembers] = useState<any[] | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  const [requests, setRequests] = useState<any[]>([]);
 
   useEffect(() => {
     api.getChurchMembers(user!.churchId!)
       .then(res => setMembers(res.data || []))
       .catch(() => { setMembers([]); notify('Não foi possível carregar os membros'); });
+    api.getCargoRequests().then(res => setRequests(res.data || [])).catch(() => setRequests([]));
   }, [user]);
+
+  // Pedido do cadastro ("Qual é o seu cargo?"): aprovar põe o título no perfil e abre o painel do cargo
+  const decide = async (req: any, approve: boolean) => {
+    setSaving(req.id);
+    try {
+      const res = approve ? await api.approveCargoRequest(req.id) : await api.rejectCargoRequest(req.id);
+      setRequests(list => list.filter(r => r.id !== req.id));
+      if (approve) setMembers(list => (list || []).map(m => (m.id === req.id ? { ...m, cargoTitle: res.data.cargoTitle, cargo: res.data.cargo } : m)));
+      notify(res.message, 'success');
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível responder ao pedido');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const clearTitle = async (member: any) => {
+    if (!confirm(`Tirar o título "${cargoTitleLabel(member.cargoTitle)}" do perfil de ${member.name}?`)) return;
+    try {
+      const res = await api.clearCargoTitle(member.id);
+      setMembers(list => (list || []).map(m => (m.id === member.id ? { ...m, cargoTitle: null } : m)));
+      notify(res.message, 'success');
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível tirar o título');
+    }
+  };
 
   const change = async (member: any, cargo: string) => {
     setSaving(member.id);
@@ -37,6 +67,29 @@ const Cargos = () => {
   return (
     <div>
       <PageHeader title="Cargos" subtitle="Quem tem cargo encontra o painel da sua área no menu da conta. Os líderes entram em todos." />
+
+      {requests.length > 0 && (
+        <section aria-labelledby="cargo-requests" style={{ marginBottom: '24px' }}>
+          <h2 id="cargo-requests" className="list-label">Pedidos de cargo · {requests.length}</h2>
+          <div className="card">
+            {requests.map(r => (
+              <div key={r.id} className="list-row cargo-request">
+                <Avatar name={r.name} profileImage={r.profileImage} size={40} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span className="list-row-title"><span className="truncate">{r.name}</span></span>
+                  <span className="list-row-meta" style={{ display: 'block' }}>Pediu: <strong>{r.requestLabel}</strong></span>
+                </span>
+                <span className="cargo-request-actions">
+                  <button type="button" className="uk-button uk-button-default uk-button-small" disabled={saving === r.id} onClick={() => decide(r, false)}>Recusar</button>
+                  <button type="button" className="uk-button uk-button-primary uk-button-small" disabled={saving === r.id} onClick={() => decide(r, true)}>
+                    <Icon name="check" size={16} /> Aprovar
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {members === null ? (
         <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>
       ) : members.length === 0 ? (
@@ -55,7 +108,16 @@ const Cargos = () => {
                   <tr key={m.id}>
                     <td>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 600, minWidth: '180px' }}>
-                        <Avatar name={m.name} profileImage={m.profileImage} size={32} /> {m.name}
+                        <Avatar name={m.name} profileImage={m.profileImage} size={32} />
+                        <span>
+                          {m.name}
+                          {m.cargoTitle && (
+                            <span className="cargo-title-chip">
+                              {cargoTitleLabel(m.cargoTitle)}
+                              <button type="button" className="link-btn" aria-label={`Tirar o título de ${m.name}`} onClick={() => clearTitle(m)}>×</button>
+                            </span>
+                          )}
+                        </span>
                       </span>
                     </td>
                     <td style={{ width: '280px' }}>

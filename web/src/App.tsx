@@ -11,6 +11,7 @@ import { useDismiss, moveFocus } from './components/MoreMenu';
 import { ComposerProvider, useComposer } from './components/Composer';
 import DonateButton from './components/DonateButton';
 import CashPanels from './components/CashPanels';
+import { CARGO_TITLES } from './lib/cargoTitles';
 import { COMMUNITY_TABS } from './components/SectionTabs';
 
 import Login from './pages/Login';
@@ -108,6 +109,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   verification: '/painel/lideranca',
   panel: '/painel',
   donations: '/painel/confirmar-doacoes',
+  cargos: '/painel/cargos',
 };
 
 // Para o administrador, os avisos de líderes e contas abrem a consola
@@ -592,6 +594,20 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   // Página nova começa no topo (o feed repõe a posição dele quando se volta)
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
+
+  // Cargo aprovado pela liderança: na primeira entrada depois disso, a pessoa cai direto no painel do setor
+  const navigateTo = useNavigate();
+  useEffect(() => {
+    if (!user?.cargoTitle || !user.cargo || user.role !== 'member') return;
+    if (!CARGO_TITLES.find(t => t.value === user.cargoTitle)?.panel) return;
+    const key = `fourux-cargo-aberto:${user.id}:${user.cargoTitle}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch { return; }
+    if (!location.pathname.startsWith('/painel')) navigateTo('/painel');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.cargoTitle, user?.cargo]);
 
   // A pesquisa abre por cima do cabeçalho; o foco vai já no toque (senão o teclado não abre no iPhone)
   const [searchOpen, setSearchOpen] = useState(false);

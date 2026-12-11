@@ -60,6 +60,10 @@ model User {
   role              String   @default("member") // member, leader, admin
   // Cargo na comunidade, com painel próprio: secretario, tesoureiro, regente (o líder entra em todos)
   cargo             String?
+  // Cargo que a pessoa escolheu no cadastro: fica em pedido até a liderança aprovar
+  cargoTitle        String?   // aprovado (ex.: tesoureiro_1): aparece no perfil
+  cargoRequest      String?   // pedido à espera da liderança
+  cargoAskedAt      DateTime? // já respondeu à pergunta "Qual é o seu cargo?"
   // Ano do último aviso de aniversário publicado no feed (um por ano, mesmo que a publicação seja apagada)
   birthdayNoticeYear Int?
   

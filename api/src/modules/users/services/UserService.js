@@ -220,6 +220,8 @@ class UserService {
       backgroundTheme: user.backgroundTheme,
       location: user.location,
       title: user.title,
+      // Cargo aprovado pela liderança (ex.: tesoureiro_1)
+      cargoTitle: user.cargoTitle || null,
       churchId: user.churchId,
       churchName: user.church?.name || null,
       createdAt: user.createdAt,

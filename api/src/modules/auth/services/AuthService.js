@@ -7,6 +7,7 @@ const { assertAccountActive } = require('../../../shared/utils/account-status.ut
 const guardianService = require('../../guardians/guardian.service');
 const RegisterMemberDto = require('../dtos/RegisterMemberDto');
 const { notifyUser, notifyUsers } = require('../../../shared/utils/notifier');
+const cargoTitles = require('../../cargos/cargo-title.service');
 const {
   ConflictError,
   AuthenticationError,
@@ -158,7 +159,7 @@ class AuthService {
   // com o responsável, para a autorização dos pais não depender de uma conta criada pelo menor.
   async registerByInvite(code, data) {
     const { church, leader } = await this.findInvite(code);
-    const { guardian, ...rest } = data || {};
+    const { guardian, cargoTitle, ...rest } = data || {};
     const dto = new RegisterMemberDto({ ...rest, churchId: church.id });
     if (dto.birthDate && !Number.isNaN(dto.birthDate.getTime()) && dto.age < 18) {
       throw new ValidationError('Menores de 18 anos são cadastrados pelo líder da comunidade, com a autorização dos pais. Fale com o seu líder.');
@@ -173,7 +174,17 @@ class AuthService {
       linkId: user.id,
       linkType: 'member',
     });
-    return this.formatAuthResponse(user, this.signToken(user));
+    // "Qual é o seu cargo?" respondido no cadastro: vira pedido para a liderança (a conta já está criada)
+    let saved = user;
+    if (cargoTitle) {
+      try {
+        const answer = await cargoTitles.requestTitle({ ...user, churchId: church.id }, cargoTitle);
+        saved = { ...user, cargoRequest: answer.cargoRequest, cargoAskedAt: new Date() };
+      } catch (error) {
+        console.error('Não foi possível registar o cargo pedido no cadastro:', error.message);
+      }
+    }
+    return this.formatAuthResponse(saved, this.signToken(saved));
   }
 
   signToken(user) {
@@ -197,6 +208,9 @@ class AuthService {
       status: user.status || 'active',
       leaderVerified: !!user.leaderVerifiedAt,
       cargo: user.cargo || null,
+      cargoTitle: user.cargoTitle || null,
+      cargoRequest: user.cargoRequest || null,
+      cargoAsked: !!user.cargoAskedAt,
       congregationId: user.congregationId || null,
       birthDate: user.birthDate || null,
     };

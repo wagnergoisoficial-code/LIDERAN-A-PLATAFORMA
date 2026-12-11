@@ -561,6 +561,12 @@ export const api = {
     form.append('image', file);
     return request('/panel/donations/qr', { method: 'POST', body: form, headers: getHeadersWithoutContentType() });
   },
+  // Cargo escolhido no cadastro: o pedido e a aprovação da liderança
+  requestCargoTitle: (title: string) => request('/cargos/request', { method: 'POST', body: JSON.stringify({ title }) }),
+  getCargoRequests: () => request('/cargos/requests'),
+  approveCargoRequest: (memberId: string) => request(`/cargos/requests/${memberId}/approve`, { method: 'POST' }),
+  rejectCargoRequest: (memberId: string) => request(`/cargos/requests/${memberId}/reject`, { method: 'POST' }),
+  clearCargoTitle: (memberId: string) => request(`/cargos/title/${memberId}`, { method: 'DELETE' }),
   getRollCalls: () => request('/panel/attendance'),
   // Presença por QR: a tela da secretaria pede o código do momento; o jovem marca a presença
   getAttendanceQr: (id: string) => request(`/panel/attendance/${id}/qr`),

@@ -4454,3 +4454,12 @@ button.year-event:hover { background: var(--bg-surface); }
 .cash-toggle { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
 .cash-toggle input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--area, var(--accent)); }
 .cash-toggle > span { display: flex; flex-direction: column; gap: 2px; }
+
+/* ─── Cargo escolhido no cadastro ─── */
+.cargo-request { flex-wrap: wrap; }
+.cargo-request-actions { display: flex; gap: 8px; flex: none; }
+@media (max-width: 639px) { .cargo-request-actions { width: 100%; padding-left: 52px; } .cargo-request-actions .uk-button { flex: 1; } }
+.cargo-title-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; padding: 1px 4px 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--area, var(--accent)) 14%, transparent); color: var(--area, var(--accent)); font-size: 12px; font-weight: 700; }
+.cargo-title-chip .link-btn { padding: 0 4px; font-size: 15px; line-height: 1; color: inherit; }
+.cargo-title-chip, .cargo-title-badge { white-space: nowrap; }
+.cargo-title-badge { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 13px; font-weight: 700; }
