@@ -1,10 +1,10 @@
 import React from 'react';
-import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Area, canOpen, isLeader, panelLabel } from '../../lib/cargos';
 import Icon, { IconName } from '../../components/Icon';
 
-interface Group { area: Area; title: string; links: { to: string; label: string; icon: IconName }[] }
+interface Group { area: Area; title: string; icon: IconName; about: string; links: { to: string; label: string; icon: IconName }[] }
 
 // Uma cor por área, para cada painel ser reconhecido de relance
 const AREA_COLORS: Record<Area, string> = {
@@ -18,30 +18,30 @@ const areaStyle = (area: Area) => ({ '--area': AREA_COLORS[area] } as React.CSSP
 
 // Cada pessoa vê só a área do seu cargo; a liderança vê todas
 const GROUPS: Group[] = [
-  { area: 'lideranca', title: 'Liderança', links: [
+  { area: 'lideranca', title: 'Liderança', icon: 'shield', about: 'Comunidade, cargos e relatórios', links: [
     { to: '/painel/lideranca', label: 'Comunidade', icon: 'dashboard' },
     { to: '/painel/cargos', label: 'Cargos', icon: 'badge' },
     { to: '/painel/relatorios', label: 'Relatórios', icon: 'reports' },
   ] },
   // Só quatro documentos, para evitar burocracia
-  { area: 'secretario', title: 'Secretaria', links: [
+  { area: 'secretario', title: 'Secretaria', icon: 'file-text', about: 'Jovens, igrejas, presença, calendário e atas', links: [
     { to: '/painel/membros', label: 'Cadastro dos jovens', icon: 'users' },
     { to: '/painel/igrejas', label: 'Igrejas', icon: 'home' },
     { to: '/painel/presenca', label: 'Controle de presença', icon: 'list' },
     { to: '/painel/calendario', label: 'Calendário anual', icon: 'calendar' },
     { to: '/painel/atas', label: 'Livro de atas', icon: 'file-text' },
   ] },
-  { area: 'tesoureiro', title: 'Tesouraria', links: [
+  { area: 'tesoureiro', title: 'Tesouraria', icon: 'wallet', about: 'Lançamentos, doações e campanhas', links: [
     { to: '/painel/tesouraria', label: 'Lançamentos', icon: 'wallet' },
     { to: '/painel/confirmar-doacoes', label: 'Confirmar doações', icon: 'check' },
     { to: '/painel/campanhas', label: 'Campanhas', icon: 'award' },
     { to: '/painel/doacoes', label: 'Formas de doar', icon: 'heart' },
   ] },
-  { area: 'regente', title: 'Regência', links: [
+  { area: 'regente', title: 'Regência', icon: 'music', about: 'Repertório do louvor', links: [
     { to: '/painel/repertorio', label: 'Repertório', icon: 'music' },
   ] },
   // Auxiliar da secretaria: a chamada da sua igreja
-  { area: 'auxiliar', title: 'Secretaria da sua igreja', links: [
+  { area: 'auxiliar', title: 'Secretaria da sua igreja', icon: 'list', about: 'Presença da sua igreja', links: [
     { to: '/painel/presenca', label: 'Controle de presença', icon: 'list' },
   ] },
 ];
@@ -53,38 +53,73 @@ const useGroups = () => {
   return GROUPS.filter(g => canOpen(user, g.area));
 };
 
-/** Painel em largura total, com a navegação das áreas à esquerda. */
+const inGroup = (g: Group, pathname: string) => g.links.some(l => pathname === l.to || pathname.startsWith(`${l.to}/`));
+
+/** Painel separado por setor: só aparecem os menus do setor aberto; a faixa de cima troca de setor. */
 const PanelLayout = () => {
   const { user } = useAuth();
   const groups = useGroups();
   const { pathname } = useLocation();
   if (!groups.length) return <Navigate to="/" replace />;
-  // A área da página aberta dá a cor ao painel
-  const current = groups.find(g => g.links.some(l => pathname === l.to || pathname.startsWith(`${l.to}/`))) || groups[0];
+  // Página inicial do painel (com mais de um setor): só os cartões dos setores
+  const home = pathname.replace(/\/+$/, '') === '/painel';
+  if (home && groups.length > 1) return <Outlet />;
+  // O setor da página aberta dá a cor e os menus
+  const current = groups.find(g => inGroup(g, pathname)) || groups[0];
 
   return (
     <div className="panel" style={areaStyle(current.area)}>
       <nav className="panel-nav" aria-label={panelLabel(user)}>
-        {groups.map(group => (
-          <div key={group.area} className="panel-nav-group" style={areaStyle(group.area)}>
-            <p className="panel-nav-title">{group.title}</p>
-            {group.links.map(link => (
-              <NavLink key={link.to} to={link.to} className={({ isActive }) => `panel-nav-link${isActive ? ' is-active' : ''}`}>
-                <Icon name={link.icon} size={18} /> {link.label}
-              </NavLink>
+        {groups.length > 1 && (
+          <div className="panel-areas" aria-label="Setores">
+            <Link to="/painel" className="panel-area is-home" title="Todos os painéis">
+              <Icon name="dashboard" size={18} /> <span className="panel-area-label">Todos os painéis</span>
+            </Link>
+            {groups.map(group => (
+              <Link key={group.area} to={group.links[0].to} style={areaStyle(group.area)} title={group.title}
+                className={`panel-area${group === current ? ' is-active' : ''}`} aria-current={group === current ? 'true' : undefined}>
+                <Icon name={group.icon} size={16} /> <span className="panel-area-label">{group.title}</span>
+              </Link>
             ))}
           </div>
-        ))}
+        )}
+        <div className="panel-nav-group">
+          <p className="panel-nav-title">{current.title}</p>
+          {current.links.map(link => (
+            <NavLink key={link.to} to={link.to} className={({ isActive }) => `panel-nav-link${isActive ? ' is-active' : ''}`}>
+              <Icon name={link.icon} size={18} /> {link.label}
+            </NavLink>
+          ))}
+        </div>
       </nav>
       <div className="panel-main" data-area={current.title}><Outlet /></div>
     </div>
   );
 };
 
-/** /painel abre a primeira área a que a pessoa tem acesso. */
+/** /painel: um cartão por setor (com um setor só, abre-o direto). */
 export const PanelHome = () => {
+  const { user } = useAuth();
   const groups = useGroups();
-  return <Navigate to={groups[0]?.links[0].to || '/'} replace />;
+  if (groups.length <= 1) return <Navigate to={groups[0]?.links[0].to || '/'} replace />;
+  return (
+    <div className="panel-home">
+      <h1 className="panel-home-title">{panelLabel(user)}</h1>
+      <p className="muted panel-home-sub">Cada setor tem o seu painel. Toque para entrar.</p>
+      <div className="panel-cards">
+        {groups.map(group => (
+          <Link key={group.area} to={group.links[0].to} className="panel-card" style={areaStyle(group.area)}>
+            <span className="panel-card-icon" aria-hidden="true"><Icon name={group.icon} size={26} /></span>
+            <span className="panel-card-text">
+              <strong>{group.title}</strong>
+              <span>{group.about}</span>
+            </span>
+            <Icon name="chevron-right" size={20} />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
 };
 
 /** Cada página do painel confere o cargo (o servidor confere outra vez). */
