@@ -8,7 +8,7 @@ const { notifyUser } = require('../../shared/utils/notifier');
 const { attendanceScope } = require('../congregations/congregation.service');
 const { campaignOf } = require('../treasury/treasury.service');
 
-const CARGO_NAMES = { secretario: 'secretário(a)', tesoureiro: 'tesoureiro(a)', regente: 'regente', auxiliar: 'auxiliar da secretaria', vice_lider: 'vice-líder' };
+const CARGO_NAMES = { secretario: 'secretário(a)', tesoureiro: 'tesoureiro(a)', regente: 'regente', auxiliar: 'auxiliar da secretaria', vice_lider: 'vice-líder', vertice: 'Vértice' };
 const FINANCE_KINDS = ['entrada', 'saida'];
 const DOCUMENT_KINDS = ['ata', 'recomendacao', 'transferencia', 'batismo', 'ficha', 'outro'];
 const MAX_CENTS = 1000000000;
@@ -126,7 +126,7 @@ module.exports = {
       select: { id: true, birthDate: true, age: true, status: true, cargo: true, congregationId: true },
     });
     if (!member) throw new NotFoundError('Membro não encontrado nesta comunidade');
-    if (cargo && (member.status !== 'active' || isMinor(member))) {
+    if (cargo && (member.status !== 'active' || (isMinor(member) && cargo !== 'vertice'))) {
       throw new ValidationError('Só membros adultos e ativos podem ter um cargo');
     }
     // O auxiliar faz a chamada da sua igreja: precisa de ter uma

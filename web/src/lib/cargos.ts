@@ -1,4 +1,4 @@
-export type Cargo = 'secretario' | 'tesoureiro' | 'regente' | 'auxiliar' | 'vice_lider';
+export type Cargo = 'secretario' | 'tesoureiro' | 'regente' | 'auxiliar' | 'vice_lider' | 'vertice';
 export type Area = 'lideranca' | Exclude<Cargo, 'vice_lider'>;
 
 interface PanelUser { role?: string; cargo?: Cargo | null; churchId?: string | null; congregationId?: string | null }
@@ -11,6 +11,8 @@ export const CARGOS: { value: Cargo; label: string; area: string }[] = [
   { value: 'auxiliar', label: 'Auxiliar da secretaria', area: 'Secretaria' },
   // Entra na secretaria, tesouraria e regência; cargos e comunidade ficam com o líder
   { value: 'vice_lider', label: 'Vice-líder', area: 'Vice-liderança' },
+  // Conselho jovem: ideias, devocionais e o post especial do feed
+  { value: 'vertice', label: 'Vértice', area: 'Vértice' },
 ];
 
 // Vice-líder: os painéis dos setores, menos a liderança
@@ -32,4 +34,5 @@ export const hasPanel = (user?: PanelUser | null) => isLeader(user) || !!(user?.
 export const panelLabel = (user?: PanelUser | null) =>
   isLeader(user) ? 'Painel do líder'
     : user?.cargo === 'vice_lider' ? 'Painel do vice-líder'
+    : user?.cargo === 'vertice' ? 'Painel do Vértice'
       : `Painel da ${(CARGOS.find(c => c.value === user?.cargo)?.area || '').toLowerCase()}`;

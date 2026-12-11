@@ -1,5 +1,5 @@
 const { NotFoundError } = require('../../../shared/errors/AppError');
-const { requireChurch, assertSameChurch, assertLeader } = require('../../../shared/utils/church.util');
+const { requireChurch, assertSameChurch, assertLeader, isLeaderOrAdmin } = require('../../../shared/utils/church.util');
 const { notifyChurch, preview } = require('../../../shared/utils/notifier');
 
 const ACTIVE_HOURS = 24;
@@ -10,7 +10,9 @@ class DevotionalService {
   }
 
   async createDevotional(dto, user) {
-    assertLeader(user, 'Apenas líderes podem publicar devocionais');
+    // O Vértice (conselho jovem) também escreve devocionais, com o selo "Vértice" no feed
+    const vertice = user?.cargo === 'vertice' && !!user.churchId && !isLeaderOrAdmin(user);
+    if (!vertice) assertLeader(user, 'Apenas líderes e o Vértice podem publicar devocionais');
     const churchId = requireChurch(user);
 
     const devotional = await this.devotionalRepository.create({
@@ -19,6 +21,7 @@ class DevotionalService {
       verse: dto.verse,
       userId: user.id,
       churchId,
+      seal: vertice ? 'vertice' : null,
       isActive: true,
       activatedAt: new Date(),
     });
@@ -52,14 +55,14 @@ class DevotionalService {
   }
 
   async deleteDevotional(id, user) {
-    assertLeader(user, 'Apenas líderes podem excluir devocionais');
-    await this.findInChurch(id, user);
+    const devotional = await this.findInChurch(id, user);
+    if (devotional.userId !== user.id) assertLeader(user, 'Apenas líderes podem excluir devocionais');
     return this.devotionalRepository.delete(id);
   }
 
   async markAsInactive(id, user) {
-    assertLeader(user);
-    await this.findInChurch(id, user);
+    const devotional = await this.findInChurch(id, user);
+    if (devotional.userId !== user.id) assertLeader(user);
     const updated = await this.devotionalRepository.update(id, { isActive: false });
     return this.format(updated, user.id);
   }

@@ -41,6 +41,8 @@ export interface Devotional {
   id: string; title: string; content: string; verse?: string | null; createdAt: string;
   isActive: boolean; hoursRemaining: number; likeCount?: number; hasLiked?: boolean;
   user?: { id: string; name: string; profileImage?: string };
+  // "vertice": escrito pelo Vértice (conselho jovem)
+  seal?: string | null;
 }
 export interface Video {
   id: string; title: string; description?: string | null; category: keyof typeof VIDEO_CATEGORIES; sourceId: string;
@@ -484,9 +486,9 @@ export const DevotionalCard: React.FC<DevotionalCardProps> = ({ devotional, me, 
       person={devotional.user || null}
       linkProfile
       at={devotional.createdAt}
-      label={{ icon: 'book', text: 'Devocional de hoje' }}
+      label={{ icon: devotional.seal === 'vertice' ? 'sparkles' : 'book', text: devotional.seal === 'vertice' ? 'Devocional do Vértice' : 'Devocional de hoje' }}
       extra={[`${devotional.hoursRemaining} h restantes`]}
-      actions={isManager(me) ? [{ label: 'Retirar do feed', icon: 'close', onSelect: () => onRetire(devotional.id) }] : []}
+      actions={isManager(me) || devotional.user?.id === me.id ? [{ label: 'Retirar do feed', icon: 'close', onSelect: () => onRetire(devotional.id) }] : []}
       menuLabel="Opções do devocional"
     />
     <h3 className="post-title">{devotional.title}</h3>

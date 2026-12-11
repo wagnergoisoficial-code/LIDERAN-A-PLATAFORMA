@@ -80,23 +80,34 @@ test('só o líder aprova ou recusa; quem pediu não aprova o próprio pedido', 
   expect(db.notes.pop()).toMatchObject({ userId: 'ana', title: expect.stringContaining('não foi aprovado') });
 });
 
-test('cargo só de título (Vértice, Pastor) não mexe no painel; menor só recebe título', async () => {
+test('cargo só de título (Pastor) não mexe no painel; o Vértice vale para menores, a tesouraria não', async () => {
   user('bia').cargo = 'regente';
-  await titles.requestTitle(user('bia'), 'vertice');
+  await titles.requestTitle(user('bia'), 'pastor');
   await titles.approve(lider, 'bia');
-  expect(user('bia')).toMatchObject({ cargoTitle: 'vertice', cargo: 'regente' });
+  expect(user('bia')).toMatchObject({ cargoTitle: 'pastor', cargo: 'regente' });
   await titles.requestTitle(user('teen'), 'vertice');
-  await expect(titles.approve(lider, 'teen')).resolves.toMatchObject({ cargoTitle: 'vertice' });
-  await titles.requestTitle(user('teen'), 'tesoureiro_1');
+  await expect(titles.approve(lider, 'teen')).resolves.toMatchObject({ cargoTitle: 'vertice', cargo: 'vertice' });
+  expect(hasCargo(user('teen'), church, 'vertice')).toBe(true);
+  await titles.requestTitle(user('teen'), 'tesoureira_1');
   await expect(titles.approve(lider, 'teen')).rejects.toThrow('adultos');
 });
 
-test('vice-líder entra na secretaria, tesouraria e regência, mas não na liderança nem no auxiliar', async () => {
+test('a lista tem as formas femininas e o 1º e 2º líder', () => {
+  const labels = Object.values(titles.TITLES).map((t) => t.label);
+  for (const l of ['1ª Secretária', '2ª Secretária', '1ª Tesoureira', '2ª Tesoureira', '1ª Regente', '2ª Regente', '1º Líder', '2º Líder (vice-líder)']) {
+    expect(labels).toContain(l);
+  }
+  expect(titles.TITLES.secretaria_1.cargo).toBe('secretario');
+  expect(titles.TITLES.tesoureira_2.cargo).toBe('tesoureiro');
+});
+
+test('vice-líder entra na secretaria, tesouraria e regência, mas não na liderança, no auxiliar nem no Vértice', async () => {
   await titles.requestTitle(user('ana'), 'vice_lider');
   await titles.approve(lider, 'ana');
   const vice = user('ana');
   for (const area of ['secretario', 'tesoureiro', 'regente']) expect(hasCargo(vice, church, area)).toBe(true);
   expect(hasCargo(vice, church, 'auxiliar')).toBe(false);
+  expect(hasCargo(vice, church, 'vertice')).toBe(false);
   // Outra comunidade: nada
   expect(hasCargo({ ...vice, churchId: 'c2' }, church, 'tesoureiro')).toBe(false);
 });

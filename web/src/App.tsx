@@ -44,6 +44,10 @@ import Donations from './pages/panel/Donations';
 import DonationClaims from './pages/panel/DonationClaims';
 import Campaigns from './pages/panel/Campaigns';
 import CheckIn from './pages/CheckIn';
+import Ideas from './pages/Ideas';
+import VerticeIdeas from './pages/panel/VerticeIdeas';
+import VerticeDevotional from './pages/panel/VerticeDevotional';
+import VerticeHighlight from './pages/panel/VerticeHighlight';
 import { hasPanel, panelLabel } from './lib/cargos';
 import { Badges, BadgeContext, NO_BADGES } from './lib/badges';
 
@@ -110,6 +114,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   panel: '/painel',
   donations: '/painel/confirmar-doacoes',
   cargos: '/painel/cargos',
+  idea: '/ideias',
 };
 
 // Para o administrador, os avisos de líderes e contas abrem a consola
@@ -706,11 +711,15 @@ export default function App() {
         <Route path="confirmar-doacoes" element={<PanelGuard area="tesoureiro"><DonationClaims /></PanelGuard>} />
         <Route path="campanhas" element={<PanelGuard area="tesoureiro"><Campaigns /></PanelGuard>} />
         <Route path="repertorio" element={<PanelGuard area="regente"><Songs /></PanelGuard>} />
+        <Route path="vertice/ideias" element={<PanelGuard area="vertice"><VerticeIdeas /></PanelGuard>} />
+        <Route path="vertice/devocional" element={<PanelGuard area="vertice"><VerticeDevotional /></PanelGuard>} />
+        <Route path="vertice/post-especial" element={<PanelGuard area="vertice"><VerticeHighlight /></PanelGuard>} />
       </Route>
       <Route path="/dashboard" element={<Navigate to="/painel/lideranca" replace />} />
       <Route path="/" element={<PrivateRoute><Feed /></PrivateRoute>} />
       <Route path="/posts" element={<PrivateRoute><Posts /></PrivateRoute>} />
       <Route path="/comunidade" element={<PrivateRoute><Community /></PrivateRoute>} />
+      <Route path="/ideias" element={<PrivateRoute><Ideas /></PrivateRoute>} />
       <Route path="/events" element={<PrivateRoute><Events /></PrivateRoute>} />
       <Route path="/chat" element={<PrivateRoute><Chat /></PrivateRoute>} />
       <Route path="/messages" element={<PrivateRoute><Messages /></PrivateRoute>} />

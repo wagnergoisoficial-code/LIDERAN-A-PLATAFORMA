@@ -13,6 +13,7 @@ const AREA_COLORS: Record<Area, string> = {
   tesoureiro: '#d97706',
   regente: '#c026d3',
   auxiliar: '#0d9488',
+  vertice: '#e11d48',
 };
 const areaStyle = (area: Area) => ({ '--area': AREA_COLORS[area] } as React.CSSProperties);
 
@@ -39,6 +40,12 @@ const GROUPS: Group[] = [
   ] },
   { area: 'regente', title: 'Regência', icon: 'music', about: 'Repertório do louvor', links: [
     { to: '/painel/repertorio', label: 'Repertório', icon: 'music' },
+  ] },
+  // Conselho jovem
+  { area: 'vertice', title: 'Vértice', icon: 'sparkles', about: 'Ideias, devocionais e post especial', links: [
+    { to: '/painel/vertice/ideias', label: 'Ideias', icon: 'sparkles' },
+    { to: '/painel/vertice/devocional', label: 'Devocional', icon: 'book' },
+    { to: '/painel/vertice/post-especial', label: 'Post especial', icon: 'fire' },
   ] },
   // Auxiliar da secretaria: a chamada da sua igreja
   { area: 'auxiliar', title: 'Secretaria da sua igreja', icon: 'list', about: 'Presença da sua igreja', links: [

@@ -567,6 +567,17 @@ export const api = {
   approveCargoRequest: (memberId: string) => request(`/cargos/requests/${memberId}/approve`, { method: 'POST' }),
   rejectCargoRequest: (memberId: string) => request(`/cargos/requests/${memberId}/reject`, { method: 'POST' }),
   clearCargoTitle: (memberId: string) => request(`/cargos/title/${memberId}`, { method: 'DELETE' }),
+  // Vértice: ideias com votação e post especial no topo do feed
+  getIdeas: () => request('/vertice/ideas'),
+  createIdea: (data: { title: string; description?: string }) => request('/vertice/ideas', { method: 'POST', body: JSON.stringify(data) }),
+  voteIdea: (id: string, value: boolean) => request(`/vertice/ideas/${id}/vote`, { method: 'POST', body: JSON.stringify({ value }) }),
+  decideIdea: (id: string, status: 'yes' | 'no', note: string) =>
+    request(`/vertice/ideas/${id}/decide`, { method: 'POST', body: JSON.stringify({ status, note }) }),
+  deleteIdea: (id: string) => request(`/vertice/ideas/${id}`, { method: 'DELETE' }),
+  getVerticeHighlight: () => request('/vertice/highlight'),
+  createVerticeHighlight: (data: { content: string; color: string }) =>
+    request('/vertice/highlight', { method: 'POST', body: JSON.stringify(data) }),
+  endVerticeHighlight: (id: string) => request(`/vertice/highlight/${id}/end`, { method: 'POST' }),
   getRollCalls: () => request('/panel/attendance'),
   // Presença por QR: a tela da secretaria pede o código do momento; o jovem marca a presença
   getAttendanceQr: (id: string) => request(`/panel/attendance/${id}/qr`),

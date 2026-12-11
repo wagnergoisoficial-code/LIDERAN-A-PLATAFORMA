@@ -41,7 +41,8 @@ const canViewChurch = (user, church) => canManageChurch(user, church) || user?.c
 // Cargos com painel próprio; os líderes entram em todos os painéis
 // auxiliar: faz a chamada só da sua igreja (congregação)
 // vice_lider: entra nos painéis da secretaria, tesouraria e regência (não muda cargos nem a comunidade)
-const CARGOS = ['secretario', 'tesoureiro', 'regente', 'auxiliar', 'vice_lider'];
+// vertice: conselho jovem (ideias, devocionais e post especial)
+const CARGOS = ['secretario', 'tesoureiro', 'regente', 'auxiliar', 'vice_lider', 'vertice'];
 const VICE_AREAS = ['secretario', 'tesoureiro', 'regente'];
 const hasCargo = (user, church, cargo) =>
   canManageChurch(user, church)

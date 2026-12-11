@@ -105,7 +105,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, initialContent, onPub
   const userId = user?.id || '';
   const isLeader = user?.role === 'leader' || user?.role === 'admin';
   // Quem tem cargo também marca encontros (ensaios, reuniões)
-  const kinds = KINDS.filter(k => !k.leader || isLeader || (k.value === 'event' && !!user?.cargo));
+  const kinds = KINDS.filter(k => !k.leader || isLeader || (k.value === 'event' && !!user?.cargo) || (k.value === 'devotional' && user?.cargo === 'vertice'));
   const [draft, setDraft] = useState<Draft>(() => {
     const saved = readDraft(userId);
     if (initialContent) {

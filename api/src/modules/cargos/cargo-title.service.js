@@ -7,17 +7,24 @@ const { requireChurch, canManageChurch } = require('../../shared/utils/church.ut
 const { isMinor } = require('../../shared/utils/minor.util');
 const { notifyUser, notifyUsers } = require('../../shared/utils/notifier');
 
-// cargo: o painel que o cargo abre (null: só o título no perfil)
+// cargo: o painel que o cargo abre (null: só o título no perfil). Há a forma masculina e a feminina.
+// minors: o painel do Vértice não mostra dados de ninguém, por isso também vale para menores
 const TITLES = {
-  lider: { label: 'Líder', cargo: null },
-  vice_lider: { label: 'Vice-líder', cargo: 'vice_lider' },
-  vertice: { label: 'Vértice · Conselho jovem', cargo: null },
+  lider: { label: '1º Líder', cargo: null },
+  vice_lider: { label: '2º Líder (vice-líder)', cargo: 'vice_lider' },
+  secretaria_1: { label: '1ª Secretária', cargo: 'secretario' },
+  secretaria_2: { label: '2ª Secretária', cargo: 'secretario' },
   secretario_1: { label: '1º Secretário', cargo: 'secretario' },
   secretario_2: { label: '2º Secretário', cargo: 'secretario' },
+  tesoureira_1: { label: '1ª Tesoureira', cargo: 'tesoureiro' },
+  tesoureira_2: { label: '2ª Tesoureira', cargo: 'tesoureiro' },
   tesoureiro_1: { label: '1º Tesoureiro', cargo: 'tesoureiro' },
   tesoureiro_2: { label: '2º Tesoureiro', cargo: 'tesoureiro' },
-  regente_1: { label: 'Regente', cargo: 'regente' },
+  regente_1: { label: '1ª Regente', cargo: 'regente' },
   regente_2: { label: '2ª Regente', cargo: 'regente' },
+  regente_1m: { label: '1º Regente', cargo: 'regente' },
+  regente_2m: { label: '2º Regente', cargo: 'regente' },
+  vertice: { label: 'Vértice · Conselho jovem', cargo: 'vertice', minors: true },
   conselheiro: { label: 'Conselheiro', cargo: null },
   pastor: { label: 'Pastor', cargo: null },
 };
@@ -94,9 +101,9 @@ const approve = async (user, memberId) => {
   const member = await memberOf(church, memberId);
   const key = member.cargoRequest;
   if (!key || !TITLES[key]) throw new ValidationError('Este pedido já foi resolvido');
-  const { cargo } = TITLES[key];
+  const { cargo, minors } = TITLES[key];
   const leader = member.role === 'leader' || member.role === 'admin';
-  if (cargo && !leader && (member.status !== 'active' || isMinor(member))) {
+  if (cargo && !leader && (member.status !== 'active' || (isMinor(member) && !minors))) {
     throw new ValidationError('Só membros adultos e ativos podem ter um cargo com painel');
   }
 

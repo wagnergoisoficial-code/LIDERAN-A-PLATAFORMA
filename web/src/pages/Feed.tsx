@@ -6,7 +6,9 @@ import { useAuth } from '../context/AuthContext';
 import { useCommunity, FEED_CHANGED_EVENT, FeedKind } from '../lib/community';
 import { timeOnly, timeAgo, firstName, plural } from '../lib/format';
 import { celebrate } from '../lib/motion';
-import { CARGO_TITLES, NO_TITLE } from '../lib/cargoTitles';
+import { NO_TITLE } from '../lib/cargoTitles';
+import CargoTitleOptions from '../components/CargoTitleOptions';
+import { HighlightTop, IdeasPeek } from '../components/Ideas';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -154,8 +156,7 @@ const CargoAsk: React.FC = () => {
       </label>
       <span style={{ display: 'flex', gap: '8px', flex: '1 1 240px' }}>
         <select id="ask-cargo" className="form-input" value={value} onChange={e => setValue(e.target.value)} style={{ flex: 1, minWidth: 0 }}>
-          <option value={NO_TITLE}>Não tenho cargo</option>
-          {CARGO_TITLES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+          <CargoTitleOptions />
         </select>
         <button type="submit" className="uk-button uk-button-primary" disabled={saving}>Enviar</button>
       </span>
@@ -707,6 +708,9 @@ const Feed = () => {
           </section>
         )}
 
+        {/* Vértice: o post especial no topo e as ideias por votar */}
+        <HighlightTop />
+
         <section className="card composer-entry" aria-label="Publicar">
           <div className="composer-entry-row">
             <Avatar name={user.name} profileImage={user.profileImage} size={54} />
@@ -724,6 +728,7 @@ const Feed = () => {
         </section>
 
         {!user.birthDate && user.role !== 'admin' && <BirthDateAsk />}
+        {!!user.churchId && <IdeasPeek />}
         {/* Uma pergunta de cada vez: o cargo depois do aniversário */}
         {!!user.birthDate && !!user.churchId && !user.cargoAsked && user.role === 'member' && <CargoAsk />}
 

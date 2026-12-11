@@ -44,6 +44,8 @@ model Church {
   congregations  Congregation[]
   campaigns      Campaign[]
   donationClaims DonationClaim[]
+  ideas          Idea[]
+  verticeHighlights VerticeHighlight[]
   songs          Song[]
   rollCalls      RollCall[]
 
@@ -126,6 +128,9 @@ model User {
   videos             Video[]
   bibleMarks         BibleMark[]
   donationClaims     DonationClaim[]
+  ideas              Idea[]             @relation("IdeaAuthor")
+  ideaVotes          IdeaVote[]
+  verticeHighlights  VerticeHighlight[] @relation("HighlightAuthor")
 
   @@index([churchId])
   @@index([congregationId])
@@ -253,6 +258,7 @@ model Devotional {
   title     String
   content   String
   verse     String?
+  seal      String?  // "vertice": escrito pelo Vértice (selo no feed)
   isActive  Boolean  @default(true)  // true = active, false = archived
   activatedAt DateTime @default(now())  // When it was activated (or reactivated)
   createdAt DateTime @default(now())
@@ -894,4 +900,57 @@ model DonationClaim {
   @@index([churchId, status])
   @@index([userId])
   @@map("donation_claims")
+}
+
+// Vértice (conselho jovem): ideias que todos os jovens votam (Sim ou Não, voto secreto, 7 dias);
+// no fim a liderança responde "Vai acontecer" ou "Agora não"
+model Idea {
+  id           String    @id @default(cuid())
+  title        String
+  description  String?
+  status       String    @default("open") // open | yes | no
+  decisionNote String?
+  decidedAt    DateTime?
+  votingEndsAt DateTime
+  createdAt    DateTime  @default(now())
+
+  createdById  String
+  createdBy    User      @relation("IdeaAuthor", fields: [createdById], references: [id], onDelete: Cascade)
+  churchId     String
+  church       Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  votes        IdeaVote[]
+
+  @@index([churchId, createdAt])
+  @@index([createdById])
+  @@map("ideas")
+}
+
+model IdeaVote {
+  ideaId    String
+  idea      Idea     @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  value     Boolean  // true = Sim
+  createdAt DateTime @default(now())
+
+  @@id([ideaId, userId])
+  @@index([userId])
+  @@map("idea_votes")
+}
+
+// Post especial do Vértice: em destaque no topo do feed por 3 dias, um de cada vez
+model VerticeHighlight {
+  id          String   @id @default(cuid())
+  content     String
+  color       String
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  createdById String
+  createdBy   User     @relation("HighlightAuthor", fields: [createdById], references: [id], onDelete: Cascade)
+  churchId    String
+  church      Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, expiresAt])
+  @@map("vertice_highlights")
 }

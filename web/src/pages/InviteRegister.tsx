@@ -6,7 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import AuthLayout, { PasswordInput } from '../components/AuthLayout';
 import { isMinorDate, todayInput } from '../components/GuardianFields';
 import { celebrate, shake } from '../lib/motion';
-import { CARGO_TITLES, NO_TITLE } from '../lib/cargoTitles';
+import { NO_TITLE } from '../lib/cargoTitles';
+import CargoTitleOptions from '../components/CargoTitleOptions';
 
 // Mesma regra do backend
 const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -113,8 +114,7 @@ const InviteRegister: React.FC = () => {
         <div className="auth-field">
           <label className="auth-label" htmlFor="invite-cargo">Qual é o seu cargo?</label>
           <select id="invite-cargo" className="uk-select" value={form.cargoTitle} onChange={e => set('cargoTitle')(e.target.value)} aria-describedby="invite-cargo-hint">
-            <option value={NO_TITLE}>Não tenho cargo</option>
-            {CARGO_TITLES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+            <CargoTitleOptions />
           </select>
           <p className="auth-hint" id="invite-cargo-hint">A liderança confirma o seu cargo antes de ele aparecer no seu perfil.</p>
         </div>
