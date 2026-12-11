@@ -7,6 +7,9 @@ jest.mock('../src/config/database', () => {
   const same = (m, w) => Object.entries(w).every(([k, v]) => m[k] === v);
   const prisma = {
     store,
+    user: {
+      findUnique: jest.fn(async ({ where }) => ({ id: where.id, name: 'Ana', email: 'a@t.com', role: 'member', churchId: null, status: 'active' })),
+    },
     $transaction: jest.fn(async (ops) => Promise.all(ops)),
     bibleMark: {
       findMany: jest.fn(async ({ where, orderBy }) => {
@@ -212,5 +215,51 @@ describe('grifos e anotações (regras)', () => {
     ];
     for (const run of bad) await expect(run()).rejects.toMatchObject({ statusCode: 400 });
     expect(getPrismaClient().bibleMark.upsert.mock.calls.length).toBe(before);
+  });
+});
+
+describe('rotas /api/bible (HTTP)', () => {
+  const express = require('express');
+  const request = require('supertest');
+  const jwt = require('jsonwebtoken');
+  const errorMiddleware = require('../src/shared/middlewares/error.middleware');
+  const app = express();
+  app.use(express.json());
+  app.use('/api/bible', require('../src/routes/bible.routes'));
+  app.use(errorMiddleware);
+  const token = jwt.sign({ id: 'ana' }, config.jwt.secret);
+  const auth = { Authorization: `Bearer ${token}` };
+
+  test('sem sessão: 401', async () => {
+    expect((await request(app).get('/api/bible/marks')).status).toBe(401);
+    expect((await request(app).get('/api/bible/audio/JHN/3')).status).toBe(401);
+  });
+
+  test('grifar e ler pelos endereços da API', async () => {
+    const put = await request(app).put('/api/bible/marks/highlight').set(auth).send({ book: 'JHN', chapter: 3, verses: [16], color: 'rosa' });
+    expect(put.status).toBe(200);
+    expect(put.body.data.marks).toEqual([expect.objectContaining({ verse: 16, color: 'rosa' })]);
+    const all = await request(app).get('/api/bible/marks').set(auth);
+    expect(all.body.data.marks.map((m) => m.verse)).toEqual([16]);
+    expect((await request(app).put('/api/bible/marks/note').set(auth).send({ book: 'JHN', chapter: 3, verse: 500, note: 'x' })).status).toBe(400);
+  });
+
+  test('áudio desligado: 503 com code TTS_OFF; ligado: MP3', async () => {
+    config.bible.ttsApiKey = '';
+    const off = await request(app).get('/api/bible/audio/JHN/3').set(auth);
+    expect(off.status).toBe(503);
+    expect(off.body.code).toBe('TTS_OFF');
+
+    config.bible.ttsApiKey = 'chave-de-teste';
+    const realFetch = global.fetch;
+    global.fetch = fakeGoogle();
+    try {
+      const on = await request(app).get('/api/bible/audio/JHN/3').set(auth);
+      expect(on.status).toBe(200);
+      expect(on.headers['content-type']).toBe('audio/mpeg');
+      expect(on.body.length).toBeGreaterThan(0);
+    } finally {
+      global.fetch = realFetch;
+    }
   });
 });

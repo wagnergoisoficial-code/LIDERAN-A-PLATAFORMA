@@ -32,7 +32,7 @@ const MyBible: React.FC = () => {
   // Texto dos versículos mostrados (os livros já abertos ficam em memória)
   useEffect(() => {
     let alive = true;
-    const missing = shown.filter(m => !texts[`${m.book}.${m.chapter}.${m.verse}`]).slice(0, 60);
+    const missing = shown.filter(m => !texts[`${m.book}.${m.chapter}.${m.verse}`]);
     const chapters = [...new Set(missing.map(m => `${m.book}.${m.chapter}`))];
     Promise.all(chapters.map(async key => {
       const [book, chapter] = key.split('.');

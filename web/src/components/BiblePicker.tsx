@@ -62,7 +62,7 @@ const BiblePicker: React.FC<Props> = ({ current, onPick, onClose }) => {
       <div className="bible-picker-search">
         <Icon name="search" size={18} />
         <input type="search" className="uk-input" placeholder="Procurar livro (ex.: Salmos, João)" value={query}
-          onChange={e => setQuery(e.target.value)} aria-label="Procurar livro" data-autofocus />
+          onChange={e => setQuery(e.target.value)} aria-label="Procurar livro" />
       </div>
 
       {results ? (

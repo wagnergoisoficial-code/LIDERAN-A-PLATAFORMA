@@ -37,10 +37,10 @@ const deviceVoice = () => {
 // A voz humana do servidor: 'off' depois da primeira recusa, para não esperar por ela em cada capítulo
 let serverVoice: 'unknown' | 'on' | 'off' = 'unknown';
 
-const AMBIENT_OPTIONS: { id: AmbientKind; label: string; icon: 'rain' | 'waves' | 'close' }[] = [
-  { id: 'chuva', label: 'Chuva', icon: 'rain' },
-  { id: 'calma', label: 'Música calma', icon: 'waves' },
-  { id: 'off', label: 'Sem som', icon: 'close' },
+const AMBIENT_OPTIONS: { id: AmbientKind; label: string; short: string; icon: 'rain' | 'waves' | 'close' }[] = [
+  { id: 'chuva', label: 'Chuva', short: 'Chuva', icon: 'rain' },
+  { id: 'calma', label: 'Música calma', short: 'Calma', icon: 'waves' },
+  { id: 'off', label: 'Sem som', short: 'Sem som', icon: 'close' },
 ];
 
 /** Separadores "Ler" e "Minha Bíblia". */
@@ -114,6 +114,11 @@ const Bible = () => {
     }
     if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
     audioUrl.current = null;
+    if ('mediaSession' in navigator) {
+      for (const action of ['play', 'pause', 'nexttrack'] as MediaSessionAction[]) {
+        try { navigator.mediaSession.setActionHandler(action, null); } catch { /* sem controlos */ }
+      }
+    }
   };
 
   const stop = useCallback(() => {
@@ -473,10 +478,10 @@ const Bible = () => {
   }
 
   const category = categoryOf(book.id);
-  const ambientLabel = AMBIENT_OPTIONS.find(o => o.id === ambientOn)?.label;
+  const ambientLabel = AMBIENT_OPTIONS.find(o => o.id === ambientOn)?.short;
 
   return (
-    <div className="page is-narrow bible-page" style={{ '--cat': category.color } as React.CSSProperties}>
+    <div className={`page is-narrow bible-page${selected.length ? ' has-sheet' : ''}`} style={{ '--cat': category.color } as React.CSSProperties}>
       <BibleTabs mine={false} onRead={() => {}} />
 
       <header className="bible-hero">
@@ -523,7 +528,7 @@ const Bible = () => {
             <button type="button" className={`bible-tool${ambientOn !== 'off' ? ' is-on' : ''}`} aria-expanded={soundMenu}
               onClick={() => setSoundMenu(open => !open)} title="Som de fundo">
               <Icon name={ambientOn === 'calma' ? 'waves' : 'rain'} size={20} />
-              <span className="bible-tool-label">{ambientOn !== 'off' ? ambientLabel : 'Som de fundo'}</span>
+              <span className={`bible-tool-label${ambientOn === 'off' ? ' is-optional' : ''}`}>{ambientOn !== 'off' ? ambientLabel : 'Som de fundo'}</span>
             </button>
             {soundMenu && (
               <div className="bible-sound-menu" role="menu">
@@ -631,7 +636,7 @@ const Bible = () => {
           </div>
           <div className="bible-sheet-row bible-sheet-actions">
             <button type="button" className="bible-sheet-btn" onClick={() => openNote(Math.min(...selected))}>
-              <Icon name="note" size={20} /> {marks[Math.min(...selected)]?.note ? 'Ver anotação' : 'Anotar'}
+              <Icon name="note" size={20} /> {marks[Math.min(...selected)]?.note ? 'Anotação' : 'Anotar'}
             </button>
             <button type="button" className="bible-sheet-btn is-story" onClick={() => setStory({ text: quoteText, ref })}>
               <Icon name="sparkles" size={20} /> Story
