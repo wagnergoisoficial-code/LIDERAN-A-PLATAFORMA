@@ -9,6 +9,8 @@ import { pixPayload } from '../lib/pix';
 import { DonationConfig, DonationMethod, loadDonations } from '../lib/donations';
 import Icon from './Icon';
 import Modal from './Modal';
+import CampaignBar, { Campaign } from './CampaignBar';
+import { api } from '../services/api';
 
 const PRESETS = [1, 5, 10, 20];
 // O último botão é "50+": abre um campo para a pessoa escrever o valor
@@ -46,19 +48,58 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [amount, setAmount] = useState<number | null>(null);
   const [other, setOther] = useState(false);
   const [typed, setTyped] = useState(String(MORE));
-  const [step, setStep] = useState<'amount' | 'pay'>('amount');
+  const [step, setStep] = useState<'amount' | 'pay' | 'claim' | 'done'>('amount');
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [campaignId, setCampaignId] = useState('');
+  // "Já doei": o valor que de facto doou, o print do comprovante e uma mensagem
+  const [claimAmount, setClaimAmount] = useState('');
+  const [proof, setProof] = useState<File | null>(null);
+  const [note, setNote] = useState('');
+  const [sending, setSending] = useState(false);
 
-  useEffect(() => { loadDonations(true).then(setConfig); }, []);
+  useEffect(() => {
+    loadDonations(true).then(setConfig);
+    api.getActiveCampaigns().then(res => setCampaigns(res.data?.campaigns || [])).catch(() => setCampaigns([]));
+  }, []);
 
   const currency = config?.currency || 'USD';
   const value = other ? Number(typed.replace(',', '.')) : amount;
   const valid = !!value && value > 0 && value <= 1_000_000;
+  const campaign = campaigns.find(c => c.id === campaignId);
+
+  const sendClaim = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSending(true);
+    try {
+      await api.createDonationClaim({ amount: claimAmount, campaignId: campaignId || undefined, note: note.trim() || undefined }, proof);
+      setStep('done');
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível enviar o aviso');
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <Modal title="Fazer uma doação" onClose={onClose} width={500}>
       {step === 'amount' ? (
         <>
           <p className="donate-lead">{config?.message || 'A sua oferta ajuda a comunidade a continuar o trabalho. Escolha o valor.'}</p>
+          {campaigns.length > 0 && (
+            <fieldset className="donate-dest">
+              <legend className="form-label">Para onde vai a sua oferta?</legend>
+              <label className={`donate-dest-option${!campaignId ? ' is-on' : ''}`}>
+                <input type="radio" name="donate-dest" checked={!campaignId} onChange={() => setCampaignId('')} />
+                <span className="donate-dest-general">Oferta geral da comunidade</span>
+              </label>
+              {campaigns.map(c => (
+                <label key={c.id} className={`donate-dest-option${campaignId === c.id ? ' is-on' : ''}`}>
+                  <input type="radio" name="donate-dest" checked={campaignId === c.id} onChange={() => setCampaignId(c.id)} />
+                  <CampaignBar campaign={c} currency={currency} compact />
+                </label>
+              ))}
+            </fieldset>
+          )}
           <div className="donate-amounts" role="group" aria-label="Valor da doação">
             {PRESETS.map(v => (
               <button key={v} type="button" className={`donate-amount${!other && amount === v ? ' is-on' : ''}`} aria-pressed={!other && amount === v}
@@ -82,9 +123,9 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             <button type="button" className="form-btn primary" disabled={!valid || !config} onClick={() => setStep('pay')}>Continuar</button>
           </div>
         </>
-      ) : (
+      ) : step === 'pay' ? (
         <>
-          <p className="donate-total">Doação de <strong>{money(value!, currency)}</strong></p>
+          <p className="donate-total">Doação de <strong>{money(value!, currency)}</strong>{campaign && <> para <strong>{campaign.title}</strong></>}</p>
           {config!.methods.length === 0 ? (
             <div className="donate-method">
               <p style={{ margin: 0 }}>A comunidade ainda não indicou as contas para receber doações.</p>
@@ -117,12 +158,42 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               </section>
             );
           })}
-          <p className="form-hint">Depois de doar, guarde o comprovante. Obrigado pela sua oferta!</p>
+          <p className="form-hint">Depois de doar, toque em "Já doei" e mande o print: a tesouraria confirma e você recebe um aviso.</p>
           <div className="form-btn-row">
             <button type="button" className="form-btn" onClick={() => setStep('amount')}>Voltar</button>
-            <button type="button" className="form-btn primary" onClick={onClose}>Concluir</button>
+            <button type="button" className="form-btn primary" disabled={!config?.methods.length}
+              onClick={() => { setClaimAmount(String(value)); setStep('claim'); }}>
+              <Icon name="check" size={18} /> Já doei
+            </button>
           </div>
         </>
+      ) : step === 'claim' ? (
+        <form onSubmit={sendClaim}>
+          <p className="donate-lead">Avise a tesouraria{campaign ? <> da sua oferta para <strong>{campaign.title}</strong></> : ''}. Com o print, a confirmação é mais rápida.</p>
+          <label className="form-label" htmlFor="claim-amount">Quanto você doou? ({currency})</label>
+          <input id="claim-amount" className="form-input" type="number" inputMode="decimal" min="0.01" step="0.01" required
+            value={claimAmount} onChange={e => setClaimAmount(e.target.value)} />
+          <label className="form-label" htmlFor="claim-proof" style={{ marginTop: '14px' }}>Print do comprovante <span className="faint" style={{ fontWeight: 400 }}>(recomendado)</span></label>
+          <input id="claim-proof" className="form-input donate-file" type="file" accept="image/*,application/pdf"
+            onChange={e => setProof(e.target.files?.[0] || null)} />
+          <label className="form-label" htmlFor="claim-note" style={{ marginTop: '14px' }}>Mensagem <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
+          <input id="claim-note" className="form-input" maxLength={300} placeholder="Ex.: mandei pelo Zelle às 20h"
+            value={note} onChange={e => setNote(e.target.value)} />
+          <p className="form-hint">Só você e a tesouraria veem o comprovante.</p>
+          <div className="form-btn-row">
+            <button type="button" className="form-btn" onClick={() => setStep('pay')}>Voltar</button>
+            <button type="submit" className="form-btn primary" disabled={sending || !(Number(claimAmount) > 0)}>{sending ? 'Enviando…' : 'Avisar a tesouraria'}</button>
+          </div>
+        </form>
+      ) : (
+        <div className="donate-done">
+          <span className="donate-done-icon" aria-hidden="true"><Icon name="heart" size={28} strokeWidth={2} /></span>
+          <p className="donate-done-title">Obrigado pela sua oferta!</p>
+          <p className="donate-lead">A tesouraria vai confirmar. Quando confirmar, você recebe um aviso no sino{campaign ? ' e a barra da campanha sobe' : ''}.</p>
+          <div className="form-btn-row">
+            <button type="button" className="form-btn primary" onClick={onClose}>Concluir</button>
+          </div>
+        </div>
       )}
     </Modal>
   );

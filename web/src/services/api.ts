@@ -64,6 +64,38 @@ const request = (path: string, init: RequestInit = {}) =>
     .then(handleResponse);
 
 export const api = {
+  // Tesouraria: campanhas com termómetro e "Já doei"
+  getActiveCampaigns: () => request('/treasury/campaigns'),
+  getAllCampaigns: () => request('/treasury/campaigns/all'),
+  createCampaign: (data: { title: string; goal: string; description?: string; endsAt?: string }) =>
+    request('/treasury/campaigns', { method: 'POST', body: JSON.stringify(data) }),
+  updateCampaign: (id: string, data: any) => request(`/treasury/campaigns/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  getMyDonationClaims: () => request('/treasury/claims/mine'),
+  createDonationClaim: (data: { amount: string; campaignId?: string; note?: string }, proof?: File | null) => {
+    const form = new FormData();
+    form.append('amount', data.amount);
+    if (data.campaignId) form.append('campaignId', data.campaignId);
+    if (data.note) form.append('note', data.note);
+    if (proof) form.append('proof', proof);
+    return request('/treasury/claims', { method: 'POST', headers: getHeadersWithoutContentType(), body: form });
+  },
+  getDonationClaims: (status = 'pending') => request(`/treasury/claims?status=${status}`),
+  confirmDonationClaim: (id: string, data: { amount?: string; category?: string } = {}) =>
+    request(`/treasury/claims/${id}/confirm`, { method: 'POST', body: JSON.stringify(data) }),
+  rejectDonationClaim: (id: string, reason: string) =>
+    request(`/treasury/claims/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  // O comprovante vem com a sessão (não é uma imagem pública)
+  getDonationProof: async (id: string): Promise<{ url: string; type: string } | null> => {
+    try {
+      const res = await fetch(`${BASE_URL}/treasury/claims/${id}/proof`, { headers: getHeadersWithoutContentType() });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      return { url: URL.createObjectURL(blob), type: blob.type };
+    } catch {
+      return null;
+    }
+  },
+
   // Igrejas da comunidade (ex.: Sede, Waterbury, Chicopee) e o campeonato de presença entre elas
   getCongregations: () => request('/congregations'),
   getCongregationRanking: (month?: string) => request(`/congregations/ranking${month ? `?month=${month}` : ''}`),

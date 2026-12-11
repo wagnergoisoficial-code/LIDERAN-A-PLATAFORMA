@@ -33,7 +33,9 @@ const GROUPS: Group[] = [
   ] },
   { area: 'tesoureiro', title: 'Tesouraria', links: [
     { to: '/painel/tesouraria', label: 'Lançamentos', icon: 'wallet' },
-    { to: '/painel/doacoes', label: 'Doações', icon: 'heart' },
+    { to: '/painel/confirmar-doacoes', label: 'Confirmar doações', icon: 'check' },
+    { to: '/painel/campanhas', label: 'Campanhas', icon: 'award' },
+    { to: '/painel/doacoes', label: 'Formas de doar', icon: 'heart' },
   ] },
   { area: 'regente', title: 'Regência', links: [
     { to: '/painel/repertorio', label: 'Repertório', icon: 'music' },

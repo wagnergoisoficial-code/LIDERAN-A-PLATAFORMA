@@ -18,9 +18,9 @@ const dateOnly = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { ti
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const today = () => new Date().toLocaleDateString('en-CA');
 
-interface Entry { id: string; kind: 'entrada' | 'saida'; category: string; amountCents: number; date: string; description?: string | null; memberId?: string | null; createdById: string }
+interface Entry { id: string; kind: 'entrada' | 'saida'; category: string; amountCents: number; date: string; description?: string | null; memberId?: string | null; campaignId?: string | null; createdById: string }
 
-const EMPTY = { kind: 'entrada', category: 'Oferta', amount: '', date: '', memberId: '', description: '' };
+const EMPTY = { kind: 'entrada', category: 'Oferta', amount: '', date: '', memberId: '', description: '', campaignId: '' };
 
 /** Tesouraria: lançamentos do mês, saldo e exportação. Os jovens não veem nada disto. */
 const Finance = () => {
@@ -28,6 +28,7 @@ const Finance = () => {
   const [month, setMonth] = useState(thisMonth);
   const [data, setData] = useState<{ entries: Entry[]; balanceCents: number } | null>(null);
   const [members, setMembers] = useState<any[]>([]);
+  const [campaigns, setCampaigns] = useState<{ id: string; title: string; closedAt?: string | null }[]>([]);
   const [form, setForm] = useState<typeof EMPTY | null>(null);
   const [saving, setSaving] = useState(false);
   // A moeda é a das Doações (Painel → Tesouraria → Doações)
@@ -42,7 +43,9 @@ const Finance = () => {
   useEffect(() => { loadDonations().then(config => setCurrency(config.currency)); }, []);
   useEffect(() => {
     api.getChurchMembers(user!.churchId!).then(res => setMembers(res.data || [])).catch(() => setMembers([]));
+    api.getAllCampaigns().then(res => setCampaigns(res.data.campaigns || [])).catch(() => setCampaigns([]));
   }, [user]);
+  const campaignTitle = (id?: string | null) => (id ? campaigns.find(c => c.id === id)?.title || '' : '');
 
   const nameOf = (id?: string | null) => (id ? members.find(m => m.id === id)?.name || 'Ex-membro' : '');
   const set = (key: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -58,7 +61,7 @@ const Finance = () => {
     if (!form) return;
     setSaving(true);
     try {
-      const res = await api.createFinance({ ...form, memberId: form.memberId || null });
+      const res = await api.createFinance({ ...form, memberId: form.memberId || null, campaignId: form.kind === 'entrada' ? form.campaignId || null : null });
       setForm(null);
       notify(res.message, 'success');
       load();
@@ -132,6 +135,7 @@ const Finance = () => {
                   <td className="muted" style={{ whiteSpace: 'nowrap' }}>{dateOnly(entry.date)}</td>
                   <td style={{ minWidth: '180px' }}>
                     <strong>{entry.category}</strong>
+                    {campaignTitle(entry.campaignId) && <span className="tag" style={{ marginLeft: '6px' }}>{campaignTitle(entry.campaignId)}</span>}
                     {entry.description && <span className="list-row-meta" style={{ display: 'block' }}>{entry.description}</span>}
                   </td>
                   <td className="muted">{nameOf(entry.memberId) || '—'}</td>
@@ -181,6 +185,15 @@ const Finance = () => {
                 {members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </div>
+            {form.kind === 'entrada' && campaigns.some(c => !c.closedAt) && (
+              <div className="is-wide">
+                <label className="form-label" htmlFor="fin-campaign">Campanha <span className="faint" style={{ fontWeight: 400 }}>(opcional: sobe o termómetro)</span></label>
+                <select id="fin-campaign" className="form-input" value={form.campaignId} onChange={set('campaignId')}>
+                  <option value="">Nenhuma</option>
+                  {campaigns.filter(c => !c.closedAt).map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+                </select>
+              </div>
+            )}
             <div className="is-wide">
               <label className="form-label" htmlFor="fin-description">Descrição <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
               <input id="fin-description" className="form-input" maxLength={300} value={form.description} onChange={set('description')} placeholder="Ex.: Oferta do culto de jovens" />

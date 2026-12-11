@@ -39,6 +39,8 @@ import Minutes from './pages/panel/Minutes';
 import Finance from './pages/panel/Finance';
 import Songs from './pages/panel/Songs';
 import Donations from './pages/panel/Donations';
+import DonationClaims from './pages/panel/DonationClaims';
+import Campaigns from './pages/panel/Campaigns';
 import { hasPanel, panelLabel } from './lib/cargos';
 import { Badges, BadgeContext, NO_BADGES } from './lib/badges';
 
@@ -103,6 +105,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   member: '/painel/lideranca',
   verification: '/painel/lideranca',
   panel: '/painel',
+  donations: '/painel/confirmar-doacoes',
 };
 
 // Para o administrador, os avisos de líderes e contas abrem a consola
@@ -674,6 +677,8 @@ export default function App() {
         <Route path="documentos" element={<Navigate to="/painel/atas" replace />} />
         <Route path="tesouraria" element={<PanelGuard area="tesoureiro"><Finance /></PanelGuard>} />
         <Route path="doacoes" element={<PanelGuard area="tesoureiro"><Donations /></PanelGuard>} />
+        <Route path="confirmar-doacoes" element={<PanelGuard area="tesoureiro"><DonationClaims /></PanelGuard>} />
+        <Route path="campanhas" element={<PanelGuard area="tesoureiro"><Campaigns /></PanelGuard>} />
         <Route path="repertorio" element={<PanelGuard area="regente"><Songs /></PanelGuard>} />
       </Route>
       <Route path="/dashboard" element={<Navigate to="/painel/lideranca" replace />} />

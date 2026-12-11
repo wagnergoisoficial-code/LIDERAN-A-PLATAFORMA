@@ -6,6 +6,7 @@ const { requireChurch, canManageChurch, hasCargo, CARGOS } = require('../../shar
 const { isMinor } = require('../../shared/utils/minor.util');
 const { notifyUser } = require('../../shared/utils/notifier');
 const { attendanceScope } = require('../congregations/congregation.service');
+const { campaignOf } = require('../treasury/treasury.service');
 
 const CARGO_NAMES = { secretario: 'secretário(a)', tesoureiro: 'tesoureiro(a)', regente: 'regente', auxiliar: 'auxiliar da secretaria' };
 const FINANCE_KINDS = ['entrada', 'saida'];
@@ -174,6 +175,8 @@ module.exports = {
         date: dateOf(body.date, true),
         description: text(body.description, 300, 'a descrição'),
         memberId: await memberOf(church.id, body.memberId),
+        // Só as entradas contam para uma campanha
+        campaignId: body.kind === 'entrada' ? (await campaignOf(church.id, body.campaignId))?.id || null : null,
         createdById: user.id,
         churchId: church.id,
       },

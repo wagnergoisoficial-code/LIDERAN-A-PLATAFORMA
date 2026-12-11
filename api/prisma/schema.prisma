@@ -42,6 +42,8 @@ model Church {
   financeEntries FinanceEntry[]
   documents      ChurchDocument[]
   congregations  Congregation[]
+  campaigns      Campaign[]
+  donationClaims DonationClaim[]
   songs          Song[]
   rollCalls      RollCall[]
 
@@ -119,6 +121,7 @@ model User {
   leaderVerification LeaderVerification?
   videos             Video[]
   bibleMarks         BibleMark[]
+  donationClaims     DonationClaim[]
 
   @@index([churchId])
   @@index([congregationId])
@@ -698,7 +701,14 @@ model FinanceEntry {
   churchId    String
   church      Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
 
+  // Entrada que conta para uma campanha (ex.: Congresso 2027)
+  campaignId  String?
+  campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  // Doação "Já doei" que deu origem a este lançamento
+  claim       DonationClaim?
+
   @@index([churchId, date])
+  @@index([campaignId])
   @@map("finance_entries")
 }
 
@@ -831,4 +841,52 @@ model Congregation {
 
   @@unique([churchId, name])
   @@map("congregations")
+}
+
+// Campanha com meta (ex.: "Congresso 2027", meta de $3.000): o termómetro soma as entradas da campanha
+model Campaign {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  goalCents   Int
+  endsAt      DateTime?
+  closedAt    DateTime? // fechada: deixa de aparecer no botão Doar
+  createdById String
+  createdAt   DateTime  @default(now())
+
+  churchId    String
+  church      Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  entries     FinanceEntry[]
+  claims      DonationClaim[]
+
+  @@index([churchId])
+  @@map("campaigns")
+}
+
+// "Já doei": o membro avisa que doou (com o comprovante); a tesouraria confirma e vira lançamento
+model DonationClaim {
+  id             String    @id @default(cuid())
+  amountCents    Int
+  note           String?
+  status         String    @default("pending") // pending, confirmed, rejected
+  reason         String? // motivo, quando a tesouraria não confirma
+  proofMime      String?
+  proofSize      Int?
+  proofData      Bytes?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  churchId       String
+  church         Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  campaignId     String?
+  campaign       Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  financeEntryId String?   @unique
+  financeEntry   FinanceEntry? @relation(fields: [financeEntryId], references: [id], onDelete: SetNull)
+
+  @@index([churchId, status])
+  @@index([userId])
+  @@map("donation_claims")
 }
