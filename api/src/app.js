@@ -33,6 +33,7 @@ const videoRoutes = require('./routes/video.routes');
 const panelRoutes = require('./routes/panel.routes');
 const badgeRoutes = require('./routes/badges.routes');
 const adminRoutes = require('./routes/admin.routes');
+const bibleRoutes = require('./routes/bible.routes');
 
 class App {
   constructor() {
@@ -150,6 +151,7 @@ class App {
     this.app.use('/api/panel', panelRoutes);
     this.app.use('/api/badges', badgeRoutes);
     this.app.use('/api/admin', adminRoutes);
+    this.app.use('/api/bible', bibleRoutes);
 
     // 404 handler
     this.app.use((req, res) => {

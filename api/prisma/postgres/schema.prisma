@@ -114,6 +114,7 @@ model User {
   reportsReceived    Report[]         @relation("ReportsReceived")
   leaderVerification LeaderVerification?
   videos             Video[]
+  bibleMarks         BibleMark[]
 
   @@index([churchId])
   @@map("users")
@@ -760,4 +761,49 @@ model RollCallPresence {
   @@id([rollCallId, userId])
   @@index([userId])
   @@map("roll_call_presences")
+}
+
+// Bíblia pessoal: grifos (cor) e anotações de cada pessoa. Só a própria pessoa os vê.
+model BibleMark {
+  id        String   @id @default(cuid())
+  book      String   // código do livro (GEN, JHN…), o mesmo de web/src/lib/bible.ts
+  chapter   Int
+  verse     Int
+  color     String?  // amarelo, verde, azul, rosa (vazio: só anotação)
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, book, chapter, verse])
+  @@index([userId, updatedAt])
+  @@map("bible_marks")
+}
+
+// Áudio dos capítulos com a voz do Google: gravado na primeira vez que alguém ouve e reutilizado por todos
+model BibleAudio {
+  id         String   @id @default(cuid())
+  book       String
+  chapter    Int
+  voice      String
+  chars      Int      // letras enviadas ao Google
+  mimeType   String
+  size       Int
+  data       Bytes
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  @@unique([book, chapter, voice])
+  @@index([lastUsedAt])
+  @@map("bible_audio")
+}
+
+// Letras enviadas ao Google em cada mês (o limite gratuito é mensal)
+model BibleTtsUsage {
+  month String @id // "2026-12"
+  chars Int    @default(0)
+
+  @@map("bible_tts_usage")
 }

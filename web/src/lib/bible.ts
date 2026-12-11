@@ -65,3 +65,47 @@ export const reference = (bookName: string, chapter: number, verses: number[]) =
   const range = sorted.length === 1 ? `${sorted[0]}` : contiguous ? `${sorted[0]}-${sorted[sorted.length - 1]}` : sorted.join(', ');
   return `${bookName} ${chapter}:${range}`;
 };
+
+// Grupos de livros, com uma cor cada, para escolher o livro pelo assunto e não por uma lista comprida
+export interface BibleCategory { id: string; name: string; color: string; testament: 'AT' | 'NT'; books: string[] }
+const range = (from: string, to: string) => {
+  const ids = BIBLE_BOOKS.map(b => b.id);
+  return ids.slice(ids.indexOf(from), ids.indexOf(to) + 1);
+};
+export const BIBLE_CATEGORIES: BibleCategory[] = [
+  { id: 'lei', name: 'Lei', color: '#c2410c', testament: 'AT', books: range('GEN', 'DEU') },
+  { id: 'historia', name: 'Históricos', color: '#b45309', testament: 'AT', books: range('JOS', 'EST') },
+  { id: 'poesia', name: 'Poéticos', color: '#be185d', testament: 'AT', books: range('JOB', 'SNG') },
+  { id: 'profetas-maiores', name: 'Profetas maiores', color: '#7c3aed', testament: 'AT', books: range('ISA', 'DAN') },
+  { id: 'profetas-menores', name: 'Profetas menores', color: '#4f46e5', testament: 'AT', books: range('HOS', 'MAL') },
+  { id: 'evangelhos', name: 'Evangelhos e Atos', color: '#0369a1', testament: 'NT', books: range('MAT', 'ACT') },
+  { id: 'paulo', name: 'Cartas de Paulo', color: '#0f766e', testament: 'NT', books: range('ROM', 'PHM') },
+  { id: 'cartas', name: 'Cartas gerais', color: '#15803d', testament: 'NT', books: range('HEB', 'JUD') },
+  { id: 'profecia', name: 'Profecia', color: '#a21caf', testament: 'NT', books: ['REV'] },
+];
+export const categoryOf = (bookId: string) => BIBLE_CATEGORIES.find(c => c.books.includes(bookId))!;
+
+// Cores do grifo (os nomes são os que a API guarda)
+export const HIGHLIGHTS = [
+  { id: 'amarelo', label: 'Amarelo' },
+  { id: 'verde', label: 'Verde' },
+  { id: 'azul', label: 'Azul' },
+  { id: 'rosa', label: 'Rosa' },
+] as const;
+export type HighlightColor = typeof HIGHLIGHTS[number]['id'];
+
+export interface BibleMark { book: string; chapter: number; verse: number; color: HighlightColor | null; note: string | null; updatedAt: string }
+
+// Tamanho da letra da leitura, guardado no aparelho
+const SIZE_KEY = 'lidera:biblia:letra';
+export const TEXT_SIZES = [16, 18, 20, 22, 24, 27];
+export const loadTextSize = () => {
+  try {
+    const saved = Number(localStorage.getItem(SIZE_KEY));
+    if (TEXT_SIZES.includes(saved)) return saved;
+  } catch { /* sem armazenamento */ }
+  return 20;
+};
+export const saveTextSize = (size: number) => {
+  try { localStorage.setItem(SIZE_KEY, String(size)); } catch { /* sem armazenamento */ }
+};

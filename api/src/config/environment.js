@@ -62,6 +62,19 @@ const config = {
     enabled: process.env.SWAGGER_ENABLED === 'true',
   },
 
+  bible: {
+    // Voz humana na leitura da Bíblia (Google Cloud Text-to-Speech). Sem a chave, usa-se a voz do aparelho.
+    ttsApiKey: process.env.GOOGLE_TTS_API_KEY || '',
+    // Voz masculina grave do Chirp 3 HD. Outras: pt-BR-Chirp3-HD-Fenrir, pt-BR-Chirp3-HD-Orus, pt-BR-Chirp3-HD-Algenib…
+    ttsVoice: process.env.BIBLE_TTS_VOICE || 'pt-BR-Chirp3-HD-Charon',
+    // Velocidade da fala (1 = normal). Vazio: a do Google.
+    ttsSpeakingRate: process.env.BIBLE_TTS_SPEAKING_RATE ? Number(process.env.BIBLE_TTS_SPEAKING_RATE) : undefined,
+    // Letras por mês enviadas ao Google. O Google dá 1 milhão por mês de graça: o padrão fica abaixo disso.
+    ttsMonthlyChars: parseInt(process.env.BIBLE_TTS_MONTHLY_CHARS || '900000', 10),
+    // Espaço máximo dos áudios guardados na base de dados (MB)
+    audioCacheMb: parseInt(process.env.BIBLE_AUDIO_CACHE_MB || '150', 10),
+  },
+
   isDevelopment: () => nodeEnv === 'development',
   isProduction: () => isProduction,
   isTest: () => nodeEnv === 'test',

@@ -5,6 +5,7 @@ import {
   Flag, Flame, Gift, Globe, HandHeart, Heart, House, Image, Info, LayoutDashboard, Link, ListChecks, Lock, LockOpen,
   LogOut, MapPin, MessageCircle, MessagesSquare, Moon, Pencil, Pin, PinOff, Play, Plus, Search, Send, ShieldCheck, ThumbsUp,
   Trash2, TriangleAlert, Upload, User, UserPlus, Users, X,
+  AArrowDown, AArrowUp, CloudRain, Headphones, Highlighter, NotebookPen, Pause, Sparkles, Waves,
 } from 'lucide-react';
 
 // Uma só família de ícones (traço fino, sem preenchimento). Os nomes antigos do UIkit
@@ -78,6 +79,15 @@ const ICONS = {
   share: Forward,
   audio: Volume2,
   stop: Square,
+  pause: Pause,
+  headphones: Headphones,
+  rain: CloudRain,
+  waves: Waves,
+  highlight: Highlighter,
+  note: NotebookPen,
+  sparkles: Sparkles,
+  'text-smaller': AArrowDown,
+  'text-bigger': AArrowUp,
   award: Award,
   send: Send,
   reply: Send,

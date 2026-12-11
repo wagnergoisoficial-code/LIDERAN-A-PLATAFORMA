@@ -64,6 +64,27 @@ const request = (path: string, init: RequestInit = {}) =>
     .then(handleResponse);
 
 export const api = {
+  // Bíblia pessoal: grifos e anotações (só a própria pessoa os vê)
+  getBibleMarks: (book?: string, chapter?: number) =>
+    request(book ? `/bible/marks?book=${encodeURIComponent(book)}&chapter=${chapter}` : '/bible/marks'),
+
+  highlightBibleVerses: (book: string, chapter: number, verses: number[], color: string | null) =>
+    request('/bible/marks/highlight', { method: 'PUT', body: JSON.stringify({ book, chapter, verses, color }) }),
+
+  annotateBibleVerse: (book: string, chapter: number, verse: number, note: string) =>
+    request('/bible/marks/note', { method: 'PUT', body: JSON.stringify({ book, chapter, verse, note }) }),
+
+  // Áudio do capítulo com voz humana. null: a voz do servidor não está disponível (usa-se a do aparelho)
+  getBibleAudio: async (book: string, chapter: number): Promise<Blob | null> => {
+    try {
+      const res = await fetch(`${BASE_URL}/bible/audio/${encodeURIComponent(book)}/${chapter}`, { headers: getHeadersWithoutContentType() });
+      if (!res.ok || !(res.headers.get('Content-Type') || '').startsWith('audio/')) return null;
+      return await res.blob();
+    } catch {
+      return null;
+    }
+  },
+
   // Auth
   register: (data: any) => 
     request(`/auth/register`, {
