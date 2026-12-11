@@ -4296,3 +4296,62 @@ button.year-event:hover { background: var(--bg-surface); }
 
 /* Computador estreito (até 1399 px): menu um pouco mais junto, para a pesquisa não cortar o texto */
 @media (min-width: 1024px) and (max-width: 1399px) { .main-nav-link { padding: 0 12px; } }
+
+/* ─── Presença por QR ─── */
+/* Faixa no topo da Presença: o QR do encontro de hoje fica a um toque */
+.qr-banner { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding: 14px 16px; border-left: 4px solid var(--area, var(--accent)); }
+.qr-banner-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: color-mix(in srgb, var(--area, var(--accent)) 14%, transparent); color: var(--area, var(--accent)); }
+.qr-banner-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.qr-banner-text strong { font-size: 15px; }
+.qr-banner-actions { flex: none; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.qr-banner-actions .uk-button { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 639px) {
+  .qr-banner { flex-wrap: wrap; }
+  .qr-banner-actions { width: 100%; justify-content: stretch; }
+  .qr-banner-actions .uk-button { flex: 1; justify-content: center; }
+}
+
+/* Tela do QR: ocupa tudo, fundo escuro, código grande e branco para a câmera ler de longe */
+.aqr { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; background: #0f1115; color: #f4f5f7; padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); overflow: auto; }
+.aqr-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.aqr-kicker { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #9aa3b2; }
+.aqr-title { margin: 2px 0 0; font-size: clamp(20px, 3.2vw, 34px); font-weight: 700; color: #fff; line-height: 1.15; }
+.aqr-title span { color: #9aa3b2; font-weight: 500; }
+.aqr-actions { display: flex; gap: 8px; flex: none; }
+.aqr-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid #2b303a; background: #181b22; color: #f4f5f7; cursor: pointer; }
+.aqr-btn:hover { background: #222631; }
+.aqr-body { flex: 1; display: flex; align-items: center; justify-content: center; gap: clamp(20px, 4vw, 56px); padding: 16px 0; }
+.aqr-code { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.aqr-code img { display: block; width: min(68vh, 78vw, 620px); height: auto; aspect-ratio: 1; background: #fff; border-radius: 18px; padding: 10px; }
+.aqr-code > [uk-spinner] { width: min(68vh, 78vw, 620px); aspect-ratio: 1; display: grid; place-items: center; }
+.aqr-timer { width: min(68vh, 78vw, 620px); height: 6px; border-radius: 99px; background: #262a33; overflow: hidden; }
+.aqr-timer span { display: block; height: 100%; background: #2dd4bf; transition: width .25s linear; }
+.aqr-hint { margin: 0; color: #c3c9d4; font-size: clamp(14px, 1.8vw, 18px); text-align: center; }
+.aqr-error { max-width: 420px; margin: 40px 0; display: flex; gap: 10px; align-items: flex-start; color: #fecaca; font-size: 17px; }
+.aqr-side { width: min(320px, 100%); align-self: center; }
+.aqr-count { margin: 0 0 14px; font-size: 20px; color: #c3c9d4; }
+.aqr-count strong { display: block; font-size: clamp(48px, 7vw, 84px); line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.aqr-label { margin: 0 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #9aa3b2; }
+.aqr-arrivals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.aqr-arrivals li { padding: 8px 12px; border-radius: 10px; background: #181b22; color: #e7e9ee; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aqr-arrivals li.is-new { background: #134e4a; color: #fff; font-weight: 600; animation: aqr-pop .5s var(--ease-out, ease-out); }
+@keyframes aqr-pop { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .aqr-arrivals li.is-new { animation: none; } .aqr-timer span { transition: none; } }
+@media (max-width: 899px) {
+  .aqr-body { flex-direction: column; justify-content: flex-start; }
+  .aqr-side { width: min(78vw, 620px); text-align: center; }
+  .aqr-count strong { display: inline; font-size: 40px; margin-right: 6px; }
+  .aqr-arrivals li { text-align: center; }
+}
+
+/* Página que abre no celular do jovem depois de ler o QR */
+.checkin-page { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); }
+.checkin-card { width: min(420px, 100%); padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.checkin-brand { font-weight: 800; letter-spacing: .02em; color: var(--accent); margin-bottom: 6px; }
+.checkin-card h1 { margin: 4px 0 0; font-size: 24px; line-height: 1.2; color: var(--text); }
+.checkin-card p { margin: 0; }
+.checkin-what { font-weight: 600; color: var(--text); }
+.checkin-icon { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--accent-light); color: var(--accent); }
+.checkin-icon.ok { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.checkin-icon.warn { background: color-mix(in srgb, #d97706 16%, transparent); color: #d97706; }
+.checkin-btn { margin-top: 10px; width: 100%; justify-content: center; text-decoration: none; }

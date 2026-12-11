@@ -8,12 +8,15 @@ import Modal from '../../components/Modal';
 import MoreMenu from '../../components/MoreMenu';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
+import AttendanceQr from '../../components/AttendanceQr';
 import { canOpen } from '../../lib/cargos';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
 interface RollCall { id: string; date: string; title: string; presentIds: string[]; congregationId?: string | null }
-interface Draft { id?: string; date: string; title: string; present: string[]; congregationId: string }
+// base: quem estava na chamada quando a correção abriu (quem marcar pelo QR entretanto não sai)
+// thenQr: depois de criar, abre o QR de presença
+interface Draft { id?: string; date: string; title: string; present: string[]; congregationId: string; base?: string[]; thenQr?: boolean }
 interface Congregation { id: string; name: string }
 
 // A participação conta as últimas chamadas
@@ -33,6 +36,7 @@ const Attendance = () => {
   const [events, setEvents] = useState<any[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [qrFor, setQrFor] = useState<string | null>(null);
   const [congregations, setCongregations] = useState<Congregation[]>([]);
   // O auxiliar da secretaria só vê e faz a chamada da sua igreja
   const helperOf = !canOpen(user, 'secretario') && user?.cargo === 'auxiliar' ? user.congregationId || null : null;
@@ -52,7 +56,7 @@ const Attendance = () => {
   const membersOf = (id: string) => (id ? members.filter(m => m.congregationId === id) : members);
   // Chamadas que contam para uma igreja: as dela e as de todas as igrejas
   const callsOf = (id: string) => (calls || []).filter(c => !id || !c.congregationId || c.congregationId === id);
-  const newDraft = () => setDraft({ date: today(), title: TITLES[0], present: [], congregationId: helperOf || filter });
+  const newDraft = (thenQr = false) => setDraft({ date: today(), title: TITLES[0], present: [], congregationId: helperOf || filter, thenQr });
 
   // Encontros da agenda nesse dia sugerem o nome da chamada
   const suggestions = draft
@@ -66,10 +70,14 @@ const Attendance = () => {
     if (!draft) return;
     setSaving(true);
     try {
-      const res = await api.saveRollCall({ date: draft.date, title: draft.title, presentIds: draft.present, congregationId: draft.congregationId || null }, draft.id);
+      const res = await api.saveRollCall({
+        date: draft.date, title: draft.title, presentIds: draft.present, congregationId: draft.congregationId || null,
+        ...(draft.base && { baseIds: draft.base }),
+      }, draft.id);
       setCalls(list => [res.data, ...(list || []).filter(c => c.id !== res.data.id)].sort(byDate));
       setDraft(null);
-      notify(res.message, 'success');
+      if (draft.thenQr && res.data.date.slice(0, 10) === today()) setQrFor(res.data.id);
+      else notify(res.message, 'success');
     } catch (err: any) {
       notify(err.message || 'Não foi possível guardar a chamada');
     } finally {
@@ -103,11 +111,17 @@ const Attendance = () => {
     };
   }).sort((a, b) => a.count / (a.total || 1) - b.count / (b.total || 1) || a.name.localeCompare(b.name, 'pt'));
   const draftMembers = draft ? membersOf(draft.congregationId) : [];
+  // Encontro de hoje: o QR fica à mão no topo
+  const todayCalls = visibleCalls.filter(c => c.date.slice(0, 10) === today());
+  const closeQr = (presentIds: string[]) => {
+    setCalls(list => (list || []).map(c => (c.id === qrFor ? { ...c, presentIds } : c)));
+    setQrFor(null);
+  };
 
   return (
     <div>
       <PageHeader title={helperOf ? `Presença · ${congregationName(helperOf)}` : 'Controle de presença'} subtitle="Acompanhar a participação: uma chamada por encontro."
-        actions={<button type="button" className="uk-button uk-button-primary" onClick={newDraft}>
+        actions={<button type="button" className="uk-button uk-button-primary" onClick={() => newDraft()}>
           <Icon name="plus" size={18} /> Nova chamada
         </button>} />
 
@@ -117,6 +131,27 @@ const Attendance = () => {
             <button key={id || 'todas'} type="button" role="tab" aria-selected={filter === id}
               className={`bible-segment-btn${filter === id ? ' is-active' : ''}`} onClick={() => setFilter(id)}>{label}</button>
           ))}
+        </div>
+      )}
+
+      {calls !== null && (
+        <div className="qr-banner card">
+          <span className="qr-banner-icon" aria-hidden="true"><Icon name="qr" size={26} /></span>
+          <span className="qr-banner-text">
+            <strong>{todayCalls.length ? 'Presença por QR' : 'Tem encontro hoje?'}</strong>
+            <span className="muted">{todayCalls.length
+              ? 'Mostre o QR na tela. Cada jovem aponta a câmera e a presença entra sozinha.'
+              : 'Crie a chamada de hoje e mostre o QR. Os jovens marcam a presença com a câmera.'}</span>
+          </span>
+          <span className="qr-banner-actions">
+            {todayCalls.length
+              ? todayCalls.slice(0, 3).map(c => (
+                <button key={c.id} type="button" className="uk-button uk-button-primary" onClick={() => setQrFor(c.id)}>
+                  <Icon name="qr" size={18} /> {todayCalls.length > 1 ? (c.congregationId ? congregationName(c.congregationId) : c.title) : 'Mostrar QR'}
+                </button>
+              ))
+              : <button type="button" className="uk-button uk-button-default" onClick={() => newDraft(true)}><Icon name="plus" size={18} /> Criar e mostrar QR</button>}
+          </span>
         </div>
       )}
 
@@ -146,7 +181,8 @@ const Attendance = () => {
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <MoreMenu label={`Opções da chamada ${call.title}`} actions={[
-                          { label: 'Corrigir', icon: 'pencil', onSelect: () => setDraft({ id: call.id, date: call.date.slice(0, 10), title: call.title, present: call.presentIds, congregationId: call.congregationId || '' }) },
+                          ...(call.date.slice(0, 10) === today() ? [{ label: 'QR de presença', icon: 'qr' as const, onSelect: () => setQrFor(call.id) }] : []),
+                          { label: 'Corrigir', icon: 'pencil', onSelect: () => setDraft({ id: call.id, date: call.date.slice(0, 10), title: call.title, present: call.presentIds, base: call.presentIds, congregationId: call.congregationId || '' }) },
                           { label: 'Apagar', icon: 'trash', danger: true, onSelect: () => remove(call) },
                         ]} />
                       </td>
@@ -179,6 +215,8 @@ const Attendance = () => {
           </section>
         </div>
       )}
+
+      {qrFor && <AttendanceQr rollCallId={qrFor} onClose={closeQr} />}
 
       {draft && (
         <Modal title={draft.id ? 'Corrigir chamada' : 'Nova chamada'} onClose={() => setDraft(null)} width={680} onSubmit={save}>
@@ -233,7 +271,7 @@ const Attendance = () => {
 
           <div className="form-btn-row">
             <button type="button" className="form-btn" onClick={() => setDraft(null)}>Cancelar</button>
-            <button type="submit" className="form-btn primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar chamada'}</button>
+            <button type="submit" className="form-btn primary" disabled={saving}>{saving ? 'Guardando…' : draft.thenQr && draft.date === today() ? 'Criar e mostrar QR' : 'Guardar chamada'}</button>
           </div>
         </Modal>
       )}

@@ -41,6 +41,7 @@ import Songs from './pages/panel/Songs';
 import Donations from './pages/panel/Donations';
 import DonationClaims from './pages/panel/DonationClaims';
 import Campaigns from './pages/panel/Campaigns';
+import CheckIn from './pages/CheckIn';
 import { hasPanel, panelLabel } from './lib/cargos';
 import { Badges, BadgeContext, NO_BADGES } from './lib/badges';
 
@@ -635,7 +636,9 @@ export default function App() {
   const location = useLocation();
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register' || location.pathname.startsWith('/convite/');
   // A administração tem cabeçalho próprio: fica fora da moldura da app dos membros
-  const standalone = isAuthPage || location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+  const standalone = isAuthPage || location.pathname === '/admin' || location.pathname.startsWith('/admin/')
+    // Página que abre quando o jovem lê o QR da chamada: só a confirmação, sem a moldura da app
+    || location.pathname.startsWith('/presenca/');
 
   // Conta de responsável: só a área dos filhos e o próprio perfil
   const guardianRoutes = (
@@ -655,6 +658,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/convite/:code" element={<InviteRegister />} />
+      <Route path="/presenca/:id" element={<CheckIn />} />
       <Route path="/admin/entrar" element={<AdminLogin />} />
       <Route path="/admin" element={<AdminLayout bell={<Notifications />} />}>
         <Route index element={<AdminOverview />} />

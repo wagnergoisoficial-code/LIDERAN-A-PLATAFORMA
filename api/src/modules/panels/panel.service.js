@@ -295,6 +295,16 @@ module.exports = {
           data,
         });
         if (!count) throw new NotFoundError('Chamada não encontrada');
+        if (Array.isArray(body.baseIds)) {
+          // Correção com a lista que a secretaria abriu: só sai quem ela desmarcou. Quem marcou
+          // presença pelo QR enquanto a correção estava aberta continua na chamada.
+          const removed = [...new Set(body.baseIds.map(String))].filter((u) => !ids.includes(u));
+          if (removed.length) await tx.rollCallPresence.deleteMany({ where: { rollCallId: id, userId: { in: removed } } });
+          const kept = new Set((await tx.rollCallPresence.findMany({ where: { rollCallId: id }, select: { userId: true } })).map((p) => p.userId));
+          const added = members.filter((m) => !kept.has(m.id));
+          if (added.length) await tx.rollCallPresence.createMany({ data: added.map((m) => ({ rollCallId, userId: m.id })) });
+          return formatRollCall(await tx.rollCall.findUnique({ where: { id: rollCallId }, include: ROLL_CALL_INCLUDE }));
+        }
         await tx.rollCallPresence.deleteMany({ where: { rollCallId: id } });
       } else {
         rollCallId = (await tx.rollCall.create({ data: { ...data, createdById: user.id, churchId: church.id } })).id;

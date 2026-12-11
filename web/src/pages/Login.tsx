@@ -6,6 +6,7 @@ import UIkit from 'uikit';
 import AuthLayout, { PasswordInput } from '../components/AuthLayout';
 import Icon from '../components/Icon';
 import { shake } from '../lib/motion';
+import { pendingCheckIn } from './CheckIn';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -36,7 +37,9 @@ const Login = () => {
       if (response.success) {
         login(response.data.user, response.data.token);
         UIkit.notification({ message: 'Bem-vindo de volta!', status: 'success', pos: 'top-right' });
-        navigate(response.data.user.role === 'admin' ? '/admin' : '/');
+        // Veio do QR da chamada sem a conta aberta: volta para marcar a presença
+        const pending = response.data.user.role === 'admin' ? null : pendingCheckIn();
+        navigate(pending ? `/presenca/${pending.rollCallId}` : response.data.user.role === 'admin' ? '/admin' : '/');
       }
     } catch (err: any) {
       shake(formRef.current);

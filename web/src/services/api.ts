@@ -561,6 +561,12 @@ export const api = {
     return request('/panel/donations/qr', { method: 'POST', body: form, headers: getHeadersWithoutContentType() });
   },
   getRollCalls: () => request('/panel/attendance'),
+  // Presença por QR: a tela da secretaria pede o código do momento; o jovem marca a presença
+  getAttendanceQr: (id: string) => request(`/panel/attendance/${id}/qr`),
+  checkIn: (data: { rollCallId: string; token?: string; ticket?: string }) =>
+    request('/attendance/checkin', { method: 'POST', body: JSON.stringify(data) }),
+  getCheckInTicket: (data: { rollCallId: string; token: string }) =>
+    request('/attendance/ticket', { method: 'POST', body: JSON.stringify(data) }),
   saveRollCall: (data: any, id?: string) =>
     request(id ? `/panel/attendance/${id}` : '/panel/attendance', { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }),
   deleteRollCall: (id: string) => request(`/panel/attendance/${id}`, { method: 'DELETE' }),

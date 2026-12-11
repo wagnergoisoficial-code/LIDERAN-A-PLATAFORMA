@@ -1,5 +1,6 @@
 const express = require('express');
 const service = require('../modules/panels/panel.service');
+const checkin = require('../modules/congregations/checkin.service');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const { documentUpload } = require('../shared/middlewares/document-upload.middleware');
 const { uploadImageMiddleware } = require('../shared/middlewares/upload.middleware');
@@ -74,6 +75,11 @@ router.get('/attendance', handle(async (req, res) => {
 }));
 router.post('/attendance', handle(async (req, res) => {
   res.status(201).json({ success: true, message: 'Chamada registrada', data: await service.saveRollCall(req.user, req.body) });
+}));
+// QR da chamada: muda a cada 30 segundos (a tela da secretaria pede um novo antes de acabar)
+router.get('/attendance/:id/qr', handle(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await checkin.qrToken(req.user, req.params.id) });
 }));
 router.put('/attendance/:id', handle(async (req, res) => {
   res.json({ success: true, message: 'Chamada atualizada', data: await service.saveRollCall(req.user, req.body, req.params.id) });
