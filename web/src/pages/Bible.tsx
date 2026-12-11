@@ -15,27 +15,11 @@ import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
 import Icon from '../components/Icon';
 
-const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right', timeout: 6000 });
 
-// Dentro do WhatsApp, Instagram ou Facebook (Android) não há leitura em voz alta: abre a mesma página no Chrome
-const openInChrome = () => {
-  const { host, pathname, search, href } = window.location;
-  window.location.href = `intent://${host}${pathname}${search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(href)};end`;
-};
-
-// Voz do aparelho (quando a voz humana do servidor não está ligada): de preferência masculina e natural
-const deviceVoice = () => {
-  const voices = window.speechSynthesis.getVoices();
-  const brazilian = voices.filter(v => v.lang.replace('_', '-').toLowerCase() === 'pt-br');
-  const natural = (v: SpeechSynthesisVoice) => /google|natural|enhanced|premium|neural|online|aprimorad|melhorad/i.test(v.name);
-  const male = (v: SpeechSynthesisVoice) => /antonio|daniel|felipe|ricardo|fabio|humberto|donato|julio|male|mascul/i.test(v.name);
-  return brazilian.find(v => male(v) && natural(v)) || brazilian.find(male) || brazilian.find(natural) || brazilian[0]
-    || voices.find(v => v.lang.toLowerCase().startsWith('pt'));
-};
-
-// A voz humana do servidor: 'off' depois da primeira recusa, para não esperar por ela em cada capítulo
-let serverVoice: 'unknown' | 'on' | 'off' = 'unknown';
+// Só a voz humana (Google) lê a Bíblia. Uma leitura de cada vez no aparelho: ao começar numa aba, as outras param.
+const VOICE_CHANNEL = 'fourux-biblia-voz';
+const silenceDeviceVoice = () => { if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel(); };
 
 const AMBIENT_OPTIONS: { id: AmbientKind; label: string; short: string; icon: 'rain' | 'waves' | 'close' }[] = [
   { id: 'chuva', label: 'Chuva', short: 'Chuva', icon: 'rain' },
@@ -85,7 +69,6 @@ const Bible = () => {
   const [voiceState, setVoiceState] = useState<'idle' | 'preparing' | 'playing' | 'paused'>('idle');
   const run = useRef(0);
   const keepReading = useRef(false);
-  const started = useRef(false);
   const audio = useRef<HTMLAudioElement | null>(null);
   const audioUrl = useRef<string | null>(null);
 
@@ -124,7 +107,7 @@ const Bible = () => {
   const stop = useCallback(() => {
     run.current += 1;
     keepReading.current = false;
-    if (canSpeak) window.speechSynthesis.cancel();
+    silenceDeviceVoice();
     releaseAudio();
     setReading(null);
     setVoiceState('idle');
@@ -132,10 +115,22 @@ const Bible = () => {
 
   useEffect(() => () => {
     run.current += 1;
-    if (canSpeak) window.speechSynthesis.cancel();
     releaseAudio();
     ambient.current?.close();
   }, []);
+
+  // Outra aba começou a ler: esta para (nunca duas vozes ao mesmo tempo)
+  const channel = useRef<BroadcastChannel | null>(null);
+  const tabKey = useRef(Math.random().toString(36).slice(2));
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const ch = new BroadcastChannel(VOICE_CHANNEL);
+    ch.onmessage = (e: MessageEvent) => {
+      if (e.data?.type === 'playing' && e.data.from !== tabKey.current) stop();
+    };
+    channel.current = ch;
+    return () => { ch.close(); channel.current = null; };
+  }, [stop]);
 
   // Fecha o menu do som de fundo ao tocar fora dele
   useEffect(() => {
@@ -157,73 +152,12 @@ const Bible = () => {
   nextRef.current = next;
   const label = (place: { book: string; chapter: number }) => `${findBook(place.book)!.name} ${place.chapter}`;
 
-  // ─── Voz do aparelho ───────────────────────────────────────────────
-  const listenWithDevice = (list: Verse[], from: number, id: number) => {
-    if (!canSpeak) {
-      setVoiceState('idle');
-      if (/Android/i.test(navigator.userAgent)) {
-        notify('Dentro desta app a leitura em voz alta não funciona. A abrir no Chrome…', 'success');
-        setTimeout(openInChrome, 1200);
-      } else {
-        notify('Este navegador não lê em voz alta. Abra a Fourux no Safari ou no Chrome.');
-      }
-      return;
-    }
-    const synth = window.speechSynthesis;
-    // No Chrome do Android, falar logo a seguir a cancelar perde a primeira frase: espera um instante
-    const busy = synth.speaking || synth.pending;
-    synth.cancel();
-    const voice = deviceVoice();
-    const queue = list.filter(v => v.verse >= from);
-    queue.forEach((v, i) => {
-      const speech = new SpeechSynthesisUtterance(i === 0 && from === 1 ? `${book.name}, capítulo ${chapter}. ${v.text}` : v.text);
-      speech.lang = voice?.lang || 'pt-BR';
-      if (voice) speech.voice = voice;
-      // Um pouco mais grave e pausada: mais firme
-      speech.pitch = 0.85;
-      speech.rate = 0.95;
-      speech.onstart = () => {
-        if (run.current !== id) return;
-        started.current = true;
-        setVoiceState('playing');
-        setReading(v.verse);
-        document.getElementById(`v${v.verse}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      };
-      speech.onerror = event => {
-        if (run.current !== id || event.error === 'interrupted' || event.error === 'canceled') return;
-        stop();
-        notify('Não foi possível ler em voz alta. Confira a voz do telemóvel em Definições → Acessibilidade → Conversão de texto em voz.');
-      };
-      if (i === queue.length - 1) {
-        speech.onend = () => {
-          if (run.current !== id) return;
-          setReading(null);
-          setVoiceState('idle');
-          const n = nextRef.current;
-          if (n) { keepReading.current = true; go(n.book, n.chapter); }
-        };
-      }
-      if (busy) setTimeout(() => { if (run.current === id) synth.speak(speech); }, 120);
-      else synth.speak(speech);
-    });
-    started.current = false;
-    setTimeout(() => {
-      if (run.current !== id || started.current) return;
-      stop();
-      notify('A leitura não começou. Confira se o telemóvel tem voz em português em Definições → Acessibilidade → Conversão de texto em voz.');
-    }, 6000);
-  };
-
   // ─── Voz humana (servidor) ─────────────────────────────────────────
   // O áudio é um ficheiro só por capítulo: o versículo destacado é estimado pela posição no texto
   const listenWithServer = async (list: Verse[], from: number, id: number) => {
     const blob = await api.getBibleAudio(book.id, chapter);
     if (run.current !== id) return true;
-    if (!blob) {
-      serverVoice = 'off';
-      return false;
-    }
-    serverVoice = 'on';
+    if (!blob) return false;
     releaseAudio();
     const player = audio.current || (audio.current = new Audio());
     audioUrl.current = URL.createObjectURL(blob);
@@ -275,6 +209,7 @@ const Bible = () => {
     try {
       await player.play();
       setVoiceState('playing');
+      channel.current?.postMessage({ type: 'playing', from: tabKey.current });
     } catch {
       setVoiceState('paused');
     }
@@ -282,15 +217,18 @@ const Bible = () => {
   };
 
   const listen = async (list: Verse[], from = 1) => {
-    if (canSpeak) window.speechSynthesis.cancel();
+    silenceDeviceVoice();
     releaseAudio();
     const id = ++run.current;
     setVoiceState('preparing');
+    // As outras abas param já, antes de a voz chegar
+    channel.current?.postMessage({ type: 'playing', from: tabKey.current });
     // O som de fundo escolhido antes começa com a voz
     if (ambientPrefs.kind !== 'off' && ambientOn === 'off') startAmbient(ambientPrefs.kind);
-    if (serverVoice !== 'off' && (await listenWithServer(list, from, id))) return;
+    if (await listenWithServer(list, from, id)) return;
     if (run.current !== id) return;
-    listenWithDevice(list, from, id);
+    stop();
+    notify('A voz não está disponível agora. Tente de novo daqui a pouco.');
   };
 
   const pauseOrResume = () => {

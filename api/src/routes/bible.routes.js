@@ -40,10 +40,10 @@ const audioLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req) => `bible-audio:${req.user.id}`,
-  message: { success: false, message: 'Muitos capítulos em pouco tempo. Use a voz do aparelho por agora.', statusCode: 429 },
+  message: { success: false, message: 'Muitos capítulos em pouco tempo. Tente de novo mais tarde.', statusCode: 429 },
 });
 
-// Áudio do capítulo (MP3). 503 com code TTS_OFF ou TTS_LIMIT: o site usa a voz do aparelho.
+// Áudio do capítulo (MP3). 503 com code TTS_OFF ou TTS_LIMIT: o site avisa que a voz não está disponível.
 router.get('/audio/:book/:chapter', audioLimiter, handle(async (req, res) => {
   const audio = await tts.getChapterAudio(req.params.book, req.params.chapter);
   res.set({

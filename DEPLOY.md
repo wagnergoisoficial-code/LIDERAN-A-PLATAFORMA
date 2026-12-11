@@ -41,9 +41,9 @@ npm test                        # testes da API
    - depois corra uma vez, na consola da app, `node api/scripts/uploads-relativos.js`. As fotos já enviadas deixam de apontar para a `lidera-api` antiga e passam a `/uploads/…`. Pode correr mais do que uma vez.
 5. **Troca.** Teste o endereço da DigitalOcean: login, feed (fotos antigas incluídas), Bíblia, mensagens, painel e doações. Depois aponte o domínio para lá e desligue os serviços da Render.
 
-## Voz humana na Bíblia (opcional)
+## Voz humana na Bíblia
 
-Sem configurar nada, o botão **Ouvir** usa a voz do telemóvel (agora mais grave e pausada). Para a voz humana do Google (Chirp 3 HD):
+O botão **Ouvir** usa só a voz humana do Google (Chirp 3 HD); a voz do telemóvel não é usada. Sem a chave, o Ouvir avisa que a voz não está disponível. Para ligar a voz (já ligada em produção desde 11/12/2026, chave no projeto Google "APLICATIVO ORIGINAL UMADW"):
 
 1. No [Google Cloud](https://console.cloud.google.com), crie um projeto, ative a **Cloud Text-to-Speech API** e ative a faturação (o Google exige-a mesmo para o uso grátis).
 2. Em *APIs e serviços → Credenciais*, crie uma **chave de API** e restrinja-a só à Text-to-Speech API.
@@ -52,9 +52,10 @@ Sem configurar nada, o botão **Ouvir** usa a voz do telemóvel (agora mais grav
 Como funciona e quanto custa:
 
 - Cada capítulo é gravado na primeira vez que alguém o ouve e fica guardado na base (`bible_audio`) para todos. Os seguintes ouvem do arquivo, sem custo.
-- O servidor conta as letras enviadas por mês (`bible_tts_usage`) e para em `BIBLE_TTS_MONTHLY_CHARS` (padrão 900 000, abaixo do milhão grátis do Google). Passado o limite, o site volta à voz do telemóvel até ao mês seguinte.
+- O servidor conta as letras enviadas por mês (`bible_tts_usage`) e para em `BIBLE_TTS_MONTHLY_CHARS` (padrão 900 000, abaixo do milhão grátis do Google). Passado o limite, só os capítulos já gravados tocam até ao mês seguinte; os outros mostram um aviso.
 - Os áudios ocupam no máximo `BIBLE_AUDIO_CACHE_MB` (padrão 150 MB) da base; acima disso apagam-se os ouvidos há mais tempo.
 - Cada pessoa pede no máximo 60 capítulos por hora.
+- Num mesmo aparelho só uma aba lê de cada vez: ao tocar Ouvir numa aba, as outras param.
 - Para testar outra voz, mude `BIBLE_TTS_VOICE` (os áudios já gravados com a voz antiga deixam de ser usados e são apagados aos poucos).
 
 Grifos e anotações (`bible_marks`) são de cada pessoa: a API só devolve os da própria conta.

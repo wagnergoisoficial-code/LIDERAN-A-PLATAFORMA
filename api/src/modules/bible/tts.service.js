@@ -1,6 +1,6 @@
 // Leitura da Bíblia com voz humana (Google Cloud Text-to-Speech, vozes Chirp 3 HD).
 // Cada capítulo é gravado na primeira vez que alguém o ouve e fica guardado na base de dados para todos.
-// Sem GOOGLE_TTS_API_KEY, ou com o limite do mês gasto, o site usa a voz do próprio aparelho.
+// Sem GOOGLE_TTS_API_KEY, ou com o limite do mês gasto, o Ouvir avisa que a voz não está disponível.
 const { getPrismaClient } = require('../../config/database');
 const config = require('../../config/environment');
 const { AppError, ValidationError } = require('../../shared/errors/AppError');

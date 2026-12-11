@@ -63,7 +63,7 @@ const config = {
   },
 
   bible: {
-    // Voz humana na leitura da Bíblia (Google Cloud Text-to-Speech). Sem a chave, usa-se a voz do aparelho.
+    // Voz humana na leitura da Bíblia (Google Cloud Text-to-Speech). Sem a chave, o Ouvir avisa que a voz não está disponível.
     ttsApiKey: process.env.GOOGLE_TTS_API_KEY || '',
     // Voz masculina grave do Chirp 3 HD. Outras: pt-BR-Chirp3-HD-Fenrir, pt-BR-Chirp3-HD-Orus, pt-BR-Chirp3-HD-Algenib…
     ttsVoice: process.env.BIBLE_TTS_VOICE || 'pt-BR-Chirp3-HD-Charon',

@@ -95,7 +95,7 @@ describe('Bíblia pessoal', () => {
     expect((await call('GET', '/bible/marks?book=JHN&chapter=abc', s.ana)).status).toBe(400);
   });
 
-  test('sem chave do Google, o áudio responde 503 TTS_OFF (o site usa a voz do aparelho)', async () => {
+  test('sem chave do Google, o áudio responde 503 TTS_OFF', async () => {
     config.bible.ttsApiKey = '';
     const res = await call('GET', '/bible/audio/JHN/3', s.ana);
     expect(res.status).toBe(503);

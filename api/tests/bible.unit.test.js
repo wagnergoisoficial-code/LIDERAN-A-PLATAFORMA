@@ -117,7 +117,7 @@ describe('divisão do texto para a voz', () => {
 });
 
 describe('áudio dos capítulos', () => {
-  test('sem chave do Google, avisa para usar a voz do aparelho', async () => {
+  test('sem chave do Google, responde que a voz está desligada', async () => {
     config.bible.ttsApiKey = '';
     await expect(tts.getChapterAudio('JHN', 3)).rejects.toMatchObject({ statusCode: 503, code: 'TTS_OFF' });
   });
@@ -161,7 +161,7 @@ describe('áudio dos capítulos', () => {
     expect(google).not.toHaveBeenCalled();
   });
 
-  test('erro do Google vira aviso para usar a voz do aparelho, sem gravar nada', async () => {
+  test('erro do Google vira aviso de voz indisponível, sem gravar nada', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const google = jest.fn(async () => ({ ok: false, status: 403, json: async () => ({ error: { message: 'API key not valid' } }) }));
     await expect(tts.getChapterAudio('GEN', 1, { fetchImpl: google })).rejects.toMatchObject({ statusCode: 503, code: 'TTS_FAILED' });
