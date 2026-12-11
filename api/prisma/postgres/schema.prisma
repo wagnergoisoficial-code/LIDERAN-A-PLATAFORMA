@@ -787,6 +787,7 @@ model BibleAudio {
   id         String   @id @default(cuid())
   book       String
   chapter    Int
+  part       Int      @default(0) // o capítulo é lido em partes (a primeira curta)
   voice      String
   chars      Int      // letras enviadas ao Google
   mimeType   String
@@ -795,7 +796,7 @@ model BibleAudio {
   createdAt  DateTime @default(now())
   lastUsedAt DateTime @default(now())
 
-  @@unique([book, chapter, voice])
+  @@unique([book, chapter, voice, part])
   @@index([lastUsedAt])
   @@map("bible_audio")
 }

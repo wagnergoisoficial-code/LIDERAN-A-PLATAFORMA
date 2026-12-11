@@ -33,19 +33,25 @@ router.put('/marks/note', handle(async (req, res) => {
   res.json({ success: true, data: { marks: await marks.annotate(req.user, req.body || {}) } });
 }));
 
-// Cada pessoa pede no máximo alguns capítulos por hora: gravar um capítulo novo custa ao Google
+// Limite por pessoa: cada capítulo tem várias partes (o que custa ao Google já tem o limite do mês)
 const audioLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  limit: 60,
+  limit: 600,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req) => `bible-audio:${req.user.id}`,
   message: { success: false, message: 'Muitos capítulos em pouco tempo. Tente de novo mais tarde.', statusCode: 429 },
 });
 
-// Áudio do capítulo (MP3). 503 com code TTS_OFF ou TTS_LIMIT: o site avisa que a voz não está disponível.
+// Partes do capítulo: que versículos cada uma lê (o site pede a parte onde a leitura começa)
+router.get('/audio/:book/:chapter/plan', handle(async (req, res) => {
+  res.json({ success: true, data: tts.getChapterPlan(req.params.book, req.params.chapter) });
+}));
+
+// Áudio de uma parte do capítulo (MP3, ?part=0 por omissão).
+// 503 com code TTS_OFF, TTS_LIMIT ou TTS_FAILED: o site avisa que a voz não está disponível.
 router.get('/audio/:book/:chapter', audioLimiter, handle(async (req, res) => {
-  const audio = await tts.getChapterAudio(req.params.book, req.params.chapter);
+  const audio = await tts.getChapterAudio(req.params.book, req.params.chapter, { part: req.query.part ?? 0 });
   res.set({
     'Content-Type': audio.mimeType,
     'Content-Length': audio.data.length,
