@@ -1,0 +1,177 @@
+// Igrejas (congregações) dentro de uma comunidade, ex.: UMADBRÁS Sede, Waterbury e Chicopee.
+// A secretaria cria as igrejas e diz a que igreja pertence cada jovem; o jovem pode escolher a sua
+// uma vez (depois só a secretaria muda, para o campeonato ser justo). A presença conta por igreja.
+const { getPrismaClient } = require('../../config/database');
+const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
+const { requireChurch, hasCargo } = require('../../shared/utils/church.util');
+
+const MAX_CONGREGATIONS = 20;
+const NAME_MAX = 60;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+const prisma = () => getPrismaClient();
+
+const churchOf = async (user) => {
+  const church = await prisma().church.findUnique({ where: { id: requireChurch(user) } });
+  if (!church) throw new NotFoundError('Comunidade não encontrada');
+  return church;
+};
+
+const secretaryChurch = async (user) => {
+  const church = await churchOf(user);
+  if (!hasCargo(user, church, 'secretario')) throw new ForbiddenError('Só a liderança e a secretaria organizam as igrejas');
+  return church;
+};
+
+const nameOf = (value) => {
+  const name = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+  if (!name) throw new ValidationError('Informe o nome da igreja');
+  if (name.length > NAME_MAX) throw new ValidationError(`Nome da igreja: no máximo ${NAME_MAX} caracteres`);
+  return name;
+};
+
+const congregationOf = async (churchId, id) => {
+  if (!id) return null;
+  const found = await prisma().congregation.findFirst({ where: { id: String(id), churchId }, select: { id: true, name: true } });
+  if (!found) throw new ValidationError('Igreja não encontrada nesta comunidade');
+  return found;
+};
+
+const sameName = (error) => {
+  if (error?.code === 'P2002') throw new ValidationError('Já existe uma igreja com esse nome');
+  throw error;
+};
+
+/**
+ * Quem pode fazer a chamada e de quem: a secretaria (e a liderança) faz de todas as igrejas;
+ * o auxiliar da secretaria só da sua igreja. Devolve { church, congregationId } (null = todas).
+ */
+const attendanceScope = async (user) => {
+  const church = await churchOf(user);
+  if (hasCargo(user, church, 'secretario')) return { church, congregationId: null };
+  if (user?.cargo === 'auxiliar' && user.churchId === church.id && user.congregationId) {
+    return { church, congregationId: user.congregationId };
+  }
+  throw new ForbiddenError('A chamada é só para a secretaria e para os auxiliares de cada igreja');
+};
+
+/** Lista das igrejas com quantos jovens ativos tem cada uma (e quantos ainda sem igreja). */
+const list = async (user) => {
+  const church = await churchOf(user);
+  const [rows, without] = await Promise.all([
+    prisma().congregation.findMany({
+      where: { churchId: church.id },
+      select: { id: true, name: true, _count: { select: { members: { where: { status: 'active' } } } } },
+      orderBy: { name: 'asc' },
+    }),
+    prisma().user.count({ where: { churchId: church.id, status: 'active', congregationId: null } }),
+  ]);
+  return {
+    congregations: rows.map((r) => ({ id: r.id, name: r.name, members: r._count.members })),
+    withoutCongregation: without,
+    mine: user.congregationId || null,
+  };
+};
+
+const create = async (user, body = {}) => {
+  const church = await secretaryChurch(user);
+  const count = await prisma().congregation.count({ where: { churchId: church.id } });
+  if (count >= MAX_CONGREGATIONS) throw new ValidationError(`No máximo ${MAX_CONGREGATIONS} igrejas por comunidade`);
+  return prisma().congregation.create({ data: { name: nameOf(body.name), churchId: church.id }, select: { id: true, name: true } }).catch(sameName);
+};
+
+const rename = async (user, id, body = {}) => {
+  const church = await secretaryChurch(user);
+  await congregationOf(church.id, id);
+  return prisma().congregation.update({ where: { id }, data: { name: nameOf(body.name) }, select: { id: true, name: true } }).catch(sameName);
+};
+
+// Apagar a igreja não apaga ninguém: os jovens ficam sem igreja e as chamadas dela passam a "todas"
+const remove = async (user, id) => {
+  const church = await secretaryChurch(user);
+  await congregationOf(church.id, id);
+  await prisma().$transaction([
+    // O auxiliar dessa igreja deixa de ter o cargo (não teria de quem fazer a chamada)
+    prisma().user.updateMany({ where: { congregationId: id, cargo: 'auxiliar' }, data: { cargo: null } }),
+    prisma().congregation.delete({ where: { id } }),
+  ]);
+};
+
+/** A secretaria diz a que igreja pertence um jovem (vazio: sem igreja). */
+const assign = async (user, memberId, congregationId) => {
+  const church = await secretaryChurch(user);
+  const member = await prisma().user.findFirst({ where: { id: String(memberId), churchId: church.id }, select: { id: true, cargo: true } });
+  if (!member) throw new NotFoundError('Membro não encontrado nesta comunidade');
+  const congregation = await congregationOf(church.id, congregationId || null);
+  const data = { congregationId: congregation?.id || null };
+  // Sem igreja, o auxiliar perde o cargo
+  if (!congregation && member.cargo === 'auxiliar') data.cargo = null;
+  await prisma().user.update({ where: { id: member.id }, data });
+  return { id: member.id, congregationId: data.congregationId, cargo: data.cargo === null ? null : member.cargo };
+};
+
+/** O próprio jovem escolhe a sua igreja, só se ainda não tiver uma. */
+const chooseMine = async (user, congregationId) => {
+  const church = await churchOf(user);
+  const congregation = await congregationOf(church.id, congregationId);
+  if (!congregation) throw new ValidationError('Escolha a sua igreja');
+  const { count } = await prisma().user.updateMany({
+    where: { id: user.id, churchId: church.id, congregationId: null },
+    data: { congregationId: congregation.id },
+  });
+  if (!count) throw new ValidationError('A sua igreja já está escolhida. Para mudar, fale com a secretaria.');
+  return { congregationId: congregation.id, name: congregation.name };
+};
+
+const monthRange = (month) => {
+  const value = month && MONTH.test(month) ? month : new Date().toISOString().slice(0, 7);
+  const [y, m] = value.split('-').map(Number);
+  return { month: value, from: new Date(Date.UTC(y, m - 1, 1)), to: new Date(Date.UTC(y, m, 1)) };
+};
+
+/**
+ * Campeonato entre as igrejas no mês: percentagem de presença.
+ * Numa chamada de todas as igrejas, cada igreja conta os seus jovens; numa chamada de uma igreja, só ela conta.
+ * Percentagem (e não total) para a igreja pequena poder ganhar à grande.
+ */
+const ranking = async (user, month) => {
+  const church = await churchOf(user);
+  const range = monthRange(month);
+  const [congregations, calls] = await Promise.all([
+    prisma().congregation.findMany({
+      where: { churchId: church.id },
+      select: { id: true, name: true, members: { where: { status: 'active' }, select: { id: true } } },
+      orderBy: { name: 'asc' },
+    }),
+    prisma().rollCall.findMany({
+      where: { churchId: church.id, date: { gte: range.from, lt: range.to } },
+      select: { congregationId: true, present: { select: { userId: true } } },
+    }),
+  ]);
+
+  const rows = congregations.map((c) => {
+    const ids = new Set(c.members.map((m) => m.id));
+    let expected = 0;
+    let presences = 0;
+    let meetings = 0;
+    for (const call of calls) {
+      if (call.congregationId && call.congregationId !== c.id) continue;
+      if (!ids.size) continue;
+      meetings += 1;
+      expected += ids.size;
+      presences += call.present.filter((p) => ids.has(p.userId)).length;
+    }
+    return {
+      id: c.id,
+      name: c.name,
+      members: ids.size,
+      meetings,
+      presences,
+      rate: expected ? Math.round((presences / expected) * 1000) / 10 : null,
+    };
+  });
+  rows.sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1) || b.presences - a.presences || a.name.localeCompare(b.name, 'pt'));
+  return { month: range.month, congregations: rows };
+};
+
+module.exports = { attendanceScope, list, create, rename, remove, assign, chooseMine, ranking, monthRange };

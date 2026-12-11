@@ -8,11 +8,13 @@ import Modal from '../../components/Modal';
 import MoreMenu from '../../components/MoreMenu';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
+import { canOpen } from '../../lib/cargos';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
-interface RollCall { id: string; date: string; title: string; presentIds: string[] }
-interface Draft { id?: string; date: string; title: string; present: string[] }
+interface RollCall { id: string; date: string; title: string; presentIds: string[]; congregationId?: string | null }
+interface Draft { id?: string; date: string; title: string; present: string[]; congregationId: string }
+interface Congregation { id: string; name: string }
 
 // A participação conta as últimas chamadas
 const RECENT = 10;
@@ -31,6 +33,10 @@ const Attendance = () => {
   const [events, setEvents] = useState<any[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [congregations, setCongregations] = useState<Congregation[]>([]);
+  // O auxiliar da secretaria só vê e faz a chamada da sua igreja
+  const helperOf = !canOpen(user, 'secretario') && user?.cargo === 'auxiliar' ? user.congregationId || null : null;
+  const [filter, setFilter] = useState<string>(helperOf || '');
 
   useEffect(() => {
     api.getRollCalls().then(res => setCalls(res.data || [])).catch(() => { setCalls([]); notify('Não foi possível carregar as chamadas'); });
@@ -38,7 +44,15 @@ const Attendance = () => {
       .then(res => setMembers((res.data || []).filter((m: any) => (m.status || 'active') === 'active').sort((a: any, b: any) => a.name.localeCompare(b.name, 'pt'))))
       .catch(() => setMembers([]));
     api.getEvents().then(res => setEvents(res.data || [])).catch(() => setEvents([]));
+    api.getCongregations().then(res => setCongregations(res.data.congregations || [])).catch(() => setCongregations([]));
   }, [user]);
+
+  const congregationName = (id?: string | null) => (id ? congregations.find(c => c.id === id)?.name || 'Igreja' : 'Todas as igrejas');
+  // Jovens de uma igreja (vazio: todos)
+  const membersOf = (id: string) => (id ? members.filter(m => m.congregationId === id) : members);
+  // Chamadas que contam para uma igreja: as dela e as de todas as igrejas
+  const callsOf = (id: string) => (calls || []).filter(c => !id || !c.congregationId || c.congregationId === id);
+  const newDraft = () => setDraft({ date: today(), title: TITLES[0], present: [], congregationId: helperOf || filter });
 
   // Encontros da agenda nesse dia sugerem o nome da chamada
   const suggestions = draft
@@ -52,7 +66,7 @@ const Attendance = () => {
     if (!draft) return;
     setSaving(true);
     try {
-      const res = await api.saveRollCall({ date: draft.date, title: draft.title, presentIds: draft.present }, draft.id);
+      const res = await api.saveRollCall({ date: draft.date, title: draft.title, presentIds: draft.present, congregationId: draft.congregationId || null }, draft.id);
       setCalls(list => [res.data, ...(list || []).filter(c => c.id !== res.data.id)].sort(byDate));
       setDraft(null);
       notify(res.message, 'success');
@@ -75,44 +89,64 @@ const Attendance = () => {
   };
 
   // Quem faltou mais aparece primeiro, para a liderança acompanhar
-  const recent = (calls || []).slice(0, RECENT);
-  const participation = members.map(m => ({
-    ...m,
-    count: recent.filter(c => c.presentIds.includes(m.id)).length,
-    last: (calls || []).find(c => c.presentIds.includes(m.id)),
-  })).sort((a, b) => a.count - b.count || a.name.localeCompare(b.name, 'pt'));
+  const visibleCalls = callsOf(filter);
+  const visibleMembers = membersOf(filter);
+  const recent = visibleCalls.slice(0, RECENT);
+  // Cada jovem conta as chamadas da sua igreja e as de todas as igrejas
+  const participation = visibleMembers.map(m => {
+    const mine = (calls || []).filter(c => !c.congregationId || c.congregationId === m.congregationId).slice(0, RECENT);
+    return {
+      ...m,
+      total: mine.length,
+      count: mine.filter(c => c.presentIds.includes(m.id)).length,
+      last: (calls || []).find(c => c.presentIds.includes(m.id)),
+    };
+  }).sort((a, b) => a.count / (a.total || 1) - b.count / (b.total || 1) || a.name.localeCompare(b.name, 'pt'));
+  const draftMembers = draft ? membersOf(draft.congregationId) : [];
 
   return (
     <div>
-      <PageHeader title="Controle de presença" subtitle="Acompanhar a participação: uma chamada por encontro."
-        actions={<button type="button" className="uk-button uk-button-primary" onClick={() => setDraft({ date: today(), title: TITLES[0], present: [] })}>
+      <PageHeader title={helperOf ? `Presença · ${congregationName(helperOf)}` : 'Controle de presença'} subtitle="Acompanhar a participação: uma chamada por encontro."
+        actions={<button type="button" className="uk-button uk-button-primary" onClick={newDraft}>
           <Icon name="plus" size={18} /> Nova chamada
         </button>} />
 
+      {!helperOf && congregations.length > 0 && (
+        <div className="bible-segment cong-filter" role="tablist" aria-label="Igreja">
+          {[['', 'Todas as igrejas'], ...congregations.map(c => [c.id, c.name])].map(([id, label]) => (
+            <button key={id || 'todas'} type="button" role="tab" aria-selected={filter === id}
+              className={`bible-segment-btn${filter === id ? ' is-active' : ''}`} onClick={() => setFilter(id)}>{label}</button>
+          ))}
+        </div>
+      )}
+
       {calls === null ? (
         <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>
-      ) : calls.length === 0 ? (
+      ) : visibleCalls.length === 0 ? (
         <div className="card"><EmptyState icon="list" title="Ainda não há chamadas" text='Em cada culto ou encontro, toque em "Nova chamada" e marque quem veio.' /></div>
       ) : (
         <div className="panel-split">
           <section aria-labelledby="calls-title">
-            <h2 id="calls-title" className="list-label">Chamadas · {calls.length}</h2>
+            <h2 id="calls-title" className="list-label">Chamadas · {visibleCalls.length}</h2>
             <div className="card table-scroll">
               <table className="data-table">
                 <thead>
                   <tr><th scope="col">Data</th><th scope="col">Encontro</th><th scope="col">Presentes</th><th scope="col"><span className="visually-hidden">Ações</span></th></tr>
                 </thead>
                 <tbody>
-                  {calls.map(call => (
+                  {visibleCalls.map(call => (
                     <tr key={call.id}>
                       <td className="muted" style={{ whiteSpace: 'nowrap' }}>{dayOf(call.date)}</td>
-                      <td style={{ minWidth: '160px' }}><strong>{call.title}</strong></td>
+                      <td style={{ minWidth: '160px' }}>
+                        <strong>{call.title}</strong>
+                        {congregations.length > 0 && !helperOf && <span className="muted" style={{ display: 'block', fontSize: '13px' }}>{congregationName(call.congregationId)}</span>}
+                      </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        {call.presentIds.length}{members.length ? <span className="muted"> de {members.length}</span> : null}
+                        {call.presentIds.length}{members.length ? <span className="muted"> de {membersOf(call.congregationId || '').length}</span> : null}
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <MoreMenu label={`Opções da chamada ${call.title}`} actions={[
-                          { label: 'Corrigir', icon: 'pencil', onSelect: () => setDraft({ id: call.id, date: call.date.slice(0, 10), title: call.title, present: call.presentIds }) },
+                          { label: 'Corrigir', icon: 'pencil', onSelect: () => setDraft({ id: call.id, date: call.date.slice(0, 10), title: call.title, present: call.presentIds, congregationId: call.congregationId || '' }) },
                           { label: 'Apagar', icon: 'trash', danger: true, onSelect: () => remove(call) },
                         ]} />
                       </td>
@@ -124,7 +158,7 @@ const Attendance = () => {
           </section>
 
           <section aria-labelledby="participation-title">
-            <h2 id="participation-title" className="list-label">Participação nas últimas {Math.min(RECENT, calls.length)} chamadas</h2>
+            <h2 id="participation-title" className="list-label">Participação nas últimas {Math.min(RECENT, recent.length)} chamadas</h2>
             <div className="card">
               {participation.map(m => (
                 <div key={m.id} className="list-row">
@@ -135,10 +169,10 @@ const Attendance = () => {
                       {m.last ? `Última presença: ${dayOf(m.last.date, { day: '2-digit', month: '2-digit' })}` : 'Ainda sem presenças'}
                     </span>
                     <span className="meter" style={{ display: 'block', marginTop: '6px' }} aria-hidden="true">
-                      <span style={{ display: 'block', height: '100%', width: `${(m.count / recent.length) * 100}%`, background: 'var(--accent)' }} />
+                      <span style={{ display: 'block', height: '100%', width: `${m.total ? (m.count / m.total) * 100 : 0}%`, background: 'var(--accent)' }} />
                     </span>
                   </span>
-                  <span style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{m.count} de {recent.length}</span>
+                  <span style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{m.count} de {m.total}</span>
                 </div>
               ))}
             </div>
@@ -162,15 +196,30 @@ const Attendance = () => {
             </div>
           </div>
 
+          {!helperOf && congregations.length > 0 && (
+            <div style={{ marginTop: '14px' }}>
+              <label className="form-label" htmlFor="roll-cong">Igreja</label>
+              <select id="roll-cong" className="form-input" value={draft.congregationId}
+                onChange={e => {
+                  const id = e.target.value;
+                  const allowed = new Set(membersOf(id).map(m => m.id));
+                  setDraft({ ...draft, congregationId: id, present: draft.present.filter(p => allowed.has(p)) });
+                }}>
+                <option value="">Todas as igrejas (encontro geral)</option>
+                {congregations.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+          )}
+
           <div className="section-head" style={{ marginTop: '18px' }}>
-            <span className="list-label">Presentes · {draft.present.length} de {members.length}</span>
+            <span className="list-label">Presentes · {draft.present.length} de {draftMembers.length}</span>
             <span style={{ display: 'flex', gap: '14px' }}>
-              <button type="button" className="link-btn" onClick={() => setDraft({ ...draft, present: members.map(m => m.id) })}>Todos</button>
+              <button type="button" className="link-btn" onClick={() => setDraft({ ...draft, present: draftMembers.map(m => m.id) })}>Todos</button>
               <button type="button" className="link-btn" onClick={() => setDraft({ ...draft, present: [] })}>Nenhum</button>
             </span>
           </div>
           <div className="roll-list">
-            {members.map(m => {
+            {draftMembers.map(m => {
               const on = draft.present.includes(m.id);
               return (
                 <label key={m.id} className={`roll-item${on ? ' is-on' : ''}`}>

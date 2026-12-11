@@ -197,6 +197,7 @@ class AuthService {
       status: user.status || 'active',
       leaderVerified: !!user.leaderVerifiedAt,
       cargo: user.cargo || null,
+      congregationId: user.congregationId || null,
       birthDate: user.birthDate || null,
     };
   }

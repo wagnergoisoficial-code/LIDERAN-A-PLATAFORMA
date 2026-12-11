@@ -11,7 +11,8 @@ interface User {
   title?: string | null;
   leaderVerified?: boolean;
   // Cargo com painel próprio (o líder entra em todos)
-  cargo?: 'secretario' | 'tesoureiro' | 'regente' | null;
+  cargo?: 'secretario' | 'tesoureiro' | 'regente' | 'auxiliar' | null;
+  congregationId?: string | null;
   birthDate?: string | null;
 }
 

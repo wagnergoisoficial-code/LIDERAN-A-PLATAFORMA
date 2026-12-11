@@ -1,10 +1,20 @@
 import React from 'react';
-import { NavLink, Navigate, Outlet } from 'react-router-dom';
+import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Area, canOpen, isLeader, panelLabel } from '../../lib/cargos';
 import Icon, { IconName } from '../../components/Icon';
 
 interface Group { area: Area; title: string; links: { to: string; label: string; icon: IconName }[] }
+
+// Uma cor por área, para cada painel ser reconhecido de relance
+const AREA_COLORS: Record<Area, string> = {
+  lideranca: '#4f46e5',
+  secretario: '#0d9488',
+  tesoureiro: '#d97706',
+  regente: '#c026d3',
+  auxiliar: '#0d9488',
+};
+const areaStyle = (area: Area) => ({ '--area': AREA_COLORS[area] } as React.CSSProperties);
 
 // Cada pessoa vê só a área do seu cargo; a liderança vê todas
 const GROUPS: Group[] = [
@@ -16,6 +26,7 @@ const GROUPS: Group[] = [
   // Só quatro documentos, para evitar burocracia
   { area: 'secretario', title: 'Secretaria', links: [
     { to: '/painel/membros', label: 'Cadastro dos jovens', icon: 'users' },
+    { to: '/painel/igrejas', label: 'Igrejas', icon: 'home' },
     { to: '/painel/presenca', label: 'Controle de presença', icon: 'list' },
     { to: '/painel/calendario', label: 'Calendário anual', icon: 'calendar' },
     { to: '/painel/atas', label: 'Livro de atas', icon: 'file-text' },
@@ -26,6 +37,10 @@ const GROUPS: Group[] = [
   ] },
   { area: 'regente', title: 'Regência', links: [
     { to: '/painel/repertorio', label: 'Repertório', icon: 'music' },
+  ] },
+  // Auxiliar da secretaria: a chamada da sua igreja
+  { area: 'auxiliar', title: 'Secretaria da sua igreja', links: [
+    { to: '/painel/presenca', label: 'Controle de presença', icon: 'list' },
   ] },
 ];
 
@@ -40,13 +55,16 @@ const useGroups = () => {
 const PanelLayout = () => {
   const { user } = useAuth();
   const groups = useGroups();
+  const { pathname } = useLocation();
   if (!groups.length) return <Navigate to="/" replace />;
+  // A área da página aberta dá a cor ao painel
+  const current = groups.find(g => g.links.some(l => pathname === l.to || pathname.startsWith(`${l.to}/`))) || groups[0];
 
   return (
-    <div className="panel">
+    <div className="panel" style={areaStyle(current.area)}>
       <nav className="panel-nav" aria-label={panelLabel(user)}>
         {groups.map(group => (
-          <div key={group.area} className="panel-nav-group">
+          <div key={group.area} className="panel-nav-group" style={areaStyle(group.area)}>
             <p className="panel-nav-title">{group.title}</p>
             {group.links.map(link => (
               <NavLink key={link.to} to={link.to} className={({ isActive }) => `panel-nav-link${isActive ? ' is-active' : ''}`}>
@@ -56,7 +74,7 @@ const PanelLayout = () => {
           </div>
         ))}
       </nav>
-      <div className="panel-main"><Outlet /></div>
+      <div className="panel-main" data-area={current.title}><Outlet /></div>
     </div>
   );
 };
@@ -68,9 +86,11 @@ export const PanelHome = () => {
 };
 
 /** Cada página do painel confere o cargo (o servidor confere outra vez). */
-export const PanelGuard: React.FC<{ area: Area; children: React.ReactNode }> = ({ area, children }) => {
+export const PanelGuard: React.FC<{ area: Area | Area[]; children: React.ReactNode }> = ({ area, children }) => {
   const { user } = useAuth();
-  if (!canOpen(user, area) || (area !== 'lideranca' && !user?.churchId)) return <Navigate to="/painel" replace />;
+  const areas = Array.isArray(area) ? area : [area];
+  const allowed = areas.some(a => canOpen(user, a) && (a === 'lideranca' || !!user?.churchId));
+  if (!allowed) return <Navigate to="/painel" replace />;
   return <>{children}</>;
 };
 

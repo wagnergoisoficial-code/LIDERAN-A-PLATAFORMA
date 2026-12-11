@@ -8,6 +8,7 @@ const MEMBER_SELECT = {
   profileImage: true,
   title: true,
   cargo: true,
+  congregationId: true,
   location: true,
   age: true,
   birthDate: true,

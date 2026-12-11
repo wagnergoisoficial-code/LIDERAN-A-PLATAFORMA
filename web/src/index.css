@@ -367,6 +367,34 @@ a:hover { color: var(--accent-dark); text-decoration: underline; }
 
 .panel-nav-link:hover { background: var(--bg-surface); color: var(--text); text-decoration: none; }
 .panel-nav-link.is-active { background: var(--bg-surface); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
+
+/* Cada área do painel com a sua cor (liderança, secretaria, tesouraria, regência) */
+.panel { --area: var(--accent); }
+.panel-nav-title { display: flex; align-items: center; gap: 8px; color: var(--area); }
+.panel-nav-title::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--area); }
+.panel-nav-link .icon { color: var(--area); }
+.panel-nav-link.is-active { background: color-mix(in srgb, var(--area) 12%, var(--bg)); box-shadow: inset 3px 0 0 var(--area); }
+.panel-main::before {
+  content: attr(data-area);
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--area) 14%, var(--bg));
+  color: var(--area);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.panel-main .card { border-top: 3px solid var(--area); }
+.panel-main .uk-button-primary { border-color: var(--area); background: var(--area); }
+.panel-main .uk-button-primary:hover { border-color: var(--area); background: var(--area); filter: brightness(0.92); }
+.panel-main .bible-segment-btn.is-active { color: var(--area); }
+[data-theme="dark"] .panel-nav-title,
+[data-theme="dark"] .panel-main::before,
+[data-theme="dark"] .panel-nav-link .icon { color: color-mix(in srgb, var(--area) 60%, #fff); }
+[data-theme="dark"] .panel-main::before { background: color-mix(in srgb, var(--area) 22%, var(--bg)); }
 .panel-nav-link:focus-visible { outline-offset: -2px; }
 
 .panel .stat-value { font-size: 22px; overflow-wrap: anywhere; }
@@ -394,7 +422,7 @@ a:hover { color: var(--accent-dark); text-decoration: underline; }
   .panel-nav-group { display: contents; }
   .panel-nav-title { display: none; }
   .panel-nav-link { flex: none; }
-  .panel-nav-link.is-active { box-shadow: inset 0 -2px 0 var(--accent); }
+  .panel-nav-link.is-active { box-shadow: inset 0 -3px 0 var(--area); }
 }
 
 .bottom-nav { display: none; }
@@ -1355,7 +1383,8 @@ textarea.form-input { height: auto; min-height: 88px; padding: 10px 12px; line-h
 
 .data-table tr:last-child td { border-bottom: 0; }
 .data-table tbody tr:hover { background: var(--bg-surface); }
-.table-scroll { overflow-x: auto; }
+/* position: relative prende os textos escondidos (leitores de ecrã) dentro da tabela: sem isso a página alarga no telemóvel */
+.table-scroll { position: relative; overflow-x: auto; }
 
 .uk-table th { color: var(--text-muted); font-size: 13px; font-weight: 600; text-transform: none; }
 .uk-table td { color: var(--text); font-size: 14px; }
@@ -3344,6 +3373,43 @@ a.thread-title:hover { color: var(--text); }
   .bible-verse.is-flash { animation: none; background: var(--accent-light); }
 }
 
+/* ─── IGREJAS DA COMUNIDADE E CAMPEONATO ─────────────────────── */
+.ranking-month { display: inline-flex; align-items: center; gap: 2px; color: var(--text-muted); font-size: 14px; font-weight: 600; }
+.ranking-month > span { min-width: 84px; text-align: center; }
+.ranking-card { padding: 4px 0 0; overflow: hidden; }
+.ranking-list { margin: 0; padding: 0; list-style: none; }
+
+.ranking-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+.ranking-row + .ranking-row { border-top: 1px solid var(--border); }
+.ranking-row.is-mine { background: var(--accent-light); }
+.ranking-pos { flex: none; width: 34px; color: var(--text-muted); font-size: 22px; font-weight: 700; text-align: center; }
+.ranking-body { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
+.ranking-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text); font-size: 15px; font-weight: 700; }
+.ranking-bar { height: 8px; overflow: hidden; border-radius: 999px; background: var(--bg-elevated); }
+.ranking-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 700ms var(--ease-out); }
+.ranking-row.is-first .ranking-bar > span { background: linear-gradient(90deg, #f59e0b, #facc15); }
+.ranking-meta { color: var(--text-faint); font-size: 13px; }
+.ranking-rate { flex: none; min-width: 58px; color: var(--text); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.ranking-note { margin: 4px 18px 12px; color: var(--text-faint); font-size: 12px; }
+
+.ranking-choose { margin-bottom: 12px; padding: 18px; border: 1px dashed var(--accent); }
+.ranking-choose-title { margin: 0; color: var(--text); font-size: 17px; font-weight: 700; }
+.ranking-choose-text { margin: 4px 0 12px; color: var(--text-muted); font-size: 14px; }
+.ranking-choose-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.cong-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-light); color: var(--accent-text); }
+.cong-add { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.cong-add .form-input { flex: 1; min-width: 0; }
+.cong-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.cong-filter .bible-segment-btn { flex: none; }
+.cong-select { flex: none; width: auto; max-width: 210px; }
+
+@media (max-width: 639px) {
+  .ranking-row { gap: 10px; padding: 12px 14px; }
+  .ranking-rate { min-width: 48px; font-size: 19px; }
+  .cong-select { max-width: 150px; }
+}
+
 /* ─── LIDERANÇA E PROTEÇÃO ──────────────────────────────────── */
 .dash-layout {
   display: grid;
@@ -4069,7 +4135,7 @@ a.thread-title:hover { color: var(--text); }
 
 /* ─── SECRETARIA ────────────────────────────────────────────── */
 /* Duas colunas no ecrã largo (chamadas e participação) */
-.panel-split { display: grid; gap: 24px; }
+.panel-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 @media (min-width: 1200px) { .panel-split { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; } }
 
 /* Chamada: cada jovem é uma caixa de marcar com o rosto e o nome */

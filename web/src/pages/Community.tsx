@@ -9,6 +9,7 @@ import Icon from '../components/Icon';
 import DateChip from '../components/DateChip';
 import EmptyState from '../components/EmptyState';
 import { CommunityTabs } from '../components/SectionTabs';
+import CongregationRanking from '../components/CongregationRanking';
 
 interface EventItem { id: string; title: string; startDate: string; location?: string | null }
 interface Member { id: string; name: string; profileImage?: string }
@@ -83,6 +84,8 @@ const Community: React.FC = () => {
         <div className="loading-block" role="status" aria-label="Carregando"><span uk-spinner="ratio: 1"></span></div>
       ) : (
         <>
+          <CongregationRanking />
+
           <section className="section" aria-labelledby="hub-events">
             <SectionHead id="hub-events" title="Próximos encontros" to="/events" link="Ver agenda" />
             <div className="card">

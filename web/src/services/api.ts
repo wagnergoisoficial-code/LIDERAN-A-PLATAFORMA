@@ -64,6 +64,17 @@ const request = (path: string, init: RequestInit = {}) =>
     .then(handleResponse);
 
 export const api = {
+  // Igrejas da comunidade (ex.: Sede, Waterbury, Chicopee) e o campeonato de presença entre elas
+  getCongregations: () => request('/congregations'),
+  getCongregationRanking: (month?: string) => request(`/congregations/ranking${month ? `?month=${month}` : ''}`),
+  chooseMyCongregation: (congregationId: string) =>
+    request('/congregations/mine', { method: 'PUT', body: JSON.stringify({ congregationId }) }),
+  createCongregation: (name: string) => request('/congregations', { method: 'POST', body: JSON.stringify({ name }) }),
+  renameCongregation: (id: string, name: string) => request(`/congregations/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
+  deleteCongregation: (id: string) => request(`/congregations/${id}`, { method: 'DELETE' }),
+  setMemberCongregation: (memberId: string, congregationId: string | null) =>
+    request(`/congregations/members/${memberId}`, { method: 'PUT', body: JSON.stringify({ congregationId }) }),
+
   // Bíblia pessoal: grifos e anotações (só a própria pessoa os vê)
   getBibleMarks: (book?: string, chapter?: number) =>
     request(book ? `/bible/marks?book=${encodeURIComponent(book)}&chapter=${chapter}` : '/bible/marks'),

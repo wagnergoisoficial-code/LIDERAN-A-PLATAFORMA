@@ -41,6 +41,7 @@ model Church {
   // Painéis por cargo
   financeEntries FinanceEntry[]
   documents      ChurchDocument[]
+  congregations  Congregation[]
   songs          Song[]
   rollCalls      RollCall[]
 
@@ -75,6 +76,10 @@ model User {
   // Foreign keys
   churchId  String?
   church    Church?   @relation(fields: [churchId], references: [id], onDelete: SetNull)
+
+  // Igreja (congregação) da pessoa dentro da comunidade
+  congregationId String?
+  congregation   Congregation? @relation(fields: [congregationId], references: [id], onDelete: SetNull)
   
   leaderId  String?   // ID do líder que registrou este membro
 
@@ -116,6 +121,7 @@ model User {
   bibleMarks         BibleMark[]
 
   @@index([churchId])
+  @@index([congregationId])
   @@map("users")
 }
 
@@ -747,6 +753,10 @@ model RollCall {
   church      Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
   present     RollCallPresence[]
 
+  // Vazio: chamada de todas as igrejas da comunidade; preenchido: só de uma igreja
+  congregationId String?
+  congregation   Congregation? @relation(fields: [congregationId], references: [id], onDelete: SetNull)
+
   @@index([churchId, date])
   @@map("roll_calls")
 }
@@ -805,4 +815,20 @@ model BibleTtsUsage {
   chars Int    @default(0)
 
   @@map("bible_tts_usage")
+}
+
+// Igrejas (congregações) dentro de uma comunidade, ex.: UMADBRÁS Sede, Waterbury e Chicopee.
+// Cada jovem pertence a uma; a presença e o campeonato entre igrejas contam por aqui.
+model Congregation {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  churchId  String
+  church    Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  members   User[]
+  rollCalls RollCall[]
+
+  @@unique([churchId, name])
+  @@map("congregations")
 }

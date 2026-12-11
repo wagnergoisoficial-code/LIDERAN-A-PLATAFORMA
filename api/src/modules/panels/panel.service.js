@@ -5,8 +5,9 @@ const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared
 const { requireChurch, canManageChurch, hasCargo, CARGOS } = require('../../shared/utils/church.util');
 const { isMinor } = require('../../shared/utils/minor.util');
 const { notifyUser } = require('../../shared/utils/notifier');
+const { attendanceScope } = require('../congregations/congregation.service');
 
-const CARGO_NAMES = { secretario: 'secretário(a)', tesoureiro: 'tesoureiro(a)', regente: 'regente' };
+const CARGO_NAMES = { secretario: 'secretário(a)', tesoureiro: 'tesoureiro(a)', regente: 'regente', auxiliar: 'auxiliar da secretaria' };
 const FINANCE_KINDS = ['entrada', 'saida'];
 const DOCUMENT_KINDS = ['ata', 'recomendacao', 'transferencia', 'batismo', 'ficha', 'outro'];
 const MAX_CENTS = 1000000000;
@@ -21,7 +22,10 @@ const CURRENCIES = ['USD', 'BRL', 'MZN', 'EUR', 'AOA', 'CVE'];
 const NO_DONATIONS = { currency: 'USD', message: null, methods: [] };
 
 const ROLL_CALL_INCLUDE = { present: { select: { userId: true } } };
-const formatRollCall = (r) => ({ id: r.id, date: r.date, title: r.title, createdById: r.createdById, presentIds: r.present.map((p) => p.userId) });
+const formatRollCall = (r) => ({
+  id: r.id, date: r.date, title: r.title, createdById: r.createdById,
+  congregationId: r.congregationId || null, presentIds: r.present.map((p) => p.userId),
+});
 
 const prisma = () => getPrismaClient();
 
@@ -118,11 +122,15 @@ module.exports = {
 
     const member = await prisma().user.findFirst({
       where: { id: memberId, churchId: church.id },
-      select: { id: true, birthDate: true, age: true, status: true, cargo: true },
+      select: { id: true, birthDate: true, age: true, status: true, cargo: true, congregationId: true },
     });
     if (!member) throw new NotFoundError('Membro não encontrado nesta comunidade');
     if (cargo && (member.status !== 'active' || isMinor(member))) {
       throw new ValidationError('Só membros adultos e ativos podem ter um cargo');
+    }
+    // O auxiliar faz a chamada da sua igreja: precisa de ter uma
+    if (cargo === 'auxiliar' && !member.congregationId) {
+      throw new ValidationError('Antes de ser auxiliar, a pessoa precisa de ter a igreja dela escolhida (Secretaria → Igrejas)');
     }
     if (member.cargo === cargo) return { id: member.id, cargo };
 
@@ -243,11 +251,12 @@ module.exports = {
     return config;
   },
 
-  /* ─── Secretaria: controle de presença ─── */
+  /* ─── Secretaria: controle de presença (por igreja) ─── */
+  // A secretaria vê e faz a chamada de todas as igrejas; o auxiliar só da sua
   async listRollCalls(user) {
-    const church = await panelChurch(user, 'secretario');
+    const { church, congregationId } = await attendanceScope(user);
     const rows = await prisma().rollCall.findMany({
-      where: { churchId: church.id },
+      where: { churchId: church.id, ...(congregationId && { congregationId }) },
       include: ROLL_CALL_INCLUDE,
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       take: 300,
@@ -255,20 +264,33 @@ module.exports = {
     return rows.map(formatRollCall);
   },
 
-  // Cria ou corrige uma chamada; a lista de presentes substitui a anterior
+  // Cria ou corrige uma chamada; a lista de presentes substitui a anterior.
+  // Chamada de uma igreja: só conta (e só aceita) os jovens dessa igreja.
   async saveRollCall(user, body = {}, id = null) {
-    const church = await panelChurch(user, 'secretario');
-    const data = { date: dateOf(body.date, true), title: text(body.title, 80, 'o encontro', true) };
+    const scope = await attendanceScope(user);
+    const { church } = scope;
+    let congregationId = scope.congregationId;
+    if (!congregationId && body.congregationId) {
+      const found = await prisma().congregation.findFirst({ where: { id: String(body.congregationId), churchId: church.id }, select: { id: true } });
+      if (!found) throw new ValidationError('Igreja não encontrada nesta comunidade');
+      congregationId = found.id;
+    }
+    const data = { date: dateOf(body.date, true), title: text(body.title, 80, 'o encontro', true), congregationId: congregationId || null };
     const ids = [...new Set((Array.isArray(body.presentIds) ? body.presentIds : []).map(String))];
     const members = ids.length
-      ? await prisma().user.findMany({ where: { id: { in: ids }, churchId: church.id }, select: { id: true } })
+      ? await prisma().user.findMany({ where: { id: { in: ids }, churchId: church.id, ...(congregationId && { congregationId }) }, select: { id: true } })
       : [];
-    if (members.length !== ids.length) throw new ValidationError('Há pessoas na chamada que não são desta comunidade');
+    if (members.length !== ids.length) {
+      throw new ValidationError(congregationId ? 'Há pessoas na chamada que não são desta igreja' : 'Há pessoas na chamada que não são desta comunidade');
+    }
 
     return prisma().$transaction(async (tx) => {
       let rollCallId = id;
       if (id) {
-        const { count } = await tx.rollCall.updateMany({ where: { id, churchId: church.id }, data });
+        const { count } = await tx.rollCall.updateMany({
+          where: { id, churchId: church.id, ...(scope.congregationId && { congregationId: scope.congregationId }) },
+          data,
+        });
         if (!count) throw new NotFoundError('Chamada não encontrada');
         await tx.rollCallPresence.deleteMany({ where: { rollCallId: id } });
       } else {
@@ -280,8 +302,8 @@ module.exports = {
   },
 
   async removeRollCall(user, id) {
-    const church = await panelChurch(user, 'secretario');
-    const { count } = await prisma().rollCall.deleteMany({ where: { id, churchId: church.id } });
+    const { church, congregationId } = await attendanceScope(user);
+    const { count } = await prisma().rollCall.deleteMany({ where: { id, churchId: church.id, ...(congregationId && { congregationId }) } });
     if (!count) throw new NotFoundError('Chamada não encontrada');
   },
 
