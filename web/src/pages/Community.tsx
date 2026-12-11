@@ -9,7 +9,7 @@ import Icon from '../components/Icon';
 import DateChip from '../components/DateChip';
 import EmptyState from '../components/EmptyState';
 import { CommunityTabs } from '../components/SectionTabs';
-import CongregationRanking from '../components/CongregationRanking';
+import Scoreboard from '../components/Scoreboard';
 import CommunityCampaigns from '../components/CommunityCampaigns';
 
 interface EventItem { id: string; title: string; startDate: string; location?: string | null }
@@ -87,7 +87,7 @@ const Community: React.FC = () => {
         <>
           <CommunityCampaigns />
 
-          <CongregationRanking />
+          <Scoreboard variant="full" />
 
           <section className="section" aria-labelledby="hub-events">
             <SectionHead id="hub-events" title="Próximos encontros" to="/events" link="Ver agenda" />

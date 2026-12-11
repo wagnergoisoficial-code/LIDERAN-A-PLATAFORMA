@@ -9,6 +9,7 @@ import { celebrate } from '../lib/motion';
 import { NO_TITLE } from '../lib/cargoTitles';
 import CargoTitleOptions from '../components/CargoTitleOptions';
 import { HighlightTop, IdeasPeek } from '../components/Ideas';
+import Scoreboard from '../components/Scoreboard';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -691,6 +692,9 @@ const Feed = () => {
       <h1 className="visually-hidden">Feed</h1>
 
       <div className="feed-main">
+        {/* Placar das igrejas, fixo no topo do feed */}
+        <Scoreboard />
+
         {people.length > 0 && (
           <section className="card people-card" aria-labelledby="people-title">
             <div className="card-head">

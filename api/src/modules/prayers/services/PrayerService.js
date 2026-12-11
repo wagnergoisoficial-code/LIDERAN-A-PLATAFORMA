@@ -2,6 +2,8 @@ const { NotFoundError, ValidationError } = require('../../../shared/errors/AppEr
 const { requireChurch, assertSameChurch, assertOwnerOrLeader } = require('../../../shared/utils/church.util');
 const { notifyChurch, notifyUser, notifyUsers, preview } = require('../../../shared/utils/notifier');
 const { normalizeBackground } = require('../../../shared/utils/background.util');
+const points = require('../../points/points.service');
+
 
 class PrayerService {
   constructor(prayerRepository) {
@@ -74,6 +76,8 @@ class PrayerService {
     const already = await this.prayerRepository.hasPrayed(id, user.id);
     await this.prayerRepository.pray(id, user.id);
 
+    // Ponto por orar pelo pedido de outra pessoa (uma vez por pedido)
+    if (pr.userId !== user.id) await points.award({ userId: user.id, action: 'oracao', refId: pr.id });
     if (!already && pr.userId !== user.id) {
       await notifyUser(pr.userId, {
         type: 'praying',
@@ -90,6 +94,7 @@ class PrayerService {
   async unpray(id, user) {
     await this.getById(id, user);
     await this.prayerRepository.unpray(id, user.id);
+    await points.revoke({ userId: user.id, action: 'oracao', refId: id });
     return this.getById(id, user);
   }
 }

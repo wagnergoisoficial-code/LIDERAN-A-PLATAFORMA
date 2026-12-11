@@ -46,6 +46,7 @@ model Church {
   donationClaims DonationClaim[]
   ideas          Idea[]
   verticeHighlights VerticeHighlight[]
+  pointEvents    PointEvent[]
   songs          Song[]
   rollCalls      RollCall[]
 
@@ -131,6 +132,7 @@ model User {
   ideas              Idea[]             @relation("IdeaAuthor")
   ideaVotes          IdeaVote[]
   verticeHighlights  VerticeHighlight[] @relation("HighlightAuthor")
+  pointEvents        PointEvent[]
 
   @@index([churchId])
   @@index([congregationId])
@@ -850,6 +852,8 @@ model Congregation {
   members   User[]
   rollCalls RollCall[]
 
+  pointEvents PointEvent[]
+
   @@unique([churchId, name])
   @@map("congregations")
 }
@@ -953,4 +957,29 @@ model VerticeHighlight {
 
   @@index([churchId, expiresAt])
   @@map("vertice_highlights")
+}
+
+// Pontos do campeonato das igrejas: cada ação do jovem soma para ele e para a igreja dele.
+// refId evita contar a mesma coisa duas vezes; day (hora de Connecticut) serve aos limites por dia
+// e ao placar do mês. A igreja fica guardada no momento do ponto.
+model PointEvent {
+  id             String        @id @default(cuid())
+  action         String        // presenca | biblia | voto | publicacao | comentario | oracao
+  points         Int
+  refId          String
+  day            String        // AAAA-MM-DD
+  createdAt      DateTime      @default(now())
+
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  churchId       String
+  church         Church        @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  congregationId String?
+  congregation   Congregation? @relation(fields: [congregationId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, action, refId])
+  @@index([churchId, day])
+  @@index([userId, day])
+  @@index([congregationId])
+  @@map("point_events")
 }

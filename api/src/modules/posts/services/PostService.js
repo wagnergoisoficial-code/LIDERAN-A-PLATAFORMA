@@ -9,6 +9,8 @@ const {
 const { notifyChurch, notifyUser, preview } = require('../../../shared/utils/notifier');
 const { pageSize } = require('../../../shared/utils/query.util');
 const { dueBirthdays } = require('../../../shared/utils/birthday.util');
+const points = require('../../points/points.service');
+
 
 const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
 
@@ -48,6 +50,7 @@ class PostService {
       linkId: post.id,
       linkType: 'post',
     });
+    await points.award({ userId: user.id, action: 'publicacao', refId: post.id });
 
     return post;
   }
@@ -98,6 +101,8 @@ class PostService {
       userId: user.id,
     });
 
+    // Ponto só por comentar a publicação de outra pessoa
+    if (post.userId !== user.id) await points.award({ userId: user.id, action: 'comentario', refId: comment.id });
     if (post.userId !== user.id) {
       await notifyUser(post.userId, {
         type: 'new_comment',
@@ -121,13 +126,17 @@ class PostService {
     assertSameChurch(user, comment.post.churchId, 'Comentário não encontrado');
     assertOwnerOrLeader(user, comment.userId, 'Você só pode excluir os seus comentários');
 
-    return this.commentRepository.delete(commentId);
+    const removed = await this.commentRepository.delete(commentId);
+    await points.revoke({ userId: comment.userId, action: 'comentario', refId: commentId });
+    return removed;
   }
 
   async deletePost(id, user) {
     const post = await this.getPostById(id, user);
     assertOwnerOrLeader(user, post.userId, 'Você só pode excluir as suas publicações');
-    return this.postRepository.delete(id);
+    const removed = await this.postRepository.delete(id);
+    await points.revoke({ userId: post.userId, action: 'publicacao', refId: id });
+    return removed;
   }
 
   // Só quem doa (ou um líder da comunidade dele) marca a doação como entregue

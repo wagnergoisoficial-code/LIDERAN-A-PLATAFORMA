@@ -14,11 +14,13 @@ jest.mock('../src/config/database', () => {
   };
   const prisma = {
     db,
+    rollCallPresence: { findMany: async () => db.presences.map((p) => ({ userId: p.userId })) },
     user: { findMany: async ({ where }) => db.users.filter((u) => where.id.in.includes(u.id)).map((u) => ({ id: u.id })) },
     $transaction: async (fn) => fn(tx),
   };
   return { getPrismaClient: () => prisma };
 });
+jest.mock('../src/modules/points/points.service', () => ({ award: jest.fn(async () => null), revoke: jest.fn(async () => {}) }));
 jest.mock('../src/modules/congregations/congregation.service', () => ({
   attendanceScope: async () => ({ church: { id: 'c1' }, congregationId: null }),
 }));

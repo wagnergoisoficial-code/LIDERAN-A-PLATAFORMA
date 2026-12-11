@@ -7,6 +7,7 @@ const { isMinor } = require('../../shared/utils/minor.util');
 const { notifyUser } = require('../../shared/utils/notifier');
 const { attendanceScope } = require('../congregations/congregation.service');
 const { campaignOf } = require('../treasury/treasury.service');
+const points = require('../points/points.service');
 
 const CARGO_NAMES = { secretario: 'secretário(a)', tesoureiro: 'tesoureiro(a)', regente: 'regente', auxiliar: 'auxiliar da secretaria', vice_lider: 'vice-líder', vertice: 'Vértice' };
 const FINANCE_KINDS = ['entrada', 'saida'];
@@ -303,7 +304,11 @@ module.exports = {
       throw new ValidationError(congregationId ? 'Há pessoas na chamada que não são desta igreja' : 'Há pessoas na chamada que não são desta comunidade');
     }
 
-    return prisma().$transaction(async (tx) => {
+    // Presença marcada à mão também dá pontos (igual ao QR); quem foi desmarcado perde-os
+    const before = id
+      ? (await prisma().rollCallPresence.findMany({ where: { rollCallId: id }, select: { userId: true } })).map((p) => p.userId)
+      : [];
+    const saved = await prisma().$transaction(async (tx) => {
       let rollCallId = id;
       if (id) {
         const { count } = await tx.rollCall.updateMany({
@@ -328,6 +333,12 @@ module.exports = {
       if (members.length) await tx.rollCallPresence.createMany({ data: members.map((m) => ({ rollCallId, userId: m.id })) });
       return formatRollCall(await tx.rollCall.findUnique({ where: { id: rollCallId }, include: ROLL_CALL_INCLUDE }));
     });
+    const day = new Date(saved.date).toISOString().slice(0, 10);
+    const added = saved.presentIds.filter((u) => !before.includes(u));
+    const removed = before.filter((u) => !saved.presentIds.includes(u));
+    for (const userId of added) await points.award({ userId, action: 'presenca', refId: saved.id, day });
+    for (const userId of removed) await points.revoke({ userId, action: 'presenca', refId: saved.id });
+    return saved;
   },
 
   async removeRollCall(user, id) {

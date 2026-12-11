@@ -8,6 +8,7 @@ import {
 import { Ambient, AmbientKind, ambientSupported, loadAmbientPrefs, saveAmbientPrefs } from '../lib/ambient';
 import { STORY_THEMES, renderVerseStory, shareVerseStory } from '../lib/verseStory';
 import { api } from '../services/api';
+import { announcePoints } from '../components/Scoreboard';
 import { useComposer } from '../components/Composer';
 import BiblePicker from '../components/BiblePicker';
 import MyBible from '../components/MyBible';
@@ -84,6 +85,19 @@ const Bible = () => {
   const [picker, setPicker] = useState(false);
   const [textSize, setTextSize] = useState(loadTextSize);
   const [flash, setFlash] = useState(0);
+
+  // Campeonato: ler o capítulo até ao fim (pelo menos 30 s no capítulo) ou ouvir a voz até ao fim dá pontos
+  const readSent = useRef<Set<string>>(new Set());
+  const markRead = useCallback((bookId: string, chapterNumber: number) => {
+    const key = `${bookId}:${chapterNumber}`;
+    if (readSent.current.has(key)) return;
+    readSent.current.add(key);
+    api.markBibleRead(bookId, chapterNumber).then(res => {
+      if (!res.data?.points) return;
+      announcePoints();
+      notify(`+${res.data.points} pontos${res.data.congregation ? ` para a ${res.data.congregation}` : ''} por ler a Bíblia`, 'success');
+    }).catch(() => readSent.current.delete(key));
+  }, []);
 
   // Leitura em voz alta
   const [reading, setReading] = useState<number | null>(null);
@@ -237,6 +251,7 @@ const Bible = () => {
       }
       setReading(null);
       setVoiceState('idle');
+      markRead(book.id, chapter);
       const n = nextRef.current;
       if (n) { keepReading.current = true; go(n.book, n.chapter); }
     };
@@ -359,6 +374,24 @@ const Bible = () => {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [book.id, chapter, attempt, mine]);
+
+  // Chegou ao último versículo e ficou pelo menos 30 s no capítulo: conta como lido
+  useEffect(() => {
+    if (mine || !verses?.length || typeof IntersectionObserver === 'undefined') return;
+    const started = Date.now();
+    const last = document.getElementById(`v${verses[verses.length - 1].verse}`);
+    if (!last) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      observer.disconnect();
+      const wait = Math.max(0, 30000 - (Date.now() - started));
+      timer = setTimeout(() => markRead(book.id, chapter), wait);
+    });
+    observer.observe(last);
+    return () => { observer.disconnect(); if (timer) clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verses, mine]);
 
   // Vindo da "Minha Bíblia" (?v=16): mostra e destaca o versículo
   useEffect(() => {

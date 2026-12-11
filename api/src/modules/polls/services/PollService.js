@@ -6,6 +6,8 @@ const {
   assertLeader,
 } = require('../../../shared/utils/church.util');
 const { notifyChurch } = require('../../../shared/utils/notifier');
+const points = require('../../points/points.service');
+
 
 const MAX_OPTIONS = 6;
 
@@ -73,6 +75,7 @@ class PollService {
     if (!poll.options.some((o) => o.id === pollOptionId)) throw new ValidationError('Opção inválida para esta enquete');
     if (poll.expiresAt && new Date(poll.expiresAt) < new Date()) throw new ForbiddenError('Esta enquete já foi encerrada');
     await this.pollRepository.vote(poll.id, pollOptionId, user.id);
+    await points.award({ userId: user.id, action: 'voto', refId: `poll:${poll.id}` });
     return this.getById(pollId, user);
   }
 }

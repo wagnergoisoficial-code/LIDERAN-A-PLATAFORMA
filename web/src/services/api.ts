@@ -578,6 +578,9 @@ export const api = {
   createVerticeHighlight: (data: { content: string; color: string }) =>
     request('/vertice/highlight', { method: 'POST', body: JSON.stringify(data) }),
   endVerticeHighlight: (id: string) => request(`/vertice/highlight/${id}/end`, { method: 'POST' }),
+  // Campeonato das igrejas: placar do mês e pontos por ler a Bíblia
+  getScoreboard: (month?: string) => request(`/points/scoreboard${month ? `?month=${month}` : ''}`),
+  markBibleRead: (book: string, chapter: number) => request('/points/bible', { method: 'POST', body: JSON.stringify({ book, chapter }) }),
   getRollCalls: () => request('/panel/attendance'),
   // Presença por QR: a tela da secretaria pede o código do momento; o jovem marca a presença
   getAttendanceQr: (id: string) => request(`/panel/attendance/${id}/qr`),

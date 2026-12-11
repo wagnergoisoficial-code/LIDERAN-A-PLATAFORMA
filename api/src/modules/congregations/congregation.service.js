@@ -107,6 +107,7 @@ const assign = async (user, memberId, congregationId) => {
   // Sem igreja, o auxiliar perde o cargo
   if (!congregation && member.cargo === 'auxiliar') data.cargo = null;
   await prisma().user.update({ where: { id: member.id }, data });
+  if (data.congregationId) await require('../points/points.service').claimForCongregation(member.id, data.congregationId);
   return { id: member.id, congregationId: data.congregationId, cargo: data.cargo === null ? null : member.cargo };
 };
 
@@ -120,6 +121,7 @@ const chooseMine = async (user, congregationId) => {
     data: { congregationId: congregation.id },
   });
   if (!count) throw new ValidationError('A sua igreja já está escolhida. Para mudar, fale com a secretaria.');
+  await require('../points/points.service').claimForCongregation(user.id, congregation.id);
   return { congregationId: congregation.id, name: congregation.name };
 };
 

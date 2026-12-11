@@ -5,6 +5,7 @@ const { getPrismaClient } = require('../../config/database');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, canManageChurch, hasCargo } = require('../../shared/utils/church.util');
 const { notifyChurch, preview } = require('../../shared/utils/notifier');
+const points = require('../points/points.service');
 
 const DAY = 24 * 60 * 60 * 1000;
 const VOTING_DAYS = 7;
@@ -110,6 +111,7 @@ const vote = async (user, id, value, now = Date.now()) => {
     update: { value },
     create: { ideaId: idea.id, userId: user.id, value },
   });
+  await points.award({ userId: user.id, action: 'voto', refId: `idea:${idea.id}` });
   const updated = await prisma().idea.findUnique({ where: { id: idea.id }, include: IDEA_INCLUDE });
   return formatIdea(updated, user.id, now);
 };

@@ -1,0 +1,159 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import UIkit from 'uikit';
+import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import Avatar from './Avatar';
+import Icon from './Icon';
+import Modal from './Modal';
+
+// Outras telas avisam que deram pontos (ex.: ler um capítulo): o placar atualiza na hora
+export const POINTS_EVENT = 'fourux-points';
+export const announcePoints = () => window.dispatchEvent(new Event(POINTS_EVENT));
+
+interface Board {
+  month: string;
+  churches: { id: string; name: string; points: number }[];
+  myPoints: number;
+  myCongregationId: string | null;
+  top: { id: string; name: string; profileImage?: string | null; points: number }[];
+  lastChampion: { name: string; points: number; month: string } | null;
+  rules: { label: string; points: number; cap: number; shared?: boolean }[];
+}
+
+const MEDALS = ['🥇', '🥈', '🥉'];
+const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'long' });
+
+// "UMADBRÁS Sede", "UMADBRÁS Waterbury"… → "Sede", "Waterbury" (o que todas têm em comum sai, para caber)
+const shortNames = (names: string[]) => {
+  if (names.length < 2) return names;
+  const words = names.map(n => n.split(' '));
+  let common = 0;
+  while (words.every(w => w.length > common + 1 && w[common] === words[0][common])) common++;
+  return words.map(w => w.slice(common).join(' '));
+};
+
+/** Placar do campeonato das igrejas: fixo no topo do feed (compacto) ou completo (Comunidade). */
+const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' }) => {
+  const { user, refreshUser } = useAuth();
+  const [board, setBoard] = useState<Board | null>(null);
+  const [open, setOpen] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+
+  const load = useCallback(() => {
+    api.getScoreboard().then(res => setBoard(res.data)).catch(() => {});
+  }, []);
+
+  // Pontos "ao vivo": atualiza a cada minuto, ao voltar à aba e quando a própria pessoa ganha pontos
+  useEffect(() => {
+    if (!user?.churchId) return;
+    load();
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60000);
+    const onFocus = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onFocus);
+    window.addEventListener(POINTS_EVENT, load);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onFocus); window.removeEventListener(POINTS_EVENT, load); };
+  }, [user?.churchId, load]);
+
+  if (!board || board.churches.length < 2) return null;
+  const short = shortNames(board.churches.map(c => c.name));
+  const leader = board.churches[0].points > 0 ? board.churches[0].id : null;
+  const mine = board.myCongregationId || user?.congregationId || null;
+  const max = Math.max(1, ...board.churches.map(c => c.points));
+
+  const choose = async (id: string) => {
+    const name = board.churches.find(c => c.id === id)?.name;
+    if (!confirm(`A sua igreja é a ${name}? Depois só a secretaria pode mudar.`)) return;
+    setChoosing(true);
+    try {
+      await api.chooseMyCongregation(id);
+      await refreshUser();
+      load();
+      UIkit.notification({ message: `Você agora soma pontos para a ${name}!`, status: 'success', pos: 'top-right' });
+    } catch (err: any) {
+      UIkit.notification({ message: err.message || 'Não foi possível escolher a igreja', status: 'danger', pos: 'top-right' });
+    } finally {
+      setChoosing(false);
+    }
+  };
+
+  const details = (
+    <div className="score-details">
+      <ol className="score-list">
+        {board.churches.map((c, i) => (
+          <li key={c.id} className={`score-row${c.id === mine ? ' is-mine' : ''}`}>
+            <span className="score-pos" aria-hidden="true">{c.points > 0 && i < 3 ? MEDALS[i] : `${i + 1}º`}</span>
+            <span className="score-body">
+              <span className="score-name">{c.name}{c.id === mine && <span className="score-you">sua igreja</span>}</span>
+              <span className="score-bar" aria-hidden="true"><span style={{ width: `${(c.points / max) * 100}%` }} /></span>
+            </span>
+            <span className="score-points">{c.points}</span>
+          </li>
+        ))}
+      </ol>
+
+      {mine ? (
+        <p className="score-mine">Os seus pontos em {monthName(board.month)}: <strong>{board.myPoints}</strong></p>
+      ) : (
+        <div className="score-choose">
+          <p><strong>Qual é a sua igreja?</strong> Escolha para os seus pontos contarem para ela{board.myPoints ? ` (você já tem ${board.myPoints})` : ''}.</p>
+          <div className="score-choose-options">
+            {board.churches.map(c => (
+              <button key={c.id} type="button" className="uk-button uk-button-default uk-button-small" disabled={choosing} onClick={() => choose(c.id)}>{c.name}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {board.top.length > 0 && (
+        <>
+          <h3 className="score-h">Destaques do mês</h3>
+          <ul className="score-top">
+            {board.top.map((t, i) => (
+              <li key={t.id}><span aria-hidden="true">{MEDALS[i]}</span> <Avatar name={t.name} profileImage={t.profileImage} size={28} /> <span className="truncate">{t.name}</span> <strong>{t.points}</strong></li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <h3 className="score-h">Como ganhar pontos</h3>
+      <ul className="score-rules">
+        {board.rules.map(r => (
+          <li key={r.label}><span>{r.label}</span><strong>+{r.points}</strong><span className="faint">{r.shared ? `até ${r.cap}× por dia, somando comentários e orações` : `até ${r.cap}× por dia`}</span></li>
+        ))}
+      </ul>
+      <p className="form-hint">O placar zera todo dia 1. {board.lastChampion ? `Campeã de ${monthName(board.lastChampion.month)}: ${board.lastChampion.name} (${board.lastChampion.points} pontos).` : ''}</p>
+    </div>
+  );
+
+  if (variant === 'full') {
+    return (
+      <section className="section" aria-labelledby="score-title">
+        <h2 id="score-title" className="list-label">Campeonato das igrejas · {monthName(board.month)}</h2>
+        <div className="card score-card">{details}</div>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <button type="button" className="scorebar" onClick={() => setOpen(true)} aria-label={`Placar das igrejas em ${monthName(board.month)}: ${board.churches.map(c => `${c.name} ${c.points} pontos`).join(', ')}. Ver detalhes`}>
+        <span className="scorebar-icon" aria-hidden="true"><Icon name="award" size={18} /></span>
+        {board.churches.map((c, i) => (
+          <span key={c.id} className={`scorebar-item${c.id === leader ? ' is-leader' : ''}${c.id === mine ? ' is-mine' : ''}`}>
+            <span className="scorebar-name">{short[i] || c.name}</span>
+            <strong className="scorebar-points">{c.points}</strong>
+            {i < board.churches.length - 1 && <span className="scorebar-sep" aria-hidden="true" />}
+          </span>
+        ))}
+        <Icon name="chevron-right" size={16} />
+      </button>
+      {open && (
+        <Modal title={`Campeonato das igrejas · ${monthName(board.month)}`} onClose={() => setOpen(false)} width={520}>
+          {details}
+        </Modal>
+      )}
+    </>
+  );
+};
+
+export default Scoreboard;

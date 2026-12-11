@@ -20,7 +20,7 @@ export const pendingCheckIn = (): Pending | null => {
 
 type State =
   | { kind: 'loading' }
-  | { kind: 'done'; title: string; congregation: string | null; already: boolean }
+  | { kind: 'done'; title: string; congregation: string | null; already: boolean; points: number }
   | { kind: 'login' }
   | { kind: 'error'; message: string };
 
@@ -54,7 +54,7 @@ const CheckIn = () => {
     api.checkIn({ rollCallId: id, token: token || undefined, ticket })
       .then((res) => {
         try { localStorage.removeItem(PENDING_CHECKIN_KEY); } catch { /* sem armazenamento */ }
-        setState({ kind: 'done', title: res.data.title, congregation: res.data.congregation, already: res.data.alreadyMarked });
+        setState({ kind: 'done', title: res.data.title, congregation: res.data.congregation, already: res.data.alreadyMarked, points: res.data.points || 0 });
         try { navigator.vibrate?.(60); } catch { /* sem vibração */ }
       })
       .catch((err) => setState({ kind: 'error', message: err.message || 'Não foi possível marcar a presença' }));
@@ -79,6 +79,7 @@ const CheckIn = () => {
             <span className="checkin-icon ok"><Icon name="check" size={40} /></span>
             <h1>{state.already ? 'Você já estava na chamada' : `Presença marcada${firstName ? `, ${firstName}` : ''}!`}</h1>
             <p className="checkin-what">{state.title}{state.congregation ? ` · ${state.congregation}` : ''}</p>
+            {state.points > 0 && <p className="checkin-points">+{state.points} pontos{state.congregation ? ` para a ${state.congregation}` : ''}</p>}
             <p className="muted">Bom encontro. Pode guardar o celular.</p>
             <Link to="/" className="form-btn primary checkin-btn">Abrir a Fourux</Link>
           </>

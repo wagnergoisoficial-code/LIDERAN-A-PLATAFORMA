@@ -1,0 +1,38 @@
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const authMiddleware = require('../shared/middlewares/auth.middleware');
+const points = require('../modules/points/points.service');
+const { getChapter } = require('../modules/bible/bible-text');
+const { ValidationError } = require('../shared/errors/AppError');
+
+// Campeonato das igrejas: o placar do mês e os pontos por ler a Bíblia
+const router = express.Router();
+router.use(authMiddleware);
+
+const handle = (fn) => async (req, res, next) => {
+  try { await fn(req, res); } catch (error) { next(error); }
+};
+
+router.get('/scoreboard', handle(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await points.scoreboard(req.user, { month: req.query.month }) });
+}));
+
+// O site avisa quando a pessoa leu o capítulo até ao fim (ou ouviu a voz até ao fim): 2 pontos, uma vez por capítulo por dia
+const readLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => `bible-read:${req.user.id}`,
+  message: { success: false, message: 'Muitas leituras seguidas.', statusCode: 429 },
+});
+router.post('/bible', readLimiter, handle(async (req, res) => {
+  const found = getChapter(req.body?.book, req.body?.chapter);
+  if (!found) throw new ValidationError('Livro ou capítulo inválido.');
+  const day = points.dayOf();
+  const award = await points.award({ userId: req.user.id, action: 'biblia', refId: `${found.book.id}:${found.chapter}:${day}`, day });
+  res.json({ success: true, data: { points: award?.points || 0, congregation: award?.congregation || null } });
+}));
+
+module.exports = router;

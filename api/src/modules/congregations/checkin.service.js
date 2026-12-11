@@ -6,6 +6,7 @@ const { getPrismaClient } = require('../../config/database');
 const config = require('../../config/environment');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { attendanceScope } = require('./congregation.service');
+const points = require('../points/points.service');
 
 const WINDOW_MS = 30 * 1000;
 // A chamada só aceita presenças por QR perto do dia do encontro (o dia é guardado à meia-noite UTC)
@@ -106,7 +107,9 @@ const checkIn = async (user, rollCallId, token, now = Date.now(), ticket = null)
   const mine = user.congregationId
     ? await prisma().congregation.findUnique({ where: { id: user.congregationId }, select: { name: true } })
     : null;
-  return { title: call.title, alreadyMarked: !!existing, congregation: mine?.name || null };
+  const award = existing ? null
+    : await points.award({ userId: user.id, action: 'presenca', refId: call.id, day: new Date(call.date).toISOString().slice(0, 10) });
+  return { title: call.title, alreadyMarked: !!existing, congregation: mine?.name || null, points: award?.points || 0 };
 };
 
 module.exports = { qrToken, checkIn, issueTicket, validToken, validTicket, sign, windowAt, isNearToday, WINDOW_MS };

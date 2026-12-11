@@ -4524,3 +4524,50 @@ button.year-event:hover { background: var(--bg-surface); }
 .vertice-dev-title { margin: 0 0 8px; font-size: 18px; }
 .vertice-dev-list { margin: 0 0 14px; padding-left: 18px; color: var(--text-muted); }
 @media (max-width: 639px) { .vertice-dev { flex-direction: column; } }
+
+/* ─── Campeonato das igrejas: placar fixo no topo do feed ─── */
+.scorebar {
+  position: sticky; top: calc(var(--header-h, 56px) + 6px); z-index: 30;
+  display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 14px; padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--border)); border-radius: 14px;
+  background: var(--bg-elevated, var(--bg-surface));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.scorebar > .icon:last-child { flex: none; color: var(--text-faint); margin-left: auto; }
+.scorebar-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, #f59e0b 18%, transparent); color: #d97706; }
+[data-theme="dark"] .scorebar-icon { color: #fbbf24; }
+.scorebar-item { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1; padding: 0 4px; }
+.scorebar-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.scorebar-points { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.scorebar-item.is-leader .scorebar-points { color: #d97706; }
+[data-theme="dark"] .scorebar-item.is-leader .scorebar-points { color: #fbbf24; }
+.scorebar-item.is-leader .scorebar-name::before { content: '👑 '; }
+.scorebar-item.is-mine .scorebar-name { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.scorebar-sep { position: absolute; right: -1px; top: 4px; bottom: 4px; width: 1px; background: var(--border); }
+
+.score-card { padding: 16px 18px; }
+.score-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.score-row { display: flex; align-items: center; gap: 10px; }
+.score-pos { flex: none; width: 28px; text-align: center; font-size: 18px; }
+.score-body { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.score-name { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.score-you { padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 11px; font-weight: 700; }
+.score-bar { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.score-bar span { display: block; height: 100%; min-width: 4px; border-radius: 99px; background: linear-gradient(90deg, #f59e0b, #f97316); }
+.score-points { flex: none; min-width: 44px; text-align: right; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.score-mine { margin: 4px 0 8px; color: var(--text-muted); }
+.score-choose { margin: 6px 0 10px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface)); }
+.score-choose p { margin: 0 0 8px; }
+.score-choose-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.score-h { margin: 14px 0 8px; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-faint); }
+.score-top { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.score-top li { display: flex; align-items: center; gap: 8px; }
+.score-top li strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.score-rules { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.score-rules li { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; }
+.score-rules li strong { color: #d97706; }
+[data-theme="dark"] .score-rules li strong { color: #fbbf24; }
+.score-rules li .faint { grid-column: 1 / -1; font-size: 12px; }
+.checkin-points { margin: 0; padding: 6px 14px; border-radius: 99px; background: color-mix(in srgb, #f59e0b 18%, transparent); color: #b45309; font-weight: 800; }
+[data-theme="dark"] .checkin-points { color: #fbbf24; }
