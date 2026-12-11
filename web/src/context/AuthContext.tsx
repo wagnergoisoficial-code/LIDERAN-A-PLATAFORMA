@@ -18,6 +18,8 @@ interface User {
   cargoAsked?: boolean;
   congregationId?: string | null;
   birthDate?: string | null;
+  // masculino | feminino
+  gender?: string | null;
 }
 
 export interface Session {

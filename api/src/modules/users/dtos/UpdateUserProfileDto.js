@@ -13,6 +13,7 @@ class UpdateUserProfileDto {
     this.location = data.location;
     this.title = data.title;
     this.birthDate = data.birthDate;
+    this.gender = data.gender;
     this.socialLinks = data.socialLinks; // Array of {platform, url}
   }
 

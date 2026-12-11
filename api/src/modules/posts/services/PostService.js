@@ -10,6 +10,8 @@ const { notifyChurch, notifyUser, preview } = require('../../../shared/utils/not
 const { pageSize } = require('../../../shared/utils/query.util');
 const { dueBirthdays } = require('../../../shared/utils/birthday.util');
 const points = require('../../points/points.service');
+const { getPrismaClient } = require('../../../config/database');
+const { SECTORS, canPostAs } = require('../../../shared/utils/sector.util');
 
 
 const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
@@ -29,12 +31,20 @@ class PostService {
       throw new ForbiddenError('Menores de idade não podem publicar doações. Peça ajuda ao seu responsável ou ao líder.');
     }
 
+    // Post em nome do setor: só quem é do setor (ou a liderança)
+    const sector = createPostDto.sector || null;
+    if (sector) {
+      const church = await getPrismaClient().church.findUnique({ where: { id: churchId }, select: { id: true, leaderID: true } });
+      if (!canPostAs(user, church, sector)) throw new ForbiddenError(`Só quem é do setor ${SECTORS[sector].label} posta em nome dele`);
+    }
+
     const post = await this.postRepository.create({
       content: createPostDto.content,
       imageUrl: createPostDto.imageUrl,
       userId: user.id,
       churchId,
       background: createPostDto.background,
+      ...(sector && { sector }),
       ...(donation && {
         type: 'donation',
         location: createPostDto.location,
@@ -45,12 +55,13 @@ class PostService {
 
     await notifyChurch(churchId, user.id, {
       type: 'new_post',
-      title: donation ? `${user.name} publicou uma doação` : `${user.name} publicou no feed`,
+      title: sector ? `${SECTORS[sector].label} publicou no feed` : donation ? `${user.name} publicou uma doação` : `${user.name} publicou no feed`,
       body: preview(post.content) || 'Nova imagem compartilhada',
       linkId: post.id,
       linkType: 'post',
     });
-    await points.award({ userId: user.id, action: 'publicacao', refId: post.id });
+    // Post do setor é oficial: não conta para o campeonato
+    if (!sector) await points.award({ userId: user.id, action: 'publicacao', refId: post.id });
 
     return post;
   }

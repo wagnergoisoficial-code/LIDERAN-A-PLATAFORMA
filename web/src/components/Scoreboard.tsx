@@ -21,6 +21,42 @@ interface Board {
 }
 
 const MEDALS = ['🥇', '🥈', '🥉'];
+
+/** Só o líder: zera todos os pontos (ex.: no dia do lançamento). Pede para escrever ZERAR. */
+const ResetPoints: React.FC = () => {
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!open) return <button type="button" className="link-btn score-reset-link" onClick={() => setOpen(true)}>Zerar os pontos</button>;
+  const ready = word.trim().toUpperCase() === 'ZERAR';
+  const reset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ready) return;
+    setBusy(true);
+    try {
+      const res = await api.resetPoints(word);
+      UIkit.notification({ message: res.message || 'Pontos zerados', status: 'success', pos: 'top-right' });
+      setOpen(false);
+      setWord('');
+      announcePoints();
+    } catch (err: any) {
+      UIkit.notification({ message: err.message || 'Não foi possível zerar', status: 'danger', pos: 'top-right' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="score-reset" onSubmit={reset}>
+      <p><strong>Zerar todos os pontos?</strong> O placar das igrejas e os pontos de cada jovem voltam a zero. Não dá para desfazer.</p>
+      <label className="form-label" htmlFor="score-reset-word">Para confirmar, escreva ZERAR</label>
+      <div className="score-reset-row">
+        <input id="score-reset-word" className="form-input" autoComplete="off" value={word} onChange={e => setWord(e.target.value)} placeholder="ZERAR" />
+        <button type="submit" className="form-btn danger" disabled={!ready || busy}>{busy ? 'Zerando…' : 'Zerar agora'}</button>
+      </div>
+      <button type="button" className="link-btn" onClick={() => { setOpen(false); setWord(''); }}>Cancelar</button>
+    </form>
+  );
+};
 const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'long' });
 
 // "UMADBRÁS Sede", "UMADBRÁS Waterbury"… → "Sede", "Waterbury" (o que todas têm em comum sai, para caber)
@@ -122,6 +158,7 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
         ))}
       </ul>
       <p className="form-hint">O placar zera todo dia 1. {board.lastChampion ? `Campeã de ${monthName(board.lastChampion.month)}: ${board.lastChampion.name} (${board.lastChampion.points} pontos).` : ''}</p>
+      {(user?.role === 'leader' || user?.role === 'admin') && <ResetPoints />}
     </div>
   );
 

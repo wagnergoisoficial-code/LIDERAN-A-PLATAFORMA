@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../services/api';
+import GenderChoice from '../components/GenderChoice';
 import { useAuth } from '../context/AuthContext';
 import UIkit from 'uikit';
 import AuthLayout, { PasswordInput } from '../components/AuthLayout';
@@ -14,6 +15,7 @@ const Register = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [gender, setGender] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPasswords, setShowPasswords] = useState(false);
@@ -37,7 +39,7 @@ const Register = () => {
     }
     setLoading(true);
     try {
-      const response = await api.register({ name, email, birthDate, password, confirmPassword });
+      const response = await api.register({ name, email, birthDate, gender, password, confirmPassword });
       if (response.success) {
         login(response.data.user, response.data.token);
         celebrate(submitRef.current);
@@ -107,6 +109,10 @@ const Register = () => {
             onChange={(e) => setBirthDate(e.target.value)}
             required
           />
+        </div>
+
+        <div className="auth-field">
+          <GenderChoice idPrefix="register" value={gender} onChange={setGender} />
         </div>
 
         <div className="auth-field">

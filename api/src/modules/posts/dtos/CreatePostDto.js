@@ -1,3 +1,4 @@
+const { SECTORS } = require('../../../shared/utils/sector.util');
 const { ValidationError } = require('../../../shared/errors/AppError');
 const ValidationUtil = require('../../../shared/utils/validation.util');
 const { normalizeBackground } = require('../../../shared/utils/background.util');
@@ -19,6 +20,8 @@ class CreatePostDto {
     this.latitude = toNumber(data.latitude);
     this.longitude = toNumber(data.longitude);
     this.background = data.background;
+    // Postar em nome do setor (lideranca, secretaria, vertice, ester); a permissão é conferida no serviço
+    this.sector = typeof data.sector === 'string' && data.sector.trim() ? data.sector.trim() : null;
   }
 
   get isDonation() {
@@ -40,6 +43,10 @@ class CreatePostDto {
 
     if (!TYPES.includes(this.type)) {
       throw new ValidationError('Tipo de publicação inválido');
+    }
+
+    if (this.sector && (!SECTORS[this.sector] || this.type !== 'post')) {
+      throw new ValidationError('Setor inválido');
     }
 
     // A cor só vale para texto sem imagem; doações mostram o local, sem cor

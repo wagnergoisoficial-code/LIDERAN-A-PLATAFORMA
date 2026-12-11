@@ -1,3 +1,4 @@
+const { normalizeGender } = require('../../../shared/utils/gender.util');
 const { ValidationError } = require('../../../shared/errors/AppError');
 const ValidationUtil = require('../../../shared/utils/validation.util');
 const { ageFrom, MINOR_AGE } = require('../../../shared/utils/minor.util');
@@ -13,10 +14,13 @@ class RegisterDto {
     this.password = data.password;
     this.confirmPassword = data.confirmPassword;
     this.birthDate = data.birthDate ? new Date(data.birthDate) : null;
+    this.gender = data.gender;
     this.role = 'leader';
   }
 
   validate() {
+    this.gender = normalizeGender(this.gender);
+
     if (ValidationUtil.isEmpty(this.name)) {
       throw new ValidationError('Informe o nome');
     }

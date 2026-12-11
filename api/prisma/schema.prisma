@@ -75,6 +75,7 @@ model User {
   // Profile fields
   age               Int?
   birthDate         DateTime?
+  gender            String?   // masculino | feminino
   bio               String?
   skills            String? // JSON string of skills
   profileImage      String?
@@ -201,6 +202,8 @@ model Post {
   type      String   @default("post") // post, announcement, donation
   // Cor de fundo escolhida para um texto curto (como os estados do WhatsApp); "none" = sem cor
   background String?
+  // Postado em nome de um setor (lideranca, secretaria, vertice, ester): o nome do setor aparece em destaque
+  sector    String?
   // Doação: aparece no feed de todas as comunidades, com o local para buscar
   location  String?
   latitude  Float?

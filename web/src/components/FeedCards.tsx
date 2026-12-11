@@ -6,6 +6,7 @@ import { backgroundColor, fitsColor, textSize } from '../lib/backgrounds';
 import { pop, burst } from '../lib/motion';
 import Avatar from './Avatar';
 import Icon, { IconName } from './Icon';
+import { sectorOf } from '../lib/sectors';
 import UIkit from 'uikit';
 import MoreMenu, { MenuAction, useDismiss } from './MoreMenu';
 import AnimatedNumber from './AnimatedNumber';
@@ -30,6 +31,8 @@ export interface Post {
   userId?: string; userName: string; userProfileImage?: string;
   createdAt: string; comments: Comment[];
   reactions?: PostReactions; myReactions?: string[];
+  // Postado em nome de um setor (Liderança, Secretaria, Vértice, Projeto Ester)
+  sector?: string | null;
 }
 export interface Prayer {
   id: string; title: string; content: string; isAnswered: boolean; background?: string | null;
@@ -72,6 +75,8 @@ const isManager = (me: Me) => me.role === 'leader' || me.role === 'admin';
 interface ItemHeadProps {
   id: string;
   person: Person | null;
+  // Post de um setor: o nome do setor em destaque, com a cor dele
+  sector?: { label: string; icon: IconName; color: string } | null;
   // Pedido anônimo: sem nome nem foto
   anonymous?: boolean;
   // Perfil só para pessoas da mesma comunidade
@@ -83,7 +88,25 @@ interface ItemHeadProps {
   menuLabel: string;
 }
 
-const ItemHead: React.FC<ItemHeadProps> = ({ id, person, anonymous, linkProfile, at, label, extra = [], actions, menuLabel }) => {
+const ItemHead: React.FC<ItemHeadProps> = ({ id, person, sector, anonymous, linkProfile, at, label, extra = [], actions, menuLabel }) => {
+  if (sector) {
+    // O setor em destaque; quem postou fica por baixo, com link para o perfil
+    const by = person && linkProfile ? <Link to={`/profile/${person.id}`}>{person.name}</Link> : person?.name;
+    return (
+      <header className="post-head">
+        <span className="sector-avatar" style={{ background: sector.color }} aria-hidden="true"><Icon name={sector.icon} size={24} /></span>
+        <div className="post-who">
+          <span id={id} className="post-author sector-name" style={{ color: sector.color }}>{sector.label}</span>
+          <div className="post-meta">
+            <time className="post-meta-item" dateTime={at} title={fullDate(at)}>{timeAgo(at)}</time>
+            {by && <span className="post-meta-item">por {by}</span>}
+            {label && <span className="post-meta-item"><Icon name={label.icon} size={14} /> {label.text}</span>}
+          </div>
+        </div>
+        <MoreMenu actions={actions} label={menuLabel} />
+      </header>
+    );
+  }
   const name = anonymous && !person ? 'Pedido anônimo' : person?.name || 'Liderança da comunidade';
   const avatar = anonymous && !person
     ? <span className="avatar-anon" aria-hidden="true"><Icon name="lock" size={22} /></span>
@@ -289,6 +312,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
       <ItemHead
         id={`post-${post.id}`}
         person={post.userId ? { id: post.userId, name: post.userName, profileImage: post.userProfileImage } : null}
+        sector={sectorOf(post.sector)}
         linkProfile={!outside}
         at={post.createdAt}
         label={isPinnedPost(post) ? { icon: 'pin', text: 'Fixado' } : birthday ? { icon: 'cake', text: 'Aniversário' }

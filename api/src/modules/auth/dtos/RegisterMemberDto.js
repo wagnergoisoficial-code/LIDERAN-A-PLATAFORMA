@@ -1,6 +1,7 @@
 const ValidationUtil = require('../../../shared/utils/validation.util');
 const { ValidationError } = require('../../../shared/errors/AppError');
 const { ageFrom } = require('../../../shared/utils/minor.util');
+const { normalizeGender } = require('../../../shared/utils/gender.util');
 const { PASSWORD_RULE_MESSAGE } = require('./RegisterDto');
 
 class RegisterMemberDto {
@@ -11,6 +12,7 @@ class RegisterMemberDto {
     this.confirmPassword = data.confirmPassword;
     this.churchId = data.churchId;
     this.birthDate = data.birthDate ? new Date(data.birthDate) : null;
+    this.gender = data.gender;
     this.title = data.title || null;
     this.location = data.location || null;
     // Obrigatório quando o membro é menor de idade
@@ -49,6 +51,8 @@ class RegisterMemberDto {
     if (this.age < 18 && !this.guardian) {
       throw new ValidationError('Membros menores de 18 anos precisam de um responsável (pai, mãe ou tutor)');
     }
+
+    this.gender = normalizeGender(this.gender);
 
     if (ValidationUtil.isEmpty(this.churchId)) {
       throw new ValidationError('Selecione a comunidade do membro');

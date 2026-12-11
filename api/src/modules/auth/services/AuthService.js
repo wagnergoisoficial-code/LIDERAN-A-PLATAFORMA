@@ -37,6 +37,7 @@ class AuthService {
       password: hashedPassword,
       role: registerDto.role,
       ...(registerDto.birthDate && { birthDate: registerDto.birthDate, age: ageFrom(registerDto.birthDate) }),
+      ...(registerDto.gender && { gender: registerDto.gender }),
     });
 
     const admins = await getPrismaClient().user.findMany({ where: { role: 'admin' }, select: { id: true } });
@@ -117,6 +118,7 @@ class AuthService {
           leaderId: requester.id,
           birthDate: registerMemberDto.birthDate,
           age: registerMemberDto.age,
+          gender: registerMemberDto.gender || null,
           title: registerMemberDto.title,
           location: registerMemberDto.location,
           status: minor ? 'pending_authorization' : 'active',
@@ -249,6 +251,7 @@ class AuthService {
       cargoAsked: !!user.cargoAskedAt,
       congregationId: user.congregationId || null,
       birthDate: user.birthDate || null,
+      gender: user.gender || null,
     };
   }
 

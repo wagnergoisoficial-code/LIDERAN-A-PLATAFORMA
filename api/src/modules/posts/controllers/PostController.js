@@ -20,6 +20,7 @@ class PostController {
       top: !!post.top,
       type: post.type || 'post',
       background: post.background || null,
+      sector: post.sector || null,
       churchId: post.churchId,
       churchName: post.church?.name || null,
       location: post.location || null,
@@ -59,6 +60,7 @@ class PostController {
         latitude: req.body.latitude,
         longitude: req.body.longitude,
         background: req.body.background,
+        sector: req.body.sector,
       });
 
       dto.validate();

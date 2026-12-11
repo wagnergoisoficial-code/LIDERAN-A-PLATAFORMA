@@ -6,8 +6,9 @@ import { useAuth } from '../context/AuthContext';
 import AuthLayout, { PasswordInput } from '../components/AuthLayout';
 import { isMinorDate, todayInput } from '../components/GuardianFields';
 import { celebrate, shake } from '../lib/motion';
-import { NO_TITLE } from '../lib/cargoTitles';
+import { NO_TITLE, titlesFor } from '../lib/cargoTitles';
 import CargoTitleOptions from '../components/CargoTitleOptions';
+import GenderChoice from '../components/GenderChoice';
 
 // Mesma regra do backend
 const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -19,7 +20,7 @@ const InviteRegister: React.FC = () => {
   const { login, isAuthenticated, user } = useAuth();
   const [church, setChurch] = useState<{ name: string } | null>(null);
   const [invalid, setInvalid] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', birthDate: '', cargoTitle: NO_TITLE, password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ name: '', email: '', birthDate: '', gender: '', cargoTitle: NO_TITLE, password: '', confirmPassword: '' });
   const [showPasswords, setShowPasswords] = useState(false);
   const [loading, setLoading] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -112,9 +113,16 @@ const InviteRegister: React.FC = () => {
           )}
         </div>
         <div className="auth-field">
+          <GenderChoice idPrefix="invite" value={form.gender} onChange={gender => setForm(f => ({
+            ...f, gender,
+            // O cargo escolhido na outra forma (ex.: Secretário → Secretária) volta para "Não tenho cargo"
+            cargoTitle: titlesFor(gender).some(t => t.value === f.cargoTitle) ? f.cargoTitle : NO_TITLE,
+          }))} />
+        </div>
+        <div className="auth-field">
           <label className="auth-label" htmlFor="invite-cargo">Qual é o seu cargo?</label>
           <select id="invite-cargo" className="uk-select" value={form.cargoTitle} onChange={e => set('cargoTitle')(e.target.value)} aria-describedby="invite-cargo-hint">
-            <CargoTitleOptions />
+            <CargoTitleOptions gender={form.gender} />
           </select>
           <p className="auth-hint" id="invite-cargo-hint">A liderança confirma o seu cargo antes de ele aparecer no seu perfil.</p>
         </div>

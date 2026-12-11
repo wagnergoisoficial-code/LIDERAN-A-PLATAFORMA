@@ -131,9 +131,38 @@ const BirthDateAsk = () => {
   );
 };
 
+// Masculino ou feminino: um toque (quem já tinha conta antes da pergunta existir no cadastro)
+const GenderAsk = () => {
+  const { refreshUser } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const save = async (gender: string) => {
+    setSaving(true);
+    try {
+      await api.updateUserProfile({ gender });
+      await refreshUser();
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível guardar');
+      setSaving(false);
+    }
+  };
+  return (
+    <section className="card birthday-ask" aria-labelledby="ask-gender">
+      <span className="group-avatar"><Icon name="user" /></span>
+      <span style={{ flex: '1 1 200px', minWidth: 0 }}>
+        <span className="list-row-title" id="ask-gender"><span>Você é:</span></span>
+        <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>Para mostrar os cargos certos para você.</span>
+      </span>
+      <span style={{ display: 'flex', gap: '8px' }}>
+        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => save('masculino')}>Masculino</button>
+        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => save('feminino')}>Feminino</button>
+      </span>
+    </section>
+  );
+};
+
 // "Qual é o seu cargo?": quem ainda não respondeu (no cadastro ou aqui). Escolher vira um pedido à liderança.
 const CargoAsk: React.FC = () => {
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [value, setValue] = useState(NO_TITLE);
   const [saving, setSaving] = useState(false);
 
@@ -159,7 +188,7 @@ const CargoAsk: React.FC = () => {
       </label>
       <span style={{ display: 'flex', gap: '8px', flex: '1 1 240px' }}>
         <select id="ask-cargo" className="form-input" value={value} onChange={e => setValue(e.target.value)} style={{ flex: 1, minWidth: 0 }}>
-          <CargoTitleOptions />
+          <CargoTitleOptions gender={user?.gender} />
         </select>
         <button type="submit" className="uk-button uk-button-primary" disabled={saving}>Enviar</button>
       </span>
@@ -742,8 +771,9 @@ const Feed = () => {
 
         {!user.birthDate && user.role !== 'admin' && <BirthDateAsk />}
         {!!user.churchId && <IdeasPeek />}
-        {/* Uma pergunta de cada vez: o cargo depois do aniversário */}
-        {!!user.birthDate && !!user.churchId && !user.cargoAsked && user.role === 'member' && <CargoAsk />}
+        {/* Uma pergunta de cada vez: aniversário, depois masculino/feminino, depois o cargo */}
+        {!!user.birthDate && !user.gender && user.role !== 'admin' && <GenderAsk />}
+        {!!user.birthDate && !!user.gender && !!user.churchId && !user.cargoAsked && user.role === 'member' && <CargoAsk />}
 
         <section aria-labelledby="posts-title">
           <div className="feed-heading">

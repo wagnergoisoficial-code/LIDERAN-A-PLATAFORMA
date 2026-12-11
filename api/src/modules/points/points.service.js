@@ -2,7 +2,8 @@
 // para a igreja dele. Limites por dia impedem trapaça; o placar é do mês (zera no dia 1).
 // Dar ponto nunca pode estragar a ação principal: erros aqui ficam só no registo.
 const { getPrismaClient } = require('../../config/database');
-const { requireChurch } = require('../../shared/utils/church.util');
+const { requireChurch, canManageChurch } = require('../../shared/utils/church.util');
+const { ValidationError, ForbiddenError } = require('../../shared/errors/AppError');
 
 const TIME_ZONE = 'America/New_York';
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -137,4 +138,16 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
   };
 };
 
-module.exports = { RULES, award, revoke, claimForCongregation, scoreboard, dayOf, monthOf, monthBounds };
+/**
+ * Zerar o campeonato (ex.: no dia do lançamento): apaga todos os pontos da comunidade.
+ * Só o líder, e só escrevendo ZERAR. Não dá para desfazer.
+ */
+const reset = async (user, confirm) => {
+  const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
+  if (!church || !canManageChurch(user, church)) throw new ForbiddenError('Só o líder pode zerar os pontos');
+  if (String(confirm || '').trim().toUpperCase() !== 'ZERAR') throw new ValidationError('Para confirmar, escreva ZERAR');
+  const { count } = await prisma().pointEvent.deleteMany({ where: { churchId: church.id } });
+  return { deleted: count };
+};
+
+module.exports = { RULES, award, revoke, claimForCongregation, scoreboard, reset, dayOf, monthOf, monthBounds };

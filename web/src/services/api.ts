@@ -596,6 +596,8 @@ export const api = {
     request('/conversations/prophetic', { method: 'POST', body: JSON.stringify(data) }),
   // Pergunta do dia e palavra-código da live
   getDailyQuestion: () => request('/engage/daily-question'),
+  // Só o líder: zera o campeonato (escrevendo ZERAR)
+  resetPoints: (confirm: string) => request('/points/reset', { method: 'POST', body: JSON.stringify({ confirm }) }),
   answerDailyQuestion: (option: number) => request('/engage/daily-question/answer', { method: 'POST', body: JSON.stringify({ option }) }),
   getScheduledQuestions: () => request('/engage/daily-question/scheduled'),
   scheduleDailyQuestion: (data: { day: string; question: string; options: string[]; answerIndex?: number | null }) =>

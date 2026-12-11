@@ -42,7 +42,8 @@ const canViewChurch = (user, church) => canManageChurch(user, church) || user?.c
 // auxiliar: faz a chamada só da sua igreja (congregação)
 // vice_lider: entra nos painéis da secretaria, tesouraria e regência (não muda cargos nem a comunidade)
 // vertice: conselho jovem (ideias, devocionais e post especial)
-const CARGOS = ['secretario', 'tesoureiro', 'regente', 'auxiliar', 'vice_lider', 'vertice'];
+// ester: Projeto Ester, o projeto das meninas (posta no feed em nome do projeto)
+const CARGOS = ['secretario', 'tesoureiro', 'regente', 'auxiliar', 'vice_lider', 'vertice', 'ester'];
 const VICE_AREAS = ['secretario', 'tesoureiro', 'regente'];
 const hasCargo = (user, church, cargo) =>
   canManageChurch(user, church)

@@ -12,6 +12,7 @@ import Icon from './Icon';
 import Modal from './Modal';
 import Chips from './Chips';
 import { versesOfTheDay, quoteVerse, Verse } from '../lib/verses';
+import { SECTORS, Sector } from '../lib/sectors';
 
 // Tudo o que se publica vai para o feed
 type Kind = 'post' | 'video' | 'prayer' | 'donation' | 'devotional' | 'event' | 'poll';
@@ -95,19 +96,24 @@ const Swatches: React.FC<{ value: BackgroundKey; onChange: (key: BackgroundKey) 
 
 interface ComposerProps {
   start?: ComposerStart;
+  // Postar em nome do setor (de dentro do painel): só publicação, sem pontos
+  sector?: Sector;
   // Texto já escrito (por exemplo, um versículo da Bíblia para compartilhar)
   initialContent?: string;
   onPublished?: () => void;
 }
 
 /** Formulário de publicar no feed: publicação, vídeo, oração, doação e, para líderes, devocional, encontro e enquete. */
-export const Composer: React.FC<ComposerProps> = ({ start, initialContent, onPublished }) => {
+export const Composer: React.FC<ComposerProps> = ({ start, sector, initialContent, onPublished }) => {
   const { user } = useAuth();
   const { community } = useCommunity();
-  const userId = user?.id || '';
+  // O rascunho do setor fica separado do rascunho pessoal
+  const userId = user?.id ? (sector ? `${user.id}:${sector}` : user.id) : '';
   const isLeader = user?.role === 'leader' || user?.role === 'admin';
+  const sectorInfo = sector ? SECTORS[sector] : null;
   // Quem tem cargo também marca encontros (ensaios, reuniões)
-  const kinds = KINDS.filter(k => !k.leader || isLeader || (k.value === 'event' && !!user?.cargo) || (k.value === 'devotional' && user?.cargo === 'vertice'));
+  const kinds = sector ? KINDS.filter(k => k.value === 'post')
+    : KINDS.filter(k => !k.leader || isLeader || (k.value === 'event' && !!user?.cargo) || (k.value === 'devotional' && user?.cargo === 'vertice'));
   const [draft, setDraft] = useState<Draft>(() => {
     const saved = readDraft(userId);
     if (initialContent) {
@@ -224,10 +230,10 @@ export const Composer: React.FC<ComposerProps> = ({ start, initialContent, onPub
       if (kind === 'post' || kind === 'donation') {
         const data = kind === 'donation'
           ? { content: draft.content, type: 'donation', location: draft.place.trim(), ...(draft.coords || {}) }
-          : { content: draft.content, ...(image ? {} : { background: draft.background }) };
+          : { content: draft.content, ...(image ? {} : { background: draft.background }), ...(sector && { sector }) };
         const res = await api.createPost(data, image || undefined);
         announceFeedChange('post', res.data);
-        finish(kind === 'donation' ? 'Doação publicada para todas as comunidades' : 'Publicado no feed');
+        finish(kind === 'donation' ? 'Doação publicada para todas as comunidades' : sectorInfo ? `Publicado no feed como ${sectorInfo.label}` : 'Publicado no feed');
       } else if (kind === 'video') {
         const res = await api.createVideo({ url: draft.url.trim(), title: draft.title.trim(), category: draft.category, description: draft.content.trim() });
         announceFeedChange('video', res.data);
@@ -277,20 +283,24 @@ export const Composer: React.FC<ComposerProps> = ({ start, initialContent, onPub
 
   return (
     <form className="composer" onSubmit={submit} noValidate>
-      <div className="guardian-mode" role="radiogroup" aria-label="O que quer publicar">
-        {kinds.map(k => (
-          <label key={k.value} className={kind === k.value ? 'is-selected' : ''}>
-            <input type="radio" name="composer-kind" value={k.value} checked={kind === k.value} onChange={() => set({ kind: k.value })} />
-            {k.label}
-          </label>
-        ))}
-      </div>
+      {!sector && (
+        <div className="guardian-mode" role="radiogroup" aria-label="O que quer publicar">
+          {kinds.map(k => (
+            <label key={k.value} className={kind === k.value ? 'is-selected' : ''}>
+              <input type="radio" name="composer-kind" value={k.value} checked={kind === k.value} onChange={() => set({ kind: k.value })} />
+              {k.label}
+            </label>
+          ))}
+        </div>
+      )}
 
       <div className="composer-author">
-        <Avatar name={user?.name || ''} profileImage={user?.profileImage} size={40} />
+        {sectorInfo ? (
+          <span className="sector-avatar" style={{ background: sectorInfo.color, width: 40, height: 40 }} aria-hidden="true"><Icon name={sectorInfo.icon} size={20} /></span>
+        ) : <Avatar name={user?.name || ''} profileImage={user?.profileImage} size={40} />}
         <span>
-          {user?.name}
-          <span className="composer-author-note" style={{ display: 'block' }}>{visibility}</span>
+          {sectorInfo ? sectorInfo.label : user?.name}
+          <span className="composer-author-note" style={{ display: 'block' }}>{sectorInfo ? `Postado por ${user?.name} · ${visibility}` : visibility}</span>
         </span>
       </div>
 

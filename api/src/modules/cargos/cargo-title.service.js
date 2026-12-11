@@ -26,7 +26,11 @@ const TITLES = {
   regente_2m: { label: '2º Regente', cargo: 'regente' },
   vertice: { label: 'Vértice · Conselho jovem', cargo: 'vertice', minors: true },
   conselheiro: { label: 'Conselheiro', cargo: null },
+  conselheira: { label: 'Conselheira', cargo: null },
   pastor: { label: 'Pastor', cargo: null },
+  // Projeto Ester: o projeto das meninas (só para quem respondeu "feminino")
+  ester_coord: { label: 'Coordenadora do Projeto Ester', cargo: 'ester', minors: true, only: 'feminino' },
+  ester_aux: { label: 'Auxiliar do Projeto Ester', cargo: 'ester', minors: true, only: 'feminino' },
 };
 const NONE = 'nenhum';
 
@@ -50,6 +54,9 @@ const requestTitle = async (user, key, { notify = true } = {}) => {
   const churchId = requireChurch(user);
   const value = typeof key === 'string' ? key.trim() : '';
   if (value !== NONE && !TITLES[value]) throw new ValidationError('Escolha um cargo da lista');
+  if (value !== NONE && TITLES[value].only && user.gender && user.gender !== TITLES[value].only) {
+    throw new ValidationError('Este cargo é do Projeto Ester, só para as meninas');
+  }
   const now = new Date();
 
   if (value === NONE) {

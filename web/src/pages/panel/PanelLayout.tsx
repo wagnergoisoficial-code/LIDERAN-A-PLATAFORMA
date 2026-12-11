@@ -14,15 +14,17 @@ const AREA_COLORS: Record<Area, string> = {
   regente: '#c026d3',
   auxiliar: '#0d9488',
   vertice: '#e11d48',
+  ester: '#db2777',
 };
 const areaStyle = (area: Area) => ({ '--area': AREA_COLORS[area] } as React.CSSProperties);
 
 // Cada pessoa vê só a área do seu cargo; a liderança vê todas
 const GROUPS: Group[] = [
-  { area: 'lideranca', title: 'Liderança', icon: 'shield', about: 'Comunidade, cargos e relatórios', links: [
+  { area: 'lideranca', title: 'Liderança', icon: 'shield', about: 'Comunidade, cargos, relatórios e postagens', links: [
     { to: '/painel/lideranca', label: 'Comunidade', icon: 'dashboard' },
     { to: '/painel/cargos', label: 'Cargos', icon: 'badge' },
     { to: '/painel/relatorios', label: 'Relatórios', icon: 'reports' },
+    { to: '/painel/lideranca/postar', label: 'Postar no feed', icon: 'send' },
   ] },
   // Só quatro documentos, para evitar burocracia
   { area: 'secretario', title: 'Secretaria', icon: 'file-text', about: 'Jovens, igrejas, presença, calendário e atas', links: [
@@ -31,6 +33,7 @@ const GROUPS: Group[] = [
     { to: '/painel/presenca', label: 'Controle de presença', icon: 'list' },
     { to: '/painel/calendario', label: 'Calendário anual', icon: 'calendar' },
     { to: '/painel/atas', label: 'Livro de atas', icon: 'file-text' },
+    { to: '/painel/secretaria/postar', label: 'Postar no feed', icon: 'send' },
   ] },
   { area: 'tesoureiro', title: 'Tesouraria', icon: 'wallet', about: 'Lançamentos, doações e campanhas', links: [
     { to: '/painel/tesouraria', label: 'Lançamentos', icon: 'wallet' },
@@ -48,6 +51,11 @@ const GROUPS: Group[] = [
     { to: '/painel/vertice/post-especial', label: 'Post especial', icon: 'fire' },
     { to: '/painel/vertice/pergunta', label: 'Pergunta do dia', icon: 'poll' },
     { to: '/painel/vertice/live', label: 'Palavra da live', icon: 'play-circle' },
+    { to: '/painel/vertice/postar', label: 'Postar no feed', icon: 'send' },
+  ] },
+  // Projeto das meninas
+  { area: 'ester', title: 'Projeto Ester', icon: 'heart', about: 'Projeto das meninas: postagens no feed', links: [
+    { to: '/painel/ester/postar', label: 'Postar no feed', icon: 'send' },
   ] },
   // Auxiliar da secretaria: a chamada da sua igreja
   { area: 'auxiliar', title: 'Secretaria da sua igreja', icon: 'list', about: 'Presença da sua igreja', links: [

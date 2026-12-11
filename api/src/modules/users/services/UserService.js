@@ -1,3 +1,4 @@
+const { normalizeGender } = require('../../../shared/utils/gender.util');
 const { NotFoundError, ConflictError, ForbiddenError, ValidationError } = require('../../../shared/errors/AppError');
 const { requireChurch, isAdmin } = require('../../../shared/utils/church.util');
 const bcrypt = require('bcrypt');
@@ -128,6 +129,7 @@ class UserService {
       updateData.skills = JSON.stringify([...new Set(skills)].slice(0, 20));
     }
     if (dto.socialLinks !== undefined) updateData.socialLinks = dto.socialLinks;
+    if (dto.gender !== undefined) updateData.gender = normalizeGender(dto.gender, { required: true });
     // A data de nascimento é definida uma vez pelo próprio; depois só a liderança ou a secretaria a corrige
     if (dto.birthDate) {
       const birthDate = new Date(dto.birthDate);

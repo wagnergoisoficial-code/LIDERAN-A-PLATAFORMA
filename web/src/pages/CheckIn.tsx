@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import GenderChoice from '../components/GenderChoice';
 import Icon from '../components/Icon';
 import { PasswordInput } from '../components/AuthLayout';
 import { isMinorDate, todayInput } from '../components/GuardianFields';
@@ -44,7 +45,7 @@ const CheckIn = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [visitor, setVisitor] = useState({ name: '', invitedBy: '' });
-  const [form, setForm] = useState({ name: '', email: '', birthDate: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ name: '', email: '', birthDate: '', gender: '', password: '', confirmPassword: '' });
   const [showPassword, setShowPassword] = useState(false);
   const started = useRef(false);
 
@@ -187,6 +188,7 @@ const CheckIn = () => {
             <label className="form-label" htmlFor="reg-birth">Data de nascimento</label>
             <input id="reg-birth" className="form-input" type="date" required max={todayInput()} value={form.birthDate} onChange={e => setForm({ ...form, birthDate: e.target.value })} />
             {minor && <p className="checkin-error" role="alert">Menores de 18 anos são cadastrados pelo líder, com a autorização dos pais. Hoje, entre como visitante.</p>}
+            <GenderChoice idPrefix="reg" value={form.gender} onChange={gender => setForm({ ...form, gender })} />
             <label className="form-label" htmlFor="reg-pass">Senha</label>
             <PasswordInput id="reg-pass" name="password" autoComplete="new-password" value={form.password} onChange={v => setForm({ ...form, password: v })}
               visible={showPassword} placeholder="Crie uma senha" onToggle={() => setShowPassword(v => !v)} toggleControls="reg-pass reg-confirm" describedBy="reg-pass-hint" />
