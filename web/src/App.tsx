@@ -428,6 +428,8 @@ const AccountMenu: React.FC = () => {
             </div>
           </div>
           <Link to={`/profile/${user?.id}`} role="menuitem" className="menu-item"><Icon name="user" size={18} /> Meu perfil</Link>
+          {/* No telemóvel a Comunidade não está na barra: fica aqui (no computador está no menu de cima) */}
+          {user?.role !== 'guardian' && <Link to="/comunidade" role="menuitem" className="menu-item hide-wide"><Icon name="users" size={18} /> Comunidade</Link>}
           {hasPanel(user) && (
             <Link to="/painel" role="menuitem" className="menu-item"><Icon name="dashboard" size={18} /> {panelLabel(user)}</Link>
           )}
@@ -445,45 +447,19 @@ const AccountMenu: React.FC = () => {
 };
 
 /* ─── Cabeçalho ─────────────────────────────────────────────── */
-/* ─── Quadradinhos do cabeçalho (telemóvel): a comunidade e o painel ─── */
-const AppsMenu: React.FC = () => {
+/* ─── Quadradinhos do cabeçalho (telemóvel): igual ao computador ─── */
+// Quem tem painel vai direto para os cartões do painel; quem não tem vai para a Comunidade.
+// A Agenda e os Membros continuam na Comunidade (abas) e a Secretaria tem os seus próprios (cadastro e calendário).
+const AppsButton: React.FC = () => {
   const { user } = useAuth();
   const location = useLocation();
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-
-  const close = (refocus = true) => {
-    setOpen(false);
-    if (refocus) button.current?.focus();
-  };
-
-  useDismiss(open, () => close(), [button, menu]);
-  useEffect(() => { setOpen(false); }, [location.pathname]);
-  useEffect(() => { if (open) menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus(); }, [open]);
-  const active = isCommunityPath(location.pathname) || isPanelPath(location.pathname);
-
+  const panel = hasPanel(user);
+  const label = panel ? panelLabel(user) : 'Comunidade';
+  const active = panel ? isPanelPath(location.pathname) : isCommunityPath(location.pathname);
   return (
-    <div className="menu-wrap hide-wide">
-      <button ref={button} type="button" className={`icon-btn${active ? ' is-active' : ''}`} aria-label="Comunidade" title="Comunidade"
-        aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(v => !v)}>
-        <Icon name="dashboard" />
-      </button>
-      {open && (
-        <div ref={menu} className="menu is-end scale-in" role="menu" aria-label="Comunidade" style={{ minWidth: '240px' }}
-          onKeyDown={e => { moveFocus(e, menu.current); if (e.key === 'Tab') close(false); }}>
-          <Link to="/comunidade" role="menuitem" className="menu-item"><Icon name="users" size={18} /> Comunidade</Link>
-          <Link to="/events" role="menuitem" className="menu-item"><Icon name="calendar" size={18} /> Agenda</Link>
-          <Link to="/users" role="menuitem" className="menu-item"><Icon name="user" size={18} /> Membros</Link>
-          {hasPanel(user) && (
-            <>
-              <div className="menu-divider" role="separator"></div>
-              <Link to="/painel" role="menuitem" className="menu-item"><Icon name="dashboard" size={18} /> {panelLabel(user)}</Link>
-            </>
-          )}
-        </div>
-      )}
-    </div>
+    <Link to={panel ? '/painel' : '/comunidade'} className={`icon-btn hide-wide${active ? ' is-active' : ''}`} aria-label={label} title={label}>
+      <Icon name="dashboard" />
+    </Link>
   );
 };
 
@@ -539,7 +515,7 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
               <Icon name="dashboard" />
             </Link>
           )}
-          {!guardian && <AppsMenu />}
+          {!guardian && <AppsButton />}
           <Notifications />
           <AccountMenu />
         </div>
