@@ -59,6 +59,7 @@ class PostService {
       body: preview(post.content) || 'Nova imagem compartilhada',
       linkId: post.id,
       linkType: 'post',
+      push: !!sector,
     });
     // Post do setor é oficial: não conta para o campeonato
     if (!sector) await points.award({ userId: user.id, action: 'publicacao', refId: post.id });

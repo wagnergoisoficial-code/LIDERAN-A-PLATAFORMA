@@ -59,7 +59,7 @@ test('pedir conversa: vai para o PV, guarda o pedido e avisa o conselheiro', asy
   const r = await counsel.ask(ana, { counselorId: 'josue', content: 'Oi pastor, posso falar com o senhor?' });
   expect(r).toEqual({ conversationId: 'conv1' });
   expect(conversationService.start).toHaveBeenCalledWith(ana, 'josue');
-  expect(conversationService.send).toHaveBeenCalledWith(ana, 'conv1', 'Oi pastor, posso falar com o senhor?');
+  expect(conversationService.send).toHaveBeenCalledWith(ana, 'conv1', 'Oi pastor, posso falar com o senhor?', {}, { push: false });
   expect(db.requests).toMatchObject([{ youthId: 'ana', counselorId: 'josue', conversationId: 'conv1', churchId: 'c1' }]);
   expect(notifyUser).toHaveBeenCalledWith('josue', expect.objectContaining({ title: '💬 Ana Souza precisa conversar com você', linkType: 'conversation', linkId: 'conv1' }));
 });

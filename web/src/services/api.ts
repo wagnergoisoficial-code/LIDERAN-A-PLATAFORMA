@@ -596,6 +596,11 @@ export const api = {
     request('/conversations/prophetic', { method: 'POST', body: JSON.stringify(data) }),
   // Pergunta do dia e palavra-código da live
   getDailyQuestion: () => request('/engage/daily-question'),
+  // Notificações no celular
+  getPushPublicKey: () => request('/push/public-key'),
+  subscribePush: (subscription: PushSubscriptionJSON) => request('/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription }) }),
+  unsubscribePush: (endpoint: string) => request('/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint }) }),
+  testPush: () => request('/push/test', { method: 'POST' }),
   // "Precisa conversar?"
   getCounselors: () => request('/counsel/counselors'),
   askCounsel: (data: { counselorId: string; content: string }) => request('/counsel', { method: 'POST', body: JSON.stringify(data) }),

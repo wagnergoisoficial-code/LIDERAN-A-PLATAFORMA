@@ -3,6 +3,7 @@ const { NotFoundError, ValidationError, ForbiddenError } = require('../../shared
 const { requireChurch, canManageChurch } = require('../../shared/utils/church.util');
 const { isMinor } = require('../../shared/utils/minor.util');
 const { notifyUser } = require('../../shared/utils/notifier');
+const push = require('../push/push.service');
 const { getChapter } = require('../bible/bible-text');
 const points = require('../points/points.service');
 
@@ -214,7 +215,7 @@ class ConversationService {
     };
   }
 
-  async send(user, conversationId, content, extra = {}) {
+  async send(user, conversationId, content, extra = {}, { push: toPhone = true } = {}) {
     const conversation = await this.findForParticipant(user, conversationId);
     const text = typeof content === 'string' ? content.trim() : '';
 
@@ -237,6 +238,12 @@ class ConversationService {
         data: { lastReadAt: now },
       }),
     ]);
+
+    // Celular de quem recebe: só o nome (o texto não aparece na tela bloqueada)
+    if (toPhone) {
+      const others = conversation.participants.map((p) => p.userId).filter((id) => id !== user.id);
+      push.sendToUsers(others, { title: `💬 ${user.name}`, body: 'Nova mensagem', url: `/messages?c=${conversationId}`, tag: `conv-${conversationId}` }).catch(() => {});
+    }
 
     // "Precisa conversar?": a primeira resposta do conselheiro marca o pedido como respondido
     try {
@@ -264,13 +271,15 @@ class ConversationService {
       verseText = v.text;
     }
     const conversation = await this.start(user, toUserId);
-    const message = await this.send(user, conversation.id, text, { kind: 'profetica', verseRef, verseText });
+    // Sem o aviso genérico de "nova mensagem": o aviso da palavra profética vai para o celular
+    const message = await this.send(user, conversation.id, text, { kind: 'profetica', verseRef, verseText }, { push: false });
     await notifyUser(toUserId, {
       type: 'prophetic',
       title: `✨ ${user.name} enviou uma palavra profética para você`,
       body: verseRef || 'Toque para ler no seu PV.',
       linkId: conversation.id,
       linkType: 'conversation',
+      push: true,
     });
     await points.award({ userId: user.id, action: 'palavra', refId: message.id });
     return { conversationId: conversation.id, message };

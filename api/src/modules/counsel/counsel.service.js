@@ -58,7 +58,8 @@ const ask = async (user, { counselorId, content } = {}) => {
   }
 
   const conversation = await conversationService.start(user, counselor.id);
-  await conversationService.send(user, conversation.id, text);
+  // Sem o aviso de "nova mensagem": o aviso abaixo já vai para o celular do conselheiro
+  await conversationService.send(user, conversation.id, text, {}, { push: false });
   await prisma().counselRequest.create({ data: { churchId, youthId: user.id, counselorId: counselor.id, conversationId: conversation.id } });
   await notifyUser(counselor.id, {
     type: 'counsel',
@@ -66,6 +67,7 @@ const ask = async (user, { counselorId, content } = {}) => {
     body: 'Responda no PV. Uma resposta no mesmo dia faz diferença.',
     linkId: conversation.id,
     linkType: 'conversation',
+    push: true,
   });
   return { conversationId: conversation.id };
 };

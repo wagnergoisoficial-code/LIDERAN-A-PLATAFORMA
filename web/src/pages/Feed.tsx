@@ -13,6 +13,7 @@ import Scoreboard from '../components/Scoreboard';
 import { PropheticButton } from '../components/Prophetic';
 import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
 import { CounselButton } from '../components/Counsel';
+import PushPrompt from '../components/PushPrompt';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -729,6 +730,8 @@ const Feed = () => {
 
         {/* Live no ar: a palavra-código vale só enquanto dura */}
         {!!user.churchId && <LiveCodeCard />}
+        {/* Notificações no celular (no iPhone, o passo a passo da tela de início) */}
+        {user.role !== 'admin' && <PushPrompt />}
 
         {people.length > 0 && (
           <section className="card people-card" aria-labelledby="people-title">

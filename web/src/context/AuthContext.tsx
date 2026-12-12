@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api, TOKEN_KEY, USER_KEY } from '../services/api';
+import { forgetPush } from '../lib/push';
 
 interface User {
   id: string;
@@ -86,7 +87,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(false);
   }, [refreshUser]);
 
-  const logout = () => {
+  const logout = async () => {
+    // Este aparelho deixa de receber as notificações desta conta (no máximo 1,5 s de espera)
+    await Promise.race([forgetPush(), new Promise(resolve => setTimeout(resolve, 1500))]);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     setUser(null);

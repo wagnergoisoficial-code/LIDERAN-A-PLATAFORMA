@@ -144,6 +144,7 @@ model User {
   dailyAnswers       DailyAnswer[]
   liveCodeClaims     LiveCodeClaim[]
   counselAsked       CounselRequest[]   @relation("CounselYouth")
+  pushSubscriptions  PushSubscription[]
   counselReceived    CounselRequest[]   @relation("CounselCounselor")
 
   @@index([churchId])
@@ -1118,4 +1119,30 @@ model CounselRequest {
   @@index([youthId])
   @@index([counselorId])
   @@map("counsel_requests")
+}
+
+// Notificações no celular: um registo por aparelho (o navegador entrega o endereço e as chaves)
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// Configurações da plataforma guardadas pelo próprio servidor (ex.: as chaves das notificações no celular)
+model AppSetting {
+  key       String   @id
+  value     String
+  createdAt DateTime @default(now())
+
+  @@map("app_settings")
 }

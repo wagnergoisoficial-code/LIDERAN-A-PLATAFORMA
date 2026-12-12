@@ -100,6 +100,7 @@ const create = async (user, dto = {}, now = new Date()) => {
     body: `Assista e digite a palavra-código na Fourux: +${points.RULES.live.points} pontos para a sua igreja`,
     linkId: live.id,
     linkType: 'live',
+    push: true,
   });
   return format(live, { claimed: false, manager: true });
 };
