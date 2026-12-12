@@ -109,3 +109,15 @@ describe('zerar os pontos', () => {
     expect(db.deleted).toEqual([{ where: { churchId: 'c1' } }]);
   });
 });
+
+describe('posts dos setores no topo do feed', () => {
+  test('ficam no topo por 7 dias, como os da liderança', () => {
+    const PostRepository = require('../src/modules/posts/repositories/PostRepository');
+    const repo = new PostRepository();
+    const { OR } = repo.topWhere(['lider']);
+    const sector = OR.find((rule) => rule.sector);
+    expect(sector.sector).toEqual({ not: null });
+    const days = (Date.now() - sector.createdAt.gte.getTime()) / (24 * 60 * 60 * 1000);
+    expect(Math.round(days)).toBe(7);
+  });
+});

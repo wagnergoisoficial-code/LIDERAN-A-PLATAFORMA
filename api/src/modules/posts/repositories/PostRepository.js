@@ -62,13 +62,15 @@ class PostRepository {
     });
   }
 
-  // No topo do feed: fixadas, o que a liderança publicou nos últimos 7 dias e os aniversários recentes
+  // No topo do feed: fixadas, o que a liderança e os setores (Secretaria, Vértice, Projeto Ester) publicaram
+  // nos últimos 7 dias e os aniversários recentes
   topWhere(leaderIds) {
     const ago = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     return {
       OR: [
         { isPinned: true },
         { userId: { in: leaderIds }, createdAt: { gte: ago(7) } },
+        { sector: { not: null }, createdAt: { gte: ago(7) } },
         { type: 'birthday', createdAt: { gte: ago(2) } },
       ],
     };
