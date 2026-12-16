@@ -205,3 +205,16 @@ describe('Música nos stories', () => {
     await expect(stories.searchMusic('gospel rede')).rejects.toThrow('Use a biblioteca do culto');
   });
 });
+
+describe('Sugestões de busca de música', () => {
+  afterEach(() => { delete global.fetch; });
+  test('só mostra palavras que trazem músicas livres e para se o Openverse estiver cheio', async () => {
+    const ok = { id: '2f6e8c1a-1111-4222-8333-944455556666', title: 'T', creator: 'A', license: 'by', source: 'jamendo', url: 'https://x/a.mp3' };
+    global.fetch = jest.fn(async (url) => {
+      const q = new URL(url).searchParams.get('q');
+      if (q === 'hope') return { ok: false, status: 429, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ results: ['piano', 'guitar'].includes(q) ? [ok] : [] }) };
+    });
+    expect(await stories.musicSuggestions()).toEqual(['piano', 'guitar']);
+  });
+});

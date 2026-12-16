@@ -75,6 +75,21 @@ const searchMusic = async (q) => {
   return items;
 };
 
+// Louvor livre para uso comercial quase não existe no Jamendo: a busca sugere palavras que trazem músicas
+const SUGGESTIONS = ['piano', 'acoustic', 'ambient', 'peaceful', 'inspirational', 'guitar', 'calm', 'hope'];
+/** Só as sugestões que hoje têm músicas livres (cada palavra fica guardada 1 hora, então custa pouco). */
+const musicSuggestions = async () => {
+  const out = [];
+  for (const term of SUGGESTIONS) {
+    try {
+      if ((await searchMusic(term)).length) out.push(term);
+    } catch (error) {
+      if (/Muitas buscas/.test(error.message)) break;
+    }
+  }
+  return out;
+};
+
 /** Confere a música no servidor (nunca confia no que o celular mandou). */
 const resolveMusic = async ({ musicSource, musicId } = {}) => {
   if (!musicSource && !musicId) return null;
@@ -246,4 +261,4 @@ const startScheduler = () => {
   setTimeout(tick, 60 * 1000).unref?.();
 };
 
-module.exports = { HOURS, MAX_TEXT, MAX_ACTIVE, BACKGROUNDS, canPost, uploadIdOf, list, create, view, viewers, remove, cleanup, startScheduler, musicLibrary, searchMusic, resolveMusic };
+module.exports = { HOURS, MAX_TEXT, MAX_ACTIVE, BACKGROUNDS, canPost, uploadIdOf, list, create, view, viewers, remove, cleanup, startScheduler, musicLibrary, searchMusic, musicSuggestions, resolveMusic };

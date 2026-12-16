@@ -616,6 +616,7 @@ export const api = {
   // Stories de 24 horas
   getStories: () => request('/stories'),
   getStoryMusic: () => request('/stories/music'),
+  getStoryMusicSuggestions: () => request('/stories/music/suggestions'),
   searchStoryMusic: (q: string) => request(`/stories/music/search?q=${encodeURIComponent(q)}`),
   createStory: (data: { text?: string; bg?: string; musicSource?: string; musicId?: string }, image?: File) => {
     if (image) {

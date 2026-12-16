@@ -32,6 +32,10 @@ router.get('/music', handle(async (req, res) => {
   res.set('Cache-Control', 'private, max-age=3600');
   res.json({ success: true, data: stories.musicLibrary() });
 }));
+router.get('/music/suggestions', handle(async (req, res) => {
+  res.set('Cache-Control', 'private, max-age=1800');
+  res.json({ success: true, data: await stories.musicSuggestions() });
+}));
 router.get('/music/search', musicLimiter, handle(async (req, res) => {
   res.json({ success: true, data: await stories.searchMusic(req.query.q) });
 }));

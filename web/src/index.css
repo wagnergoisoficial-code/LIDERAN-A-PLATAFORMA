@@ -5047,3 +5047,6 @@ button.year-event:hover { background: var(--bg-surface); }
 .story-music-credit { flex: none; opacity: .85; color: #fff; text-decoration: underline; text-underline-offset: 2px; }
 span.story-music-credit { text-decoration: none; }
 .story-sound-tap { position: absolute; left: 50%; bottom: 90px; z-index: 3; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #fff; color: #111; font: inherit; font-weight: 700; cursor: pointer; }
+.music-tips { display: grid; gap: 6px; margin: 4px 0 10px; font-size: 13px; }
+.music-tips > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.music-tip { min-height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

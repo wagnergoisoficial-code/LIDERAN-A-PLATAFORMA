@@ -83,11 +83,17 @@ export const MusicPicker: React.FC<{ onPick: (m: StoryMusic) => void; onBack: ()
   const [q, setQ] = useState('');
   const [found, setFound] = useState<StoryMusic[] | null>(null);
   const [error, setError] = useState('');
+  const [tips, setTips] = useState<string[] | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => { api.getStoryMusic().then(res => setLibrary(res.data || [])).catch(() => setLibrary([])); }, []);
   useEffect(() => () => { audio.current?.pause(); }, []);
+  // Palavras que têm músicas livres (o site confere a cada hora)
+  useEffect(() => {
+    if (tab !== 'buscar' || tips !== null) return;
+    api.getStoryMusicSuggestions().then(res => setTips(res.data || [])).catch(() => setTips([]));
+  }, [tab, tips]);
   useEffect(() => {
     if (tab !== 'buscar' || q.trim().length < 2) { setFound(null); setError(''); return; }
     const t = setTimeout(() => {
@@ -138,7 +144,13 @@ export const MusicPicker: React.FC<{ onPick: (m: StoryMusic) => void; onBack: ()
           <p className="muted" style={{ fontSize: '12.5px', margin: '6px 0' }}>Músicas livres do Jamendo (licença CC0 ou CC BY). Busque em inglês para achar mais.</p>
           {error && <p className="music-error" role="alert">{error}</p>}
           {q.trim().length >= 2 && found === null && !error && <span uk-spinner="ratio: 0.7"></span>}
-          {found && found.length === 0 && !error && <p className="muted" style={{ fontSize: '14px' }}>Nada encontrado. Tente outra palavra.</p>}
+          {found && found.length === 0 && !error && <p className="muted" style={{ fontSize: '14px', marginBottom: '4px' }}>Nada livre para usar com essa palavra.</p>}
+          {(q.trim().length < 2 || (found && found.length === 0)) && !!tips?.length && (
+            <div className="music-tips">
+              <span className="muted">Palavras que têm músicas livres:</span>
+              <div>{tips.map(t => <button key={t} type="button" className="music-tip" onClick={() => setQ(t)}>{t}</button>)}</div>
+            </div>
+          )}
           {found && found.length > 0 && <ul className="music-list">{found.map(row)}</ul>}
         </>
       )}
