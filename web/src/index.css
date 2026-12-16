@@ -5050,3 +5050,5 @@ span.story-music-credit { text-decoration: none; }
 .music-tips { display: grid; gap: 6px; margin: 4px 0 10px; font-size: 13px; }
 .music-tips > div { display: flex; flex-wrap: wrap; gap: 6px; }
 .music-tip { min-height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+/* Admin: o menu "Gerir" não fica cortado quando a busca mostra só uma pessoa */
+.table-scroll.has-menu { min-height: 330px; }

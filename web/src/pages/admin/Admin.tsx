@@ -82,7 +82,7 @@ const PersonCell = ({ person }: { person: Person }) => (
 );
 
 const PeopleTable = ({ people, actionsFor }: { people: Person[]; actionsFor?: (p: Person) => MenuAction[] }) => (
-  <div className="card table-scroll">
+  <div className={`card table-scroll${actionsFor ? ' has-menu' : ''}`}>
     <table className="data-table">
       <thead>
         <tr>
