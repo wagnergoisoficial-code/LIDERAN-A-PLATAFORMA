@@ -615,10 +615,13 @@ export const api = {
   // Chama Viva
   // Stories de 24 horas
   getStories: () => request('/stories'),
-  createStory: (data: { text?: string; bg?: string }, image?: File) => {
+  getStoryMusic: () => request('/stories/music'),
+  searchStoryMusic: (q: string) => request(`/stories/music/search?q=${encodeURIComponent(q)}`),
+  createStory: (data: { text?: string; bg?: string; musicSource?: string; musicId?: string }, image?: File) => {
     if (image) {
       const form = new FormData();
       if (data.text) form.append('text', data.text);
+      if (data.musicSource && data.musicId) { form.append('musicSource', data.musicSource); form.append('musicId', data.musicId); }
       form.append('image', image);
       return request('/stories', { method: 'POST', headers: getHeadersWithoutContentType(), body: form });
     }

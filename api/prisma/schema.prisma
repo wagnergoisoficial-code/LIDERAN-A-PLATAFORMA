@@ -1270,6 +1270,15 @@ model Story {
   imageUrl  String?
   text      String?
   bg        String?  // cor do fundo quando o story é só texto
+  // Música (biblioteca do culto no nosso servidor, ou Openverse/Jamendo com licença cc0 ou by)
+  musicSource     String? // biblioteca | openverse
+  musicId         String?
+  musicTitle      String?
+  musicArtist     String?
+  musicUrl        String?
+  musicLicense    String? // pixabay | cc0 | by
+  musicLicenseUrl String?
+  musicSourceUrl  String? // página da música na fonte (crédito)
   expiresAt DateTime
   createdAt DateTime @default(now())
 

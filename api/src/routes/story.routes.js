@@ -21,6 +21,21 @@ const canPost = (req, res, next) => (stories.canPost(req.user)
   ? next()
   : res.status(403).json({ success: false, message: 'Os stories são para os jovens da comunidade', statusCode: 403 }));
 
+const musicLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false,
+  keyGenerator: (req) => `story-music:${req.user.id}`,
+  message: { success: false, message: 'Muitas buscas de música. Espere um pouco.', statusCode: 429 },
+});
+
+// Música: a biblioteca do culto e a busca no Openverse (licença cc0 ou by)
+router.get('/music', handle(async (req, res) => {
+  res.set('Cache-Control', 'private, max-age=3600');
+  res.json({ success: true, data: stories.musicLibrary() });
+}));
+router.get('/music/search', musicLimiter, handle(async (req, res) => {
+  res.json({ success: true, data: await stories.searchMusic(req.query.q) });
+}));
+
 router.get('/', handle(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ success: true, data: await stories.list(req.user) });

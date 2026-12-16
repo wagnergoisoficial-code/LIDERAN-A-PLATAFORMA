@@ -9,13 +9,38 @@ import Modal from './Modal';
 
 /* ─── Tipos (o que o servidor devolve) ──────────────────────── */
 interface Person { id: string; name: string; profileImage?: string | null }
+export interface StoryMusic {
+  id?: string; title: string; artist: string; url: string; source: 'biblioteca' | 'openverse';
+  license?: string | null; licenseUrl?: string | null; sourceUrl?: string | null; mood?: string;
+}
 export interface StoryItem {
   id: string; imageUrl: string | null; text: string | null; bg: string | null;
-  createdAt: string; expiresAt: string; seen: boolean; views?: number;
+  createdAt: string; expiresAt: string; seen: boolean; views?: number; music?: StoryMusic | null;
 }
 export interface StoryGroup { author: Person; items: StoryItem[]; mine: boolean; allSeen: boolean }
 
 const DURATION = 5000;
+// Com música, o story fica mais tempo na tela (como no Instagram)
+const MUSIC_DURATION = 15000;
+
+/* ─── Som: um único player para os stories ─────────────────── */
+// O iPhone só deixa tocar som depois de um toque: o toque que abre o story "destrava" este player
+const SILENT = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+let shared: HTMLAudioElement | null = null;
+const player = () => {
+  if (!shared && typeof Audio !== 'undefined') { shared = new Audio(); shared.preload = 'auto'; }
+  return shared;
+};
+export const unlockStoryAudio = () => {
+  const a = player();
+  if (!a || a.dataset.unlocked) return;
+  a.src = SILENT;
+  a.play().then(() => { a.dataset.unlocked = '1'; }).catch(() => {});
+};
+const MOODS: Record<string, string> = { adoracao: 'Adoração', gospel: 'Gospel', piano: 'Piano', violao: 'Violão', paz: 'Paz' };
+const musicCredit = (m: StoryMusic) => (m.source === 'openverse'
+  ? `${m.license === 'cc0' ? 'CC0' : 'CC BY'} · Jamendo`
+  : 'Pixabay');
 const MAX_TEXT = 200;
 export const STORY_BG: Record<string, string> = {
   roxo: 'linear-gradient(160deg, #7c3aed, #db2777)',
@@ -51,6 +76,77 @@ const shrinkPhoto = (file: File): Promise<Blob> => new Promise((resolve, reject)
   img.src = url;
 });
 
+/* ─── Escolher música: biblioteca do culto ou busca (Openverse) ─ */
+export const MusicPicker: React.FC<{ onPick: (m: StoryMusic) => void; onBack: () => void }> = ({ onPick, onBack }) => {
+  const [tab, setTab] = useState<'culto' | 'buscar'>('culto');
+  const [library, setLibrary] = useState<StoryMusic[] | null>(null);
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState<StoryMusic[] | null>(null);
+  const [error, setError] = useState('');
+  const [playing, setPlaying] = useState<string | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => { api.getStoryMusic().then(res => setLibrary(res.data || [])).catch(() => setLibrary([])); }, []);
+  useEffect(() => () => { audio.current?.pause(); }, []);
+  useEffect(() => {
+    if (tab !== 'buscar' || q.trim().length < 2) { setFound(null); setError(''); return; }
+    const t = setTimeout(() => {
+      setFound(null); setError('');
+      api.searchStoryMusic(q.trim()).then(res => setFound(res.data || [])).catch((err: any) => { setFound([]); setError(err.message || 'Não deu para buscar agora'); });
+    }, 450);
+    return () => clearTimeout(t);
+  }, [q, tab]);
+
+  const keyOf = (m: StoryMusic) => `${m.source}:${m.id}`;
+  const preview = (m: StoryMusic) => {
+    if (!audio.current) audio.current = new Audio();
+    const a = audio.current;
+    if (playing === keyOf(m)) { a.pause(); setPlaying(null); return; }
+    a.src = m.url;
+    a.currentTime = 0;
+    a.play().then(() => setPlaying(keyOf(m))).catch(() => notify('Não deu para tocar esta música'));
+    a.onended = () => setPlaying(null);
+  };
+  const row = (m: StoryMusic) => (
+    <li key={keyOf(m)} className="music-row">
+      <button type="button" className="music-play" aria-label={playing === keyOf(m) ? `Pausar ${m.title}` : `Ouvir ${m.title}`} onClick={() => preview(m)}>
+        <Icon name={playing === keyOf(m) ? 'pause' : 'play'} size={18} />
+      </button>
+      <span className="music-info"><strong>{m.title}</strong><span>{m.artist} · {musicCredit(m)}</span></span>
+      <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => { audio.current?.pause(); onPick(m); }}>Usar</button>
+    </li>
+  );
+  const groups = (library || []).reduce<Record<string, StoryMusic[]>>((acc, m) => { (acc[m.mood || 'outras'] ||= []).push(m); return acc; }, {});
+
+  return (
+    <div className="music-picker">
+      <div className="music-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'culto'} className={tab === 'culto' ? 'is-on' : ''} onClick={() => setTab('culto')}>Do culto</button>
+        <button type="button" role="tab" aria-selected={tab === 'buscar'} className={tab === 'buscar' ? 'is-on' : ''} onClick={() => setTab('buscar')}>Buscar</button>
+      </div>
+      {tab === 'culto' && (library === null ? <span uk-spinner="ratio: 0.7"></span> : (
+        <div className="music-list">
+          {Object.entries(groups).map(([mood, list]) => (
+            <section key={mood}><h3 className="music-mood">{MOODS[mood] || 'Outras'}</h3><ul>{list.map(row)}</ul></section>
+          ))}
+        </div>
+      ))}
+      {tab === 'buscar' && (
+        <>
+          <label className="visually-hidden" htmlFor="music-search">Buscar música</label>
+          <div className="tree-search"><Icon name="search" size={16} /><input id="music-search" className="uk-input" placeholder="piano, worship, acoustic…" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" /></div>
+          <p className="muted" style={{ fontSize: '12.5px', margin: '6px 0' }}>Músicas livres do Jamendo (licença CC0 ou CC BY). Busque em inglês para achar mais.</p>
+          {error && <p className="music-error" role="alert">{error}</p>}
+          {q.trim().length >= 2 && found === null && !error && <span uk-spinner="ratio: 0.7"></span>}
+          {found && found.length === 0 && !error && <p className="muted" style={{ fontSize: '14px' }}>Nada encontrado. Tente outra palavra.</p>}
+          {found && found.length > 0 && <ul className="music-list">{found.map(row)}</ul>}
+        </>
+      )}
+      <div className="story-actions"><button type="button" className="uk-button uk-button-default" onClick={() => { audio.current?.pause(); onBack(); }}>Voltar</button></div>
+    </div>
+  );
+};
+
 /* ─── Novo story: foto com legenda ou só texto ─────────────── */
 export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onClose, onDone }) => {
   const [mode, setMode] = useState<'escolher' | 'foto' | 'texto'>('escolher');
@@ -58,6 +154,8 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
   const [preview, setPreview] = useState('');
   const [text, setText] = useState('');
   const [bg, setBg] = useState('roxo');
+  const [music, setMusic] = useState<StoryMusic | null>(null);
+  const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -83,7 +181,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
           return;
         }
       }
-      await api.createStory({ text: text.trim(), bg }, image);
+      await api.createStory({ text: text.trim(), bg, ...(music?.id && { musicSource: music.source, musicId: music.id }) }, image);
       notify('Story publicado', 'success');
       onDone();
       onClose();
@@ -93,6 +191,24 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
       setSaving(false);
     }
   };
+
+  if (picking) {
+    return (
+      <Modal title="Música do story" onClose={onClose} width={420}>
+        <MusicPicker onPick={m => { setMusic(m); setPicking(false); }} onBack={() => setPicking(false)} />
+      </Modal>
+    );
+  }
+  const musicChip = (
+    <div className="story-music-pick">
+      {music ? (
+        <span className="story-music-chip"><Icon name="music" size={16} /><span>{music.title} · {music.artist}</span>
+          <button type="button" aria-label="Tirar a música" onClick={() => setMusic(null)}><Icon name="close" size={16} /></button></span>
+      ) : (
+        <button type="button" className="uk-button uk-button-default" onClick={() => setPicking(true)}><Icon name="music" size={16} /> Música</button>
+      )}
+    </div>
+  );
 
   return (
     <Modal title="Novo story" onClose={onClose} width={420}>
@@ -130,6 +246,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
           </div>
         </>
       )}
+      {mode !== 'escolher' && musicChip}
       {mode !== 'escolher' && (
         <div className="story-actions">
           <button type="button" className="uk-button uk-button-primary" disabled={saving} onClick={publish}>{saving ? 'Publicando…' : 'Publicar'}</button>
@@ -153,11 +270,14 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
   const [sheet, setSheet] = useState<'none' | 'views' | 'delete'>('none');
   const [viewers, setViewers] = useState<(Person & { viewedAt: string })[] | null>(null);
   const [, force] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const group = groups[gi];
   const item = group?.items[ii];
   const leader = user?.role === 'leader' || user?.role === 'admin';
   const paused = sheet !== 'none' || !loaded;
+  const duration = item?.music ? MUSIC_DURATION : DURATION;
 
   const next = useCallback(() => {
     if (ii < group.items.length - 1) { setIi(ii + 1); return; }
@@ -184,9 +304,30 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
 
   useEffect(() => {
     if (paused) return;
-    const t = setInterval(() => setProgress(p => p + 100 / DURATION), 100);
+    const t = setInterval(() => setProgress(p => p + 100 / duration), 100);
     return () => clearInterval(t);
-  }, [paused, item?.id]);
+  }, [paused, item?.id, duration]);
+
+  // Música do story: toca junto, em volta; para ao pausar, trocar de story ou fechar
+  useEffect(() => {
+    const a = player();
+    if (!a) return;
+    if (!item?.music) { a.pause(); setBlocked(false); return; }
+    if (a.getAttribute('data-src') !== item.music.url) {
+      a.src = item.music.url;
+      a.setAttribute('data-src', item.music.url);
+      a.loop = true;
+    }
+    a.currentTime = 0;
+  }, [item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const a = player();
+    if (!a || !item?.music) return;
+    a.muted = muted;
+    if (paused) { a.pause(); return; }
+    a.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+  }, [paused, muted, item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { const a = player(); a?.pause(); a?.removeAttribute('data-src'); }, []);
   useEffect(() => { if (progress >= 1) next(); }, [progress, next]);
 
   // A página por trás não rola e o foco vai para o "Fechar"
@@ -244,6 +385,11 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
         <div className="story-top">
           <Avatar name={group.author.name} profileImage={group.author.profileImage} size={34} />
           <span className="story-who"><strong>{group.mine ? 'Seu story' : group.author.name}</strong><span>{storyAgo(item.createdAt)}</span></span>
+          {item.music && (
+            <button type="button" className="story-icon-btn" aria-label={muted ? 'Ligar o som' : 'Tirar o som'} onClick={() => setMuted(m => !m)}>
+              <Icon name={muted ? 'mute' : 'volume'} size={22} />
+            </button>
+          )}
           <button ref={closeRef} type="button" className="story-icon-btn" aria-label="Fechar" onClick={onClose}><Icon name="close" size={24} /></button>
         </div>
         <div className="story-body" onClick={tap} style={item.imageUrl ? undefined : { background: STORY_BG[item.bg || 'roxo'] }}>
@@ -254,6 +400,20 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
             </>
           ) : <p className="story-bigtext">{item.text}</p>}
         </div>
+        {item.music && (
+          <div className="story-music">
+            <Icon name="music" size={15} />
+            <span className="story-music-name">{item.music.title} · {item.music.artist}</span>
+            {item.music.sourceUrl
+              ? <a href={item.music.sourceUrl} target="_blank" rel="noopener noreferrer" className="story-music-credit">{musicCredit(item.music)}</a>
+              : <span className="story-music-credit">{musicCredit(item.music)}</span>}
+          </div>
+        )}
+        {item.music && blocked && !paused && (
+          <button type="button" className="story-sound-tap" onClick={() => { const a = player(); a?.play().then(() => setBlocked(false)).catch(() => {}); }}>
+            <Icon name="volume" size={18} /> Toque para ouvir
+          </button>
+        )}
         {(group.mine || leader) && (
           <div className="story-bottom">
             {group.mine && (
@@ -307,7 +467,10 @@ export const StoriesBar: React.FC = () => {
   const mine = groups.find(g => g.mine);
   const others = groups.filter(g => !g.mine);
   const ordered = mine ? [mine, ...others] : others;
-  const watch = (g: StoryGroup) => setOpen({ list: ordered.map(x => ({ ...x, items: [...x.items] })), start: ordered.indexOf(g) });
+  const watch = (g: StoryGroup) => {
+    unlockStoryAudio();
+    setOpen({ list: ordered.map(x => ({ ...x, items: [...x.items] })), start: ordered.indexOf(g) });
+  };
 
   return (
     <section className="stories-bar" aria-label="Stories">

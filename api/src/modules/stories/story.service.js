@@ -15,6 +15,88 @@ const BACKGROUNDS = ['roxo', 'azul', 'verde', 'laranja', 'preto'];
 const POSTER_ROLES = ['member', 'leader'];
 const PERSON = { id: true, name: true, profileImage: true };
 
+/* ─── Música ────────────────────────────────────────────────── */
+// Biblioteca do culto: instrumentais do Pixabay (licença livre, sem crédito obrigatório), cortados em
+// trechos de 40 s e servidos pelo nosso próprio site. Sem botão de baixar: tocam só dentro do story.
+const LIBRARY = require('./music-library.json');
+// Openverse (músicas do Jamendo): só licenças que deixam usar junto com a foto e sem fins só pessoais
+const OPENVERSE = 'https://api.openverse.org/v1/audio/';
+const FREE_LICENSES = ['cc0', 'by'];
+const searchCache = new Map();
+const SEARCH_TTL = 60 * 60 * 1000;
+
+const musicLibrary = () => LIBRARY.map(({ id, title, artist, mood, file }) => ({ id, title, artist, mood, url: file, source: 'biblioteca' }));
+
+const openverseFetch = async (url) => {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Fourux/1.0 (https://fourux.com)' }, signal: ctrl.signal });
+    if (res.status === 429) throw new ValidationError('Muitas buscas de música agora. Tente de novo em instantes.');
+    if (!res.ok) throw new ValidationError('A busca de músicas está fora do ar agora. Use a biblioteca do culto.');
+    return await res.json();
+  } catch (error) {
+    if (error instanceof ValidationError) throw error;
+    throw new ValidationError('A busca de músicas está fora do ar agora. Use a biblioteca do culto.');
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+// Só o que pode tocar: licença cc0/by, do Jamendo, com arquivo de áudio em https
+const fromOpenverse = (r) => {
+  const license = String(r?.license || '').toLowerCase();
+  if (!r?.id || !FREE_LICENSES.includes(license) || r.source !== 'jamendo' || !/^https:\/\//.test(r.url || '')) return null;
+  return {
+    id: r.id,
+    title: String(r.title || 'Sem título').slice(0, 120),
+    artist: String(r.creator || 'Artista desconhecido').slice(0, 120),
+    url: r.url,
+    license,
+    licenseUrl: r.license_url || null,
+    sourceUrl: r.foreign_landing_url || null,
+    duration: r.duration ? Math.round(r.duration / 1000) : null,
+    source: 'openverse',
+  };
+};
+
+/** Busca no Openverse (guardada por 1 hora para respeitar o limite de uso sem chave). */
+const searchMusic = async (q) => {
+  const term = String(q || '').trim().slice(0, 60);
+  if (term.length < 2) return [];
+  const key = term.toLowerCase();
+  const hit = searchCache.get(key);
+  if (hit && Date.now() - hit.at < SEARCH_TTL) return hit.items;
+  const params = new URLSearchParams({ q: term, license: FREE_LICENSES.join(','), source: 'jamendo', category: 'music', page_size: '20', mature: 'false' });
+  const data = await openverseFetch(`${OPENVERSE}?${params}`);
+  const items = (data?.results || []).map(fromOpenverse).filter(Boolean);
+  searchCache.set(key, { at: Date.now(), items });
+  if (searchCache.size > 300) searchCache.delete(searchCache.keys().next().value);
+  return items;
+};
+
+/** Confere a música no servidor (nunca confia no que o celular mandou). */
+const resolveMusic = async ({ musicSource, musicId } = {}) => {
+  if (!musicSource && !musicId) return null;
+  if (musicSource === 'biblioteca') {
+    const m = LIBRARY.find((x) => x.id === musicId);
+    if (!m) throw new ValidationError('Música não encontrada na biblioteca');
+    return { musicSource, musicId: m.id, musicTitle: m.title, musicArtist: m.artist, musicUrl: m.file, musicLicense: 'pixabay', musicLicenseUrl: 'https://pixabay.com/service/license-summary/', musicSourceUrl: null };
+  }
+  if (musicSource === 'openverse') {
+    if (!/^[0-9a-f-]{36}$/i.test(String(musicId || ''))) throw new ValidationError('Música inválida');
+    const m = fromOpenverse(await openverseFetch(`${OPENVERSE}${musicId}/`));
+    if (!m) throw new ValidationError('Essa música não tem uma licença que permite usar no story');
+    return { musicSource, musicId: m.id, musicTitle: m.title, musicArtist: m.artist, musicUrl: m.url, musicLicense: m.license, musicLicenseUrl: m.licenseUrl, musicSourceUrl: m.sourceUrl };
+  }
+  throw new ValidationError('Música inválida');
+};
+
+const musicOf = (s) => (s.musicUrl ? {
+  title: s.musicTitle, artist: s.musicArtist, url: s.musicUrl, source: s.musicSource,
+  license: s.musicLicense, licenseUrl: s.musicLicenseUrl, sourceUrl: s.musicSourceUrl,
+} : null);
+
 const canPost = (user) => !!user?.churchId && POSTER_ROLES.includes(user.role) && (!user.status || user.status === 'active');
 
 const uploadIdOf = (url) => String(url || '').match(/\/uploads\/([A-Za-z0-9_-]+)$/)?.[1] || null;
@@ -40,6 +122,7 @@ const list = async (user, now = new Date()) => {
     where: { churchId, expiresAt: { gt: now }, ...(hidden.length && { authorId: { notIn: hidden } }) },
     select: {
       id: true, imageUrl: true, text: true, bg: true, createdAt: true, expiresAt: true, authorId: true,
+      musicSource: true, musicTitle: true, musicArtist: true, musicUrl: true, musicLicense: true, musicLicenseUrl: true, musicSourceUrl: true,
       author: { select: PERSON },
       views: { where: { userId: user.id }, select: { userId: true } },
       _count: { select: { views: true } },
@@ -52,6 +135,7 @@ const list = async (user, now = new Date()) => {
     const mine = s.authorId === user.id;
     groups.get(s.authorId).items.push({
       id: s.id, imageUrl: s.imageUrl, text: s.text, bg: s.bg, createdAt: s.createdAt, expiresAt: s.expiresAt,
+      music: musicOf(s),
       seen: mine || s.views.length > 0,
       ...(mine && { views: s._count.views }),
     });
@@ -63,7 +147,7 @@ const list = async (user, now = new Date()) => {
 };
 
 /** Novo story: foto (já guardada pelo envio de imagens) e/ou texto. */
-const create = async (user, { text, bg } = {}, imageUrl = null, now = new Date()) => {
+const create = async (user, { text, bg, musicSource, musicId } = {}, imageUrl = null, now = new Date()) => {
   try {
     const churchId = requireChurch(user);
     if (!canPost(user)) throw new ForbiddenError('Os stories são para os jovens da comunidade');
@@ -72,7 +156,8 @@ const create = async (user, { text, bg } = {}, imageUrl = null, now = new Date()
     if (clean.length > MAX_TEXT) throw new ValidationError(`O texto pode ter no máximo ${MAX_TEXT} caracteres`);
     const active = await prisma().story.count({ where: { authorId: user.id, expiresAt: { gt: now } } });
     if (active >= MAX_ACTIVE) throw new ValidationError(`Você já tem ${MAX_ACTIVE} stories no ar. Espere algum sair.`);
-    return await prisma().story.create({
+    const music = await resolveMusic({ musicSource, musicId });
+    const created = await prisma().story.create({
       data: {
         churchId,
         authorId: user.id,
@@ -80,9 +165,15 @@ const create = async (user, { text, bg } = {}, imageUrl = null, now = new Date()
         text: clean || null,
         bg: imageUrl ? null : (BACKGROUNDS.includes(bg) ? bg : BACKGROUNDS[0]),
         expiresAt: new Date(now.getTime() + HOURS * 3600 * 1000),
+        ...(music || {}),
       },
-      select: { id: true, imageUrl: true, text: true, bg: true, createdAt: true, expiresAt: true },
+      select: {
+        id: true, imageUrl: true, text: true, bg: true, createdAt: true, expiresAt: true,
+        musicSource: true, musicTitle: true, musicArtist: true, musicUrl: true, musicLicense: true, musicLicenseUrl: true, musicSourceUrl: true,
+      },
     });
+    const { musicSource: _s, musicTitle: _t, musicArtist: _a, musicUrl: _u, musicLicense: _l, musicLicenseUrl: _lu, musicSourceUrl: _su, ...story } = created;
+    return { ...story, music: musicOf(created) };
   } catch (error) {
     // Story recusado: a foto que já tinha sido guardada não fica perdida no banco
     if (imageUrl) await dropImage(imageUrl);
@@ -155,4 +246,4 @@ const startScheduler = () => {
   setTimeout(tick, 60 * 1000).unref?.();
 };
 
-module.exports = { HOURS, MAX_TEXT, MAX_ACTIVE, BACKGROUNDS, canPost, uploadIdOf, list, create, view, viewers, remove, cleanup, startScheduler };
+module.exports = { HOURS, MAX_TEXT, MAX_ACTIVE, BACKGROUNDS, canPost, uploadIdOf, list, create, view, viewers, remove, cleanup, startScheduler, musicLibrary, searchMusic, resolveMusic };

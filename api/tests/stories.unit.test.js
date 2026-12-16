@@ -157,3 +157,51 @@ test('quem eu bloqueei não aparece na minha barra', async () => {
   expect(await stories.list(ana, at(11))).toEqual([]);
   expect((await stories.list(bia, at(11)))).toHaveLength(1);
 });
+
+describe('Música nos stories', () => {
+  const track = (over = {}) => ({
+    id: '2f6e8c1a-1111-4222-8333-944455556666', title: 'Morning Light', creator: 'Ana Música', license: 'by', license_version: '4.0',
+    license_url: 'https://creativecommons.org/licenses/by/4.0/', source: 'jamendo', url: 'https://prod-1.storage.jamendo.com/?trackid=1&format=mp31',
+    foreign_landing_url: 'https://www.jamendo.com/track/1', duration: 180000, ...over,
+  });
+  const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+  afterEach(() => { delete global.fetch; });
+
+  test('biblioteca do culto: 29 instrumentais servidos pelo nosso site', async () => {
+    const lib = stories.musicLibrary();
+    expect(lib).toHaveLength(29);
+    expect(lib.every((m) => m.url.startsWith('/musicas/px-') && m.url.endsWith('.mp3'))).toBe(true);
+    const s = await stories.create(ana, { text: 'Bom dia', musicSource: 'biblioteca', musicId: lib[0].id }, null, at(10));
+    expect(s.music).toMatchObject({ title: lib[0].title, url: lib[0].url, source: 'biblioteca', license: 'pixabay' });
+    expect((await stories.list(bia, at(11)))[0].items[0].music.title).toBe(lib[0].title);
+    await expect(stories.create(ana, { text: 'x', musicSource: 'biblioteca', musicId: 'px-000' }, null, at(10))).rejects.toThrow('não encontrada');
+  });
+
+  test('Openverse: só cc0 e by do Jamendo; o servidor confere a licença', async () => {
+    global.fetch = jest.fn(async () => reply(track()));
+    const s = await stories.create(ana, { text: 'Louvor', musicSource: 'openverse', musicId: track().id }, null, at(10));
+    expect(s.music).toMatchObject({ title: 'Morning Light', artist: 'Ana Música', license: 'by', sourceUrl: 'https://www.jamendo.com/track/1' });
+    expect(global.fetch.mock.calls[0][0]).toBe(`https://api.openverse.org/v1/audio/${track().id}/`);
+    for (const bad of [{ license: 'by-nc' }, { license: 'by-sa' }, { license: 'by-nd' }, { source: 'freesound' }, { url: 'http://x.mp3' }]) {
+      global.fetch = jest.fn(async () => reply(track(bad)));
+      await expect(stories.create(ana, { text: 'x', musicSource: 'openverse', musicId: track().id }, null, at(10))).rejects.toThrow('licença que permite');
+    }
+  });
+
+  test('busca filtra licença e guarda o resultado por 1 hora', async () => {
+    global.fetch = jest.fn(async () => reply({ results: [track(), track({ id: 'b', license: 'by-nc' }), track({ id: 'c', license: 'cc0' })] }));
+    const found = await stories.searchMusic('piano adoração');
+    expect(found.map((m) => m.license)).toEqual(['by', 'cc0']);
+    const url = new URL(global.fetch.mock.calls[0][0]);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ license: 'cc0,by', source: 'jamendo', category: 'music' });
+    await stories.searchMusic('Piano Adoração');
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('Openverse cheio ou fora do ar: mensagem clara e a biblioteca continua', async () => {
+    global.fetch = jest.fn(async () => reply({}, 429));
+    await expect(stories.searchMusic('gospel 429')).rejects.toThrow('Muitas buscas de música');
+    global.fetch = jest.fn(async () => { throw new Error('rede'); });
+    await expect(stories.searchMusic('gospel rede')).rejects.toThrow('Use a biblioteca do culto');
+  });
+});
