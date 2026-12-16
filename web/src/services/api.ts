@@ -699,6 +699,11 @@ export const api = {
   reviewVideo: (id: string, status: 'approved' | 'rejected', reason?: string) =>
     request(`/videos/${id}`, { method: 'PATCH', body: JSON.stringify({ status, reason }) }),
   deleteVideo: (id: string) => request(`/videos/${id}`, { method: 'DELETE' }),
+  // Reações e comentários nos vídeos (cada comunidade vê só os seus)
+  reactToVideo: (id: string, type: string) => request(`/videos/${encodeURIComponent(id)}/react`, { method: 'POST', body: JSON.stringify({ type }) }),
+  unreactVideo: (id: string, type: string) => request(`/videos/${encodeURIComponent(id)}/react`, { method: 'DELETE', body: JSON.stringify({ type }) }),
+  commentVideo: (id: string, content: string) => request(`/videos/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ content }) }),
+  deleteVideoComment: (id: string, commentId: string) => request(`/videos/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' }),
 
   // Denúncias
   createReport: (data: { targetType: 'conversation' | 'community_chat' | 'post' | 'prayer_request' | 'video' | 'profile'; targetId: string; details?: string }) =>

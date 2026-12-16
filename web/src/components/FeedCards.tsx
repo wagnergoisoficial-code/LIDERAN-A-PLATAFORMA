@@ -13,6 +13,7 @@ import AnimatedNumber from './AnimatedNumber';
 import DateChip from './DateChip';
 import { sendReport } from './ReportButton';
 import Chips from './Chips';
+import { api } from '../services/api';
 
 // Respostas rápidas por baixo do campo de comentário (como nas redes sociais)
 const QUICK_COMMENTS = ['Amém 🙏', 'Glória a Deus!', 'Que bênção!', 'Adorei!', 'Ficou top!', 'Ficou lindo!', 'Deus abençoe!', 'Estou orando por você'];
@@ -54,6 +55,9 @@ export interface Video {
   status: 'pending' | 'approved' | 'rejected'; reason?: string | null; createdAt: string;
   author: { id: string; name: string; profileImage?: string | null } | null;
   church: { id: string; name: string } | null;
+  // Reações e comentários da comunidade de quem vê
+  reactions?: PostReactions; myReactions?: string[];
+  comments?: { id: string; content: string; createdAt: string; userId: string; userName: string; userProfileImage?: string | null }[];
 }
 export interface PollOption { id: string; text: string; votes: number; percentage: number; hasVoted: boolean }
 export interface Poll {
@@ -533,6 +537,123 @@ export const DevotionalCard: React.FC<DevotionalCardProps> = ({ devotional, me, 
 );
 
 /* ─── Vídeo ─────────────────────────────────────────────────── */
+/* ─── Curtir, reagir e comentar um vídeo (como numa publicação) ─ */
+const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
+  const [reactions, setReactions] = useState<PostReactions>(video.reactions ?? EMPTY_REACTIONS);
+  const [mine, setMine] = useState<string[]>(video.myReactions ?? []);
+  const [comments, setComments] = useState(video.comments ?? []);
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const manager = isManager(me);
+  const reacted = REACTIONS.filter(r => reactions[r.type] > 0);
+  const fail = (err: any, fallback: string) => UIkit.notification({ message: err?.message || fallback, status: 'danger', pos: 'top-right' });
+
+  // Muda já no ecrã; se o servidor recusar, volta atrás
+  const react = async (type: keyof PostReactions, on: boolean) => {
+    const apply = (add: boolean) => {
+      setReactions(r => ({ ...r, [type]: Math.max(0, r[type] + (add ? 1 : -1)) }));
+      setMine(m => (add ? [...m, type] : m.filter(t => t !== type)));
+    };
+    apply(!on);
+    try {
+      if (on) await api.unreactVideo(video.id, type);
+      else await api.reactToVideo(video.id, type);
+    } catch (err) { apply(on); fail(err, 'Não foi possível reagir'); }
+  };
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = text.trim();
+    if (!t || sending) return;
+    setSending(true);
+    try {
+      const res = await api.commentVideo(video.id, t);
+      setComments(c => [...c, res.data]);
+      setText('');
+    } catch (err) { fail(err, 'Não foi possível comentar'); } finally { setSending(false); }
+  };
+  const remove = async (id: string) => {
+    if (!confirm('Excluir este comentário?')) return;
+    try {
+      await api.deleteVideoComment(video.id, id);
+      setComments(c => c.filter(x => x.id !== id));
+    } catch (err) { fail(err, 'Não foi possível excluir o comentário'); }
+  };
+  const toggle = () => {
+    setOpen(o => !o);
+    if (!open) window.setTimeout(() => input.current?.focus(), 50);
+  };
+
+  return (
+    <>
+      {(reacted.length > 0 || comments.length > 0) && (
+        <div className="post-stats">
+          {reacted.map(r => (
+            <span key={r.type} className={`post-stat is-${r.type}`}>
+              <span className="post-stat-icon" aria-hidden="true"><Icon name={r.icon} size={r.type === 'amen' ? 11 : 17} strokeWidth={r.type === 'amen' ? 2.5 : 1.75} /></span>
+              <span className="visually-hidden">{r.label}:</span>
+              <AnimatedNumber value={reactions[r.type]} />
+            </span>
+          ))}
+          {comments.length > 0 && (
+            <button type="button" className="post-stat is-comments" onClick={toggle} aria-label={`Ver ${plural(comments.length, 'comentário', 'comentários')}`}>
+              <Icon name="comment" size={17} /> <AnimatedNumber value={comments.length} />
+            </button>
+          )}
+        </div>
+      )}
+      <div className="post-actions is-bar">
+        <ReactionBar mine={mine} onReact={react} />
+        <button type="button" className={`reaction-btn${open ? ' is-on' : ''}`} onClick={toggle} aria-expanded={open} aria-controls={`vcomments-${video.id}`}>
+          <Icon name="comment" size={22} /> Comentar
+        </button>
+      </div>
+      {open && (
+        <section className="post-comments" id={`vcomments-${video.id}`} aria-label="Comentários">
+          {comments.length > 0 && (
+            <div className="comment-list list-enter">
+              {comments.map(c => (
+                <div key={c.id} className="comment">
+                  <Avatar name={c.userName} profileImage={c.userProfileImage} size={32} />
+                  <div className="comment-body">
+                    <div className="comment-head">
+                      <Link to={`/profile/${c.userId}`} className="comment-author">{c.userName}</Link>
+                      <time className="comment-time" dateTime={c.createdAt} title={fullDate(c.createdAt)}>{timeAgo(c.createdAt)}</time>
+                    </div>
+                    <p className="comment-text">{c.content}</p>
+                  </div>
+                  {(c.userId === me.id || manager) && (
+                    <button type="button" className="action-btn" aria-label={`Excluir o comentário de ${c.userName}`} title="Excluir comentário" onClick={() => remove(c.id)}>
+                      <Icon name="trash" size={16} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          <form className="comment-form" onSubmit={send}>
+            <Avatar name={me.name} profileImage={me.profileImage} size={32} />
+            <div className="comment-form-field">
+              <input ref={input} type="text" aria-label="Escreva um comentário" placeholder="Escreva um comentário…" maxLength={1000}
+                value={text} onChange={e => setText(e.target.value)} onFocus={() => setFocus(true)}
+                onBlur={() => window.setTimeout(() => setFocus(document.activeElement === input.current), 200)} />
+              <button type="submit" className="action-btn comment-send" aria-label="Enviar comentário" disabled={!text.trim() || sending}>
+                <Icon name="send" size={18} />
+              </button>
+            </div>
+          </form>
+          {focus && (
+            <Chips className="comment-chips" label="Respostas rápidas" items={QUICK_COMMENTS.map(t => ({ key: t, label: t, text: t }))}
+              onPick={t => { setText(c => (c.trim() ? `${c.trim()} ${t}` : t)); input.current?.focus(); }} />
+          )}
+        </section>
+      )}
+    </>
+  );
+};
+
 interface VideoCardProps {
   video: Video;
   me: Me;
@@ -589,6 +710,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
       )}
       {video.status === 'pending' && own && <p className="post-note">Esperando a aprovação do líder. Por enquanto, só você e os líderes veem este vídeo.</p>}
       {video.status === 'rejected' && <p className="post-note">Recusado pelo líder{video.reason ? `: ${video.reason}` : '.'} Só você vê este aviso.</p>}
+      {video.status === 'approved' && !!me.churchId && <VideoEngagement video={video} me={me} />}
     </article>
   );
 };

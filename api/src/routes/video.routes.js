@@ -32,6 +32,20 @@ router.patch('/:id', handle(async (req, res) => {
   res.json({ success: true, message: video.status === 'approved' ? 'Vídeo aprovado' : 'Vídeo recusado', data: video });
 }));
 
+// Reações e comentários (cada comunidade vê só os seus)
+router.post('/:id/react', handle(async (req, res) => {
+  res.json({ success: true, data: await service.react(req.user, req.params.id, req.body?.type) });
+}));
+router.delete('/:id/react', handle(async (req, res) => {
+  res.json({ success: true, data: await service.unreact(req.user, req.params.id, req.body?.type || req.query.type) });
+}));
+router.post('/:id/comments', handle(async (req, res) => {
+  res.status(201).json({ success: true, data: await service.comment(req.user, req.params.id, req.body?.content) });
+}));
+router.delete('/:id/comments/:commentId', handle(async (req, res) => {
+  res.json({ success: true, data: await service.deleteComment(req.user, req.params.id, req.params.commentId) });
+}));
+
 router.delete('/:id', handle(async (req, res) => {
   await service.remove(req.user, req.params.id);
   res.json({ success: true, message: 'Vídeo apagado' });

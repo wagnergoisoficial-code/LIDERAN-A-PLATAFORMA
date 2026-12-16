@@ -159,6 +159,8 @@ model User {
   treeFruits         TreeLink[]         @relation("TreeParent")
   devices            UserDevice[]
   stories            Story[]            @relation("StoryAuthor")
+  videoReactions     VideoReaction[]
+  videoComments      VideoComment[]
   storyViews         StoryView[]
 
   @@index([churchId])
@@ -727,10 +729,43 @@ model Video {
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   churchId     String
   church       Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  reactions    VideoReaction[]
+  comments     VideoComment[]
 
   @@index([status])
   @@index([churchId])
   @@map("videos")
+}
+
+// Reações e comentários nos vídeos. O vídeo aparece para todas as comunidades, mas cada comunidade
+// só vê as reações e os comentários da sua própria gente (pessoas de comunidades diferentes não conversam).
+model VideoReaction {
+  id        String   @id @default(cuid())
+  type      String   // amen, praying, heart, fire, strong
+  churchId  String   // comunidade de quem reagiu
+  createdAt DateTime @default(now())
+  videoId   String
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, userId, type])
+  @@index([videoId, churchId])
+  @@map("video_reactions")
+}
+
+model VideoComment {
+  id        String   @id @default(cuid())
+  content   String
+  churchId  String   // comunidade de quem comentou
+  createdAt DateTime @default(now())
+  videoId   String
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([videoId, churchId])
+  @@map("video_comments")
 }
 
 // Tesouraria: entradas (dízimos, ofertas...) e saídas, em cêntimos

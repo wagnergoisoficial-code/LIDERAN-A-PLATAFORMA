@@ -1,7 +1,12 @@
 const { getPrismaClient } = require('../../config/database');
 const { ValidationError, NotFoundError, ConflictError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, canManageChurch, isLeaderOrAdmin } = require('../../shared/utils/church.util');
-const { notifyUsers, notifyUser } = require('../../shared/utils/notifier');
+const { notifyUsers, notifyUser, preview } = require('../../shared/utils/notifier');
+const points = require('../points/points.service');
+
+// As mesmas reações das publicações
+const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
+const MAX_COMMENT = 1000;
 
 const CATEGORIES = ['pregacao', 'hino', 'membro'];
 const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtube-nocookie.com', 'youtube-nocookie.com'];
@@ -26,7 +31,13 @@ const youtubeId = (link) => {
   return VIDEO_ID.test(id || '') ? id : null;
 };
 
-const format = (video) => ({
+// Só o que a comunidade de quem vê pode ver: reações e comentários da sua própria gente
+const engagement = (churchId) => (churchId ? {
+  reactions: { where: { churchId }, select: { type: true, userId: true } },
+  comments: { where: { churchId }, orderBy: { createdAt: 'asc' }, take: 200, include: { user: { select: { id: true, name: true, profileImage: true } } } },
+} : {});
+
+const format = (video, viewerId = null) => ({
   id: video.id,
   title: video.title,
   description: video.description,
@@ -38,6 +49,12 @@ const format = (video) => ({
   createdAt: video.createdAt,
   author: video.user ? { id: video.user.id, name: video.user.name, profileImage: video.user.profileImage } : null,
   church: video.church ? { id: video.church.id, name: video.church.name } : null,
+  reactions: REACTION_TYPES.reduce((acc, t) => ({ ...acc, [t]: (video.reactions || []).filter((r) => r.type === t).length }), {}),
+  myReactions: (video.reactions || []).filter((r) => r.userId === viewerId).map((r) => r.type),
+  comments: (video.comments || []).map((c) => ({
+    id: c.id, content: c.content, createdAt: c.createdAt, userId: c.userId,
+    userName: c.user?.name || 'Alguém', userProfileImage: c.user?.profileImage || null,
+  })),
 });
 
 // Vídeos: quem é da comunidade envia; o líder aprova; aprovados aparecem para todas as comunidades
@@ -49,7 +66,7 @@ class VideoService {
   async list(user) {
     const approved = await this.prisma.video.findMany({
       where: { status: 'approved' },
-      include: INCLUDE,
+      include: { ...INCLUDE, ...engagement(user.churchId) },
       orderBy: { createdAt: 'desc' },
       take: 300,
     });
@@ -61,7 +78,7 @@ class VideoService {
       include: INCLUDE,
       orderBy: { createdAt: 'asc' },
     });
-    return { videos: approved.map(format), waiting: waiting.map(format) };
+    return { videos: approved.map((v) => format(v, user.id)), waiting: waiting.map((v) => format(v, user.id)) };
   }
 
   async create(user, { url, title, description, category }) {
@@ -135,6 +152,73 @@ class VideoService {
     return format(updated);
   }
 
+  /* ─── Reações e comentários ─────────────────────────────── */
+
+  // Vídeo aprovado que a pessoa pode ver (todas as comunidades veem os aprovados)
+  async findApproved(user, id) {
+    requireChurch(user);
+    const video = await this.prisma.video.findUnique({ where: { id: String(id) }, select: { id: true, title: true, userId: true, churchId: true, status: true } });
+    if (!video || video.status !== 'approved') throw new NotFoundError('Vídeo não encontrado');
+    return video;
+  }
+
+  async react(user, id, type) {
+    if (!REACTION_TYPES.includes(type)) throw new ValidationError('Reação inválida');
+    const video = await this.findApproved(user, id);
+    const before = await this.prisma.videoReaction.count({ where: { videoId: video.id, userId: user.id } });
+    try {
+      await this.prisma.videoReaction.create({ data: { videoId: video.id, userId: user.id, type, churchId: user.churchId } });
+    } catch (error) {
+      if (error?.code !== 'P2002') throw error;
+    }
+    // Só a primeira reação de cada pessoa avisa quem enviou, e só dentro da mesma comunidade
+    if (before === 0 && video.userId !== user.id && video.churchId === user.churchId) {
+      await notifyUser(video.userId, {
+        type: 'reaction', title: `${user.name} reagiu ao seu vídeo`, body: preview(video.title), linkId: video.id, linkType: 'video',
+      });
+    }
+    return { reacted: true };
+  }
+
+  async unreact(user, id, type) {
+    if (!REACTION_TYPES.includes(type)) throw new ValidationError('Reação inválida');
+    const video = await this.findApproved(user, id);
+    await this.prisma.videoReaction.deleteMany({ where: { videoId: video.id, userId: user.id, type } });
+    return { reacted: false };
+  }
+
+  async comment(user, id, content) {
+    const text = typeof content === 'string' ? content.trim() : '';
+    if (!text) throw new ValidationError('Escreva um comentário');
+    if (text.length > MAX_COMMENT) throw new ValidationError(`O comentário pode ter no máximo ${MAX_COMMENT} caracteres`);
+    const video = await this.findApproved(user, id);
+    const c = await this.prisma.videoComment.create({
+      data: { videoId: video.id, userId: user.id, churchId: user.churchId, content: text },
+      include: { user: { select: { id: true, name: true, profileImage: true } } },
+    });
+    if (video.userId !== user.id) {
+      // Mesmo ponto de comentar a publicação de alguém
+      await points.award({ userId: user.id, action: 'comentario', refId: c.id });
+      if (video.churchId === user.churchId) {
+        await notifyUser(video.userId, {
+          type: 'new_comment', title: `${user.name} comentou seu vídeo`, body: preview(text), linkId: video.id, linkType: 'video',
+        });
+      }
+    }
+    return { id: c.id, content: c.content, createdAt: c.createdAt, userId: c.userId, userName: c.user?.name, userProfileImage: c.user?.profileImage || null };
+  }
+
+  // Quem comentou ou a liderança da comunidade de quem comentou
+  async deleteComment(user, id, commentId) {
+    const c = await this.prisma.videoComment.findUnique({ where: { id: String(commentId) } });
+    if (!c || c.videoId !== id) throw new NotFoundError('Comentário não encontrado');
+    if (user.role !== 'admin' && c.churchId !== user.churchId) throw new NotFoundError('Comentário não encontrado');
+    if (c.userId !== user.id && !isLeaderOrAdmin(user)) throw new ForbiddenError('Você só pode excluir os seus comentários');
+    await this.prisma.videoComment.delete({ where: { id: c.id } });
+    await points.revoke({ userId: c.userId, action: 'comentario', refId: c.id });
+    return { removed: true };
+  }
+
   async remove(user, id) {
     const video = await this.prisma.video.findUnique({ where: { id }, include: INCLUDE });
     if (!video) throw new NotFoundError('Vídeo não encontrado');
@@ -147,3 +231,4 @@ class VideoService {
 
 module.exports = new VideoService();
 module.exports.youtubeId = youtubeId;
+module.exports.REACTION_TYPES = REACTION_TYPES;
