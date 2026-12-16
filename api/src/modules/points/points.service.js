@@ -148,12 +148,19 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
  * Zerar o campeonato (ex.: no dia do lançamento): apaga todos os pontos da comunidade.
  * Só o líder, e só escrevendo ZERAR. Não dá para desfazer.
  */
-const reset = async (user, confirm) => {
+const reset = async (user, confirm, { flame = false } = {}) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
   if (!church || !canManageChurch(user, church)) throw new ForbiddenError('Só o líder pode zerar os pontos');
   if (String(confirm || '').trim().toUpperCase() !== 'ZERAR') throw new ValidationError('Para confirmar, escreva ZERAR');
   const { count } = await prisma().pointEvent.deleteMany({ where: { churchId: church.id } });
-  return { deleted: count };
+  // Também os testes da Chama Viva: duplas, convites, dias e missões da comunidade (todos recomeçam do zero)
+  let pairs = 0;
+  if (flame === true) {
+    await prisma().flameDay.deleteMany({ where: { pair: { churchId: church.id } } });
+    pairs = (await prisma().flamePair.deleteMany({ where: { churchId: church.id } })).count;
+    await prisma().flameMission.deleteMany({ where: { user: { churchId: church.id } } });
+  }
+  return { deleted: count, pairs };
 };
 
 module.exports = { RULES, award, revoke, claimForCongregation, scoreboard, reset, dayOf, monthOf, monthBounds };

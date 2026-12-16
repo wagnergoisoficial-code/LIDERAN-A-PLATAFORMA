@@ -27,6 +27,8 @@ const ResetPoints: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState('');
   const [busy, setBusy] = useState(false);
+  // Lançamento: apagar também as duplas e chamas de teste da Chama Viva
+  const [flame, setFlame] = useState(true);
   if (!open) return <button type="button" className="link-btn score-reset-link" onClick={() => setOpen(true)}>Zerar os pontos</button>;
   const ready = word.trim().toUpperCase() === 'ZERAR';
   const reset = async (e: React.FormEvent) => {
@@ -34,11 +36,12 @@ const ResetPoints: React.FC = () => {
     if (!ready) return;
     setBusy(true);
     try {
-      const res = await api.resetPoints(word);
+      const res = await api.resetPoints(word, flame);
       UIkit.notification({ message: res.message || 'Pontos zerados', status: 'success', pos: 'top-right' });
       setOpen(false);
       setWord('');
       announcePoints();
+      if (flame) window.dispatchEvent(new Event('fourux:flame'));
     } catch (err: any) {
       UIkit.notification({ message: err.message || 'Não foi possível zerar', status: 'danger', pos: 'top-right' });
     } finally {
@@ -48,6 +51,10 @@ const ResetPoints: React.FC = () => {
   return (
     <form className="score-reset" onSubmit={reset}>
       <p><strong>Zerar todos os pontos?</strong> O placar das igrejas e os pontos de cada jovem voltam a zero. Não dá para desfazer.</p>
+      <label className="anon-toggle" style={{ marginBottom: '10px' }}>
+        <input type="checkbox" checked={flame} onChange={e => setFlame(e.target.checked)} />
+        <span><strong>Apagar também os testes da Chama Viva</strong><span className="form-hint">Duplas, convites e chamas: todos começam do zero.</span></span>
+      </label>
       <label className="form-label" htmlFor="score-reset-word">Para confirmar, escreva ZERAR</label>
       <div className="score-reset-row">
         <input id="score-reset-word" className="form-input" autoComplete="off" value={word} onChange={e => setWord(e.target.value)} placeholder="ZERAR" />

@@ -616,7 +616,7 @@ export const api = {
   setCounselor: (userId: string, counselor: boolean) => request(`/counsel/counselors/${userId}`, { method: 'PUT', body: JSON.stringify({ counselor }) }),
   getCounselReport: (quarter?: string) => request(`/counsel/report${quarter ? `?quarter=${encodeURIComponent(quarter)}` : ''}`),
   // Só o líder: zera o campeonato (escrevendo ZERAR)
-  resetPoints: (confirm: string) => request('/points/reset', { method: 'POST', body: JSON.stringify({ confirm }) }),
+  resetPoints: (confirm: string, flame = false) => request('/points/reset', { method: 'POST', body: JSON.stringify({ confirm, flame }) }),
   answerDailyQuestion: (option: number) => request('/engage/daily-question/answer', { method: 'POST', body: JSON.stringify({ option }) }),
   getScheduledQuestions: () => request('/engage/daily-question/scheduled'),
   scheduleDailyQuestion: (data: { day: string; question: string; options: string[]; answerIndex?: number | null }) =>

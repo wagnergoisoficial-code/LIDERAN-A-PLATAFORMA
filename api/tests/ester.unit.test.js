@@ -105,7 +105,7 @@ describe('zerar os pontos', () => {
     await expect(points.reset(vice, 'ZERAR')).rejects.toThrow('Só o líder');
     await expect(points.reset(lider, 'zera')).rejects.toThrow('escreva ZERAR');
     expect(db.deleted).toHaveLength(0);
-    await expect(points.reset(lider, ' zerar ')).resolves.toEqual({ deleted: 42 });
+    await expect(points.reset(lider, ' zerar ')).resolves.toEqual({ deleted: 42, pairs: 0 });
     expect(db.deleted).toEqual([{ where: { churchId: 'c1' } }]);
   });
 });
@@ -119,5 +119,24 @@ describe('posts dos setores no topo do feed', () => {
     expect(sector.sector).toEqual({ not: null });
     const days = (Date.now() - sector.createdAt.gte.getTime()) / (24 * 60 * 60 * 1000);
     expect(Math.round(days)).toBe(7);
+  });
+});
+
+describe('zerar também os testes da Chama Viva', () => {
+  test('com a opção: apaga duplas, dias e missões da comunidade; sem a opção: só os pontos', async () => {
+    const prismaMock = getPrismaClient();
+    const calls = [];
+    prismaMock.flameDay = { deleteMany: async (a) => { calls.push(['dias', a]); return { count: 9 }; } };
+    prismaMock.flamePair = { deleteMany: async (a) => { calls.push(['duplas', a]); return { count: 3 }; } };
+    prismaMock.flameMission = { deleteMany: async (a) => { calls.push(['missões', a]); return { count: 20 }; } };
+    await expect(points.reset(lider, 'ZERAR')).resolves.toEqual({ deleted: 42, pairs: 0 });
+    expect(calls).toEqual([]);
+    await expect(points.reset(lider, 'ZERAR', { flame: true })).resolves.toEqual({ deleted: 42, pairs: 3 });
+    expect(calls).toEqual([
+      ['dias', { where: { pair: { churchId: 'c1' } } }],
+      ['duplas', { where: { churchId: 'c1' } }],
+      ['missões', { where: { user: { churchId: 'c1' } } }],
+    ]);
+    await expect(points.reset(vice, 'ZERAR', { flame: true })).rejects.toThrow('Só o líder');
   });
 });

@@ -37,8 +37,9 @@ router.post('/bible', readLimiter, handle(async (req, res) => {
 
 // Zerar o campeonato (só o líder, escrevendo ZERAR)
 router.post('/reset', handle(async (req, res) => {
-  const result = await points.reset(req.user, req.body?.confirm);
-  res.json({ success: true, message: 'Pontos zerados. O campeonato recomeçou.', data: result });
+  const flame = req.body?.flame === true;
+  const result = await points.reset(req.user, req.body?.confirm, { flame });
+  res.json({ success: true, message: flame ? 'Pontos e Chama Viva zerados. Tudo recomeçou.' : 'Pontos zerados. O campeonato recomeçou.', data: result });
 }));
 
 module.exports = router;
