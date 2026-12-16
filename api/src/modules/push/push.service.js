@@ -59,6 +59,7 @@ const unsubscribe = async (user, endpoint) => {
 const urlFor = (linkType, linkId) => {
   if (linkType === 'conversation' && linkId) return `/messages?c=${encodeURIComponent(linkId)}`;
   if (linkType === 'idea') return '/ideias';
+  if (linkType === 'flame') return '/chama';
   return '/';
 };
 

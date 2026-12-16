@@ -14,6 +14,7 @@ import { PropheticButton } from '../components/Prophetic';
 import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
 import { CounselButton } from '../components/Counsel';
 import PushPrompt from '../components/PushPrompt';
+import { FlameCard } from '../components/Flame';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -728,6 +729,8 @@ const Feed = () => {
         {/* Placar das igrejas, fixo no topo do feed */}
         <Scoreboard />
 
+        {/* Chama Viva: a dupla do dia, no topo do feed */}
+        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <FlameCard me={{ id: user.id, name: user.name, profileImage: user.profileImage }} />}
         {/* Live no ar: a palavra-código vale só enquanto dura */}
         {!!user.churchId && <LiveCodeCard />}
         {/* Notificações no celular (no iPhone, o passo a passo da tela de início) */}

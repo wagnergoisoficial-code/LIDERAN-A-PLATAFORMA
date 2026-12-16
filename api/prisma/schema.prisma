@@ -51,6 +51,7 @@ model Church {
   dailyQuestions DailyQuestion[]
   liveCodes      LiveCode[]
   counselRequests CounselRequest[]
+  flamePairs     FlamePair[]
   songs          Song[]
   rollCalls      RollCall[]
 
@@ -145,6 +146,9 @@ model User {
   liveCodeClaims     LiveCodeClaim[]
   counselAsked       CounselRequest[]   @relation("CounselYouth")
   pushSubscriptions  PushSubscription[]
+  flameInvites       FlamePair[]        @relation("FlameInviter")
+  flameInvited       FlamePair[]        @relation("FlameInvitee")
+  flameMissions      FlameMission[]
   counselReceived    CounselRequest[]   @relation("CounselCounselor")
 
   @@index([churchId])
@@ -1145,4 +1149,65 @@ model AppSetting {
   createdAt DateTime @default(now())
 
   @@map("app_settings")
+}
+
+// Chama Viva: dupla de dois jovens da mesma comunidade. Todo dia cada um faz a missão de 1 minuto
+// (versículo do dia + pergunta do dia); se os dois fizerem no mesmo dia, a chama sobe 1.
+// Os dias são do fuso da igreja (o mesmo do campeonato), nunca do telemóvel.
+model FlamePair {
+  id             String    @id @default(cuid())
+  status         String    // pending | active | declined | canceled | ended
+  runStart       String?   // AAAA-MM-DD: primeiro dia da chama atual (ao aceitar ou ao reacender)
+  evaluatedUntil String?   // último dia já fechado (aceso, folga ou apagou)
+  count          Int       @default(0) // dias acesos da chama atual, até evaluatedUntil
+  record         Int       @default(0) // maior chama da dupla (fica para sempre)
+  outDay         String?   // a chama apagou neste dia (até reacenderem)
+  outCount       Int?      // quantos dias tinha quando apagou
+  acceptedAt     DateTime?
+  endedById      String?
+  endedAt        DateTime?
+  cooldownDay    String?   // quem encerrou só forma outra dupla depois deste dia
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  churchId       String
+  church         Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  inviterId      String
+  inviter        User      @relation("FlameInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  inviteeId      String
+  invitee        User      @relation("FlameInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  days           FlameDay[]
+
+  @@index([churchId, status])
+  @@index([inviterId, status])
+  @@index([inviteeId, status])
+  @@map("flame_pairs")
+}
+
+// Um dia fechado da dupla: lit (os dois fizeram), grace (folga da semana) ou out (apagou)
+model FlameDay {
+  id     String    @id @default(cuid())
+  day    String
+  state  String
+  count  Int       // a chama depois deste dia
+  pairId String
+  pair   FlamePair @relation(fields: [pairId], references: [id], onDelete: Cascade)
+
+  @@unique([pairId, day])
+  @@map("flame_days")
+}
+
+// A missão de cada pessoa por dia: o versículo (leu ou ouviu) e, com a pergunta do dia respondida, feita
+model FlameMission {
+  id      String    @id @default(cuid())
+  day     String
+  verseAt DateTime?
+  doneAt  DateTime?
+  nudges  Int       @default(0) // quantas vezes usou o "Chamar" neste dia
+  userId  String
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@index([day])
+  @@map("flame_missions")
 }

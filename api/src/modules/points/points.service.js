@@ -20,6 +20,12 @@ const RULES = {
   palavra: { points: 1, cap: 1, group: 'palavra', label: 'Enviar uma palavra profética' },
   pergunta: { points: 3, cap: 1, group: 'pergunta', label: 'Responder a pergunta do dia' },
   live: { points: 10, cap: 2, group: 'live', label: 'Digitar a palavra-código da live' },
+  // Chama Viva: cada dia aceso da dupla e os marcos (7, 21, 40 e 100 dias)
+  chama: { points: 2, cap: 1, group: 'chama', label: 'Dia de Chama Viva acesa (dupla)' },
+  chama_7: { points: 10, cap: 1, group: 'chama_marco', label: 'Chama Viva: 7 dias' },
+  chama_21: { points: 25, cap: 1, group: 'chama_marco', label: 'Chama Viva: 21 dias' },
+  chama_40: { points: 50, cap: 1, group: 'chama_marco', label: 'Chama Viva: 40 dias' },
+  chama_100: { points: 100, cap: 1, group: 'chama_marco', label: 'Chama Viva: 100 dias' },
 };
 
 const prisma = () => getPrismaClient();

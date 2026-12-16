@@ -39,6 +39,8 @@ export const DailyQuestionCard = () => {
       const res = await api.answerDailyQuestion(option);
       setQ(res.data);
       if (res.data?.points) announcePoints();
+      // Chama Viva: a pergunta é metade da missão do dia
+      window.dispatchEvent(new Event('fourux:flame'));
     } catch (err: any) {
       setError(err.message || 'Não foi possível responder');
     } finally {

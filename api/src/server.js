@@ -31,6 +31,8 @@ class Server {
         console.log(
           `✅ Server running on port ${config.app.port} (${config.app.nodeEnv})`
         );
+        // Chama Viva: o aviso das 20h (uma vez por dia)
+        require('./modules/flame/flame.service').startScheduler();
       });
 
       // Graceful shutdown

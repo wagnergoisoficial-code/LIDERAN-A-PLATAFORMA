@@ -1,0 +1,60 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import UIkit from 'uikit';
+import { api } from '../services/api';
+import Avatar from '../components/Avatar';
+import Icon from '../components/Icon';
+import PageHeader from '../components/PageHeader';
+import { firstName, flameChanged } from '../components/Flame';
+
+interface Candidate { id: string; name: string; profileImage?: string | null; available: boolean; note: string | null }
+const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Convidar: os jovens da comunidade, com busca por nome. Quem já tem dupla aparece, mas não dá para chamar. */
+const ChamaConvidar = () => {
+  const navigate = useNavigate();
+  const [list, setList] = useState<Candidate[] | null>(null);
+  const [search, setSearch] = useState('');
+  const [busy, setBusy] = useState('');
+
+  useEffect(() => { api.getFlameCandidates().then(res => setList(res.data || [])).catch(() => setList([])); }, []);
+  const shown = useMemo(() => {
+    const q = plain(search.trim());
+    return (list || []).filter(c => !q || plain(c.name).includes(q));
+  }, [list, search]);
+
+  const invite = async (c: Candidate) => {
+    setBusy(c.id);
+    try {
+      await api.flameInvite(c.id);
+      UIkit.notification({ message: `Convite enviado para ${firstName(c.name)} 🔥`, status: 'success', pos: 'top-right' });
+      flameChanged();
+      navigate('/chama');
+    } catch (err: any) {
+      UIkit.notification({ message: err.message || 'Não foi possível convidar', status: 'danger', pos: 'top-right' });
+      setBusy('');
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader title="Convidar para a Chama Viva" subtitle="Escolha um amigo da comunidade. Ele recebe o convite e aceita ou recusa." />
+      <input className="form-input flame-search" placeholder="Buscar pelo nome" aria-label="Buscar pelo nome" value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" />
+      <section className="card flame-people">
+        {list === null ? <span uk-spinner="ratio: 0.7"></span> : shown.length === 0 ? (
+          <p className="muted" style={{ margin: 0 }}>{search ? 'Ninguém com esse nome na comunidade.' : 'Ninguém para convidar ainda.'}</p>
+        ) : shown.map(c => (
+          <div key={c.id} className={`flame-person${c.available ? '' : ' is-off'}`}>
+            <Avatar name={c.name} profileImage={c.profileImage} size={42} />
+            <span className="flame-person-name"><strong className="truncate">{c.name}</strong>{c.note && <span className="muted">{c.note}</span>}</span>
+            <button type="button" className="form-btn primary" disabled={!c.available || !!busy || c.note === 'Convite enviado'} onClick={() => invite(c)}>
+              {busy === c.id ? '…' : <><Icon name="fire" size={16} /> Convidar</>}
+            </button>
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+};
+
+export default ChamaConvidar;

@@ -596,6 +596,14 @@ export const api = {
     request('/conversations/prophetic', { method: 'POST', body: JSON.stringify(data) }),
   // Pergunta do dia e palavra-código da live
   getDailyQuestion: () => request('/engage/daily-question'),
+  // Chama Viva
+  getFlame: () => request('/flame'),
+  flameVerse: () => request('/flame/verse', { method: 'POST' }),
+  getFlameCandidates: () => request('/flame/candidates'),
+  getFlameRanking: () => request('/flame/ranking'),
+  getFlameProfile: (userId: string) => request(`/flame/user/${userId}`),
+  flameInvite: (userId: string) => request('/flame/invite', { method: 'POST', body: JSON.stringify({ userId }) }),
+  flameAction: (id: string, action: 'accept' | 'decline' | 'cancel' | 'end' | 'relight' | 'nudge') => request(`/flame/${id}/${action}`, { method: 'POST' }),
   // Notificações no celular
   getPushPublicKey: () => request('/push/public-key'),
   subscribePush: (subscription: PushSubscriptionJSON) => request('/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription }) }),

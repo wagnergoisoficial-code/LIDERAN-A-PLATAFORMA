@@ -52,6 +52,8 @@ import VerticeQuestion from './pages/panel/VerticeQuestion';
 import VerticeLive from './pages/panel/VerticeLive';
 import SectorPost from './pages/panel/SectorPost';
 import Counselors from './pages/panel/Counselors';
+import Chama from './pages/Chama';
+import ChamaConvidar from './pages/ChamaConvidar';
 import { hasPanel, panelLabel } from './lib/cargos';
 import { Badges, BadgeContext, NO_BADGES } from './lib/badges';
 
@@ -121,6 +123,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   idea: '/ideias',
   visitors: '/painel/presenca',
   live: '/',
+  flame: '/chama',
 };
 
 // Para o administrador, os avisos de líderes e contas abrem a consola
@@ -710,6 +713,8 @@ export default function App() {
       <Route path="/posts" element={<PrivateRoute><Posts /></PrivateRoute>} />
       <Route path="/comunidade" element={<PrivateRoute><Community /></PrivateRoute>} />
       <Route path="/ideias" element={<PrivateRoute><Ideas /></PrivateRoute>} />
+      <Route path="/chama" element={<PrivateRoute><Chama /></PrivateRoute>} />
+      <Route path="/chama/convidar" element={<PrivateRoute><ChamaConvidar /></PrivateRoute>} />
       <Route path="/events" element={<PrivateRoute><Events /></PrivateRoute>} />
       <Route path="/chat" element={<PrivateRoute><Chat /></PrivateRoute>} />
       <Route path="/messages" element={<PrivateRoute><Messages /></PrivateRoute>} />

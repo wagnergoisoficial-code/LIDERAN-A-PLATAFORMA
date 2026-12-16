@@ -138,6 +138,12 @@ const answer = async (user, option, now = new Date()) => {
     // Já tinha respondido: fica a primeira resposta
     if (error?.code !== 'P2002') throw error;
   }
+  // Chama Viva: a pergunta é metade da missão do dia (nunca faz falhar a resposta)
+  try {
+    await require('../flame/flame.service').progress(user, now);
+  } catch (error) {
+    console.error('Chama Viva: não foi possível conferir a missão:', error.message);
+  }
   return { ...(await format(question, user)), points: awarded?.points || 0 };
 };
 
