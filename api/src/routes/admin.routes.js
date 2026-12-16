@@ -5,6 +5,7 @@ const { getPrismaClient } = require('../config/database');
 const { textContains } = require('../shared/utils/query.util');
 const { notifyUser } = require('../shared/utils/notifier');
 const { NotFoundError, ForbiddenError, ValidationError } = require('../shared/errors/AppError');
+const { ageFrom } = require('../shared/utils/minor.util');
 
 // Administração da plataforma: só o administrador (role admin) entra
 const router = express.Router();
@@ -146,6 +147,24 @@ router.post('/users/:id/moderation', handle(async (req, res) => {
     }
     data = { status: 'active', suspendedUntil: null, statusReason: null };
     notice = { type: 'account_reactivated', title: 'A sua conta foi reativada', body: 'Já pode usar a Fourux de novo.' };
+  } else if (action === 'make_member') {
+    // Quem criou conta de líder por engano (era para entrar como jovem): passa a jovem de uma comunidade,
+    // com o mesmo e-mail e a mesma senha. Só para contas sem comunidade e que não lideram nenhuma.
+    const church = await prisma.church.findUnique({ where: { id: String(req.body?.churchId || '') }, select: { id: true, name: true } });
+    if (!church) throw new ValidationError('Escolha a comunidade');
+    if (target.churchId) throw new ValidationError('Esta pessoa já faz parte de uma comunidade');
+    if (!['leader', 'member'].includes(target.role)) throw new ValidationError('Só contas de líder ou de jovem podem passar a jovem');
+    if (await prisma.church.findFirst({ where: { leaderID: target.id }, select: { id: true } })) {
+      throw new ValidationError('Esta pessoa lidera uma comunidade e não pode passar a jovem');
+    }
+    const { birthDate } = await prisma.user.findUnique({ where: { id: target.id }, select: { birthDate: true } });
+    const age = birthDate ? ageFrom(birthDate) : null;
+    if (age !== null && age < 18) {
+      throw new ValidationError('Menor de 18 anos: a liderança da comunidade cadastra, com a autorização dos responsáveis');
+    }
+    data = { role: 'member', churchId: church.id, cargo: null, leaderVerifiedAt: null };
+    notice = { type: 'church_joined', title: `Você agora faz parte da ${church.name}`, body: 'Entre com o mesmo e-mail e a mesma senha.' };
+    req.makeMemberChurch = church;
   } else if (action === 'revoke_verification') {
     if (target.role !== 'leader' || !target.leaderVerifiedAt) throw new ValidationError('Esta pessoa não é um líder verificado');
     if (!reason) throw new ValidationError('Indique o motivo');
@@ -158,8 +177,15 @@ router.post('/users/:id/moderation', handle(async (req, res) => {
   const [updated] = await prisma.$transaction([
     prisma.user.update({ where: { id: target.id }, data, select: { ...PERSON, church: { select: { name: true } } } }),
     prisma.moderationAction.create({
-      data: { action, reason, until, churchId: target.churchId || null, userId: target.id, actorId: req.user.id },
+      data: { action, reason, until, churchId: target.churchId || req.makeMemberChurch?.id || null, userId: target.id, actorId: req.user.id },
     }),
+    // Pedido de verificação de líder à espera deixa de valer: a pessoa agora é jovem
+    ...(action === 'make_member'
+      ? [prisma.leaderVerification.updateMany({
+          where: { userId: target.id, status: 'pending' },
+          data: { status: 'rejected', reason: 'A conta passou a jovem da comunidade', reviewedAt: new Date(), reviewedById: req.user.id },
+        })]
+      : []),
     // O pedido aprovado passa a recusado, com o motivo: o líder pode enviar um novo
     ...(action === 'revoke_verification'
       ? [prisma.leaderVerification.updateMany({

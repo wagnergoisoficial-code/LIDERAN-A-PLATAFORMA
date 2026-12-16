@@ -113,7 +113,7 @@ const PeopleTable = ({ people, actionsFor }: { people: Person[]; actionsFor?: (p
   </div>
 );
 
-type DialogKind = 'message' | 'suspend' | 'block' | 'revoke';
+type DialogKind = 'message' | 'suspend' | 'block' | 'revoke' | 'member';
 const SUSPENSION_DAYS = [1, 3, 7, 15, 30, 90];
 const DIALOG: Record<DialogKind, { title: string; field: string; submit: string; danger?: boolean; hint: string; placeholder: string }> = {
   message: {
@@ -131,6 +131,11 @@ const DIALOG: Record<DialogKind, { title: string; field: string; submit: string;
     hint: 'A conta fica bloqueada até ser reativada. A pessoa vê este motivo quando tenta entrar.',
     placeholder: 'Ex.: Comportamento inapropriado repetido.',
   },
+  member: {
+    title: 'Passar para jovem da comunidade', field: 'Comunidade', submit: 'Passar para jovem',
+    hint: 'Para quem criou conta de líder por engano. A pessoa vira jovem da comunidade escolhida e entra com o mesmo e-mail e a mesma senha. Menores de 18 anos não: a liderança cadastra com os responsáveis.',
+    placeholder: '',
+  },
   revoke: {
     title: 'Retirar verificação de líder', field: 'Motivo', submit: 'Retirar verificação', danger: true,
     hint: 'O líder deixa de estar verificado e recebe este motivo. Pode enviar um pedido novo.',
@@ -144,8 +149,15 @@ const usePersonActions = (onChanged: () => void) => {
   const [text, setText] = useState('');
   const [days, setDays] = useState(7);
   const [busy, setBusy] = useState(false);
+  const [churches, setChurches] = useState<{ id: string; name: string }[] | null>(null);
+  const [churchId, setChurchId] = useState('');
 
-  const open = (kind: DialogKind, person: Person) => { setDialog({ kind, person }); setText(''); setDays(7); };
+  const open = (kind: DialogKind, person: Person) => {
+    setDialog({ kind, person }); setText(''); setDays(7); setChurchId('');
+    if (kind === 'member' && churches === null) {
+      api.getAdminChurches().then((res) => setChurches((res.data || []).map((c: any) => ({ id: c.id, name: c.name })))).catch(() => setChurches([]));
+    }
+  };
   const done = (message: string) => {
     UIkit.notification({ message, status: 'success', pos: 'top-right' });
     setDialog(null);
@@ -171,15 +183,23 @@ const usePersonActions = (onChanged: () => void) => {
     ...(p.role === 'leader' && p.leaderVerifiedAt
       ? [{ label: 'Retirar verificação de líder', icon: 'shield' as const, danger: true, onSelect: () => open('revoke', p) }]
       : []),
+    // Conta de líder criada por engano (sem comunidade): vira jovem de uma comunidade
+    ...((p.role === 'leader' || p.role === 'member') && !p.church
+      ? [{ label: 'Passar para jovem da comunidade', icon: 'users' as const, onSelect: () => open('member', p) }]
+      : []),
   ];
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!dialog || !text.trim()) return;
+    if (!dialog) return;
     const { kind, person } = dialog;
+    if (kind === 'member' ? !churchId : !text.trim()) return;
     setBusy(true);
     try {
-      if (kind === 'message') {
+      if (kind === 'member') {
+        await api.moderateAsAdmin(person.id, { action: 'make_member', churchId });
+        done(`${person.name} agora é jovem da ${churches?.find((c) => c.id === churchId)?.name || 'comunidade'}`);
+      } else if (kind === 'message') {
         await api.sendAdminMessage(person.id, text);
         done(`Mensagem enviada a ${person.name}`);
       } else if (kind === 'suspend') {
@@ -207,7 +227,7 @@ const usePersonActions = (onChanged: () => void) => {
       onSubmit={submit}
       footer={<>
         <button type="button" className="uk-button uk-button-default" onClick={() => setDialog(null)}>Cancelar</button>
-        <button type="submit" className={`uk-button ${config.danger ? 'uk-button-danger' : 'uk-button-primary'}`} disabled={busy || !text.trim()}>
+        <button type="submit" className={`uk-button ${config.danger ? 'uk-button-danger' : 'uk-button-primary'}`} disabled={busy || (dialog.kind === 'member' ? !churchId : !text.trim())}>
           {busy ? <span uk-spinner="ratio: 0.5"></span> : config.submit}
         </button>
       </>}
@@ -220,12 +240,26 @@ const usePersonActions = (onChanged: () => void) => {
           </select>
         </div>
       )}
-      <div className="admin-field">
-        <label className="form-label" htmlFor="admin-text">{config.field}</label>
-        <textarea id="admin-text" className="uk-textarea" rows={4} maxLength={500} value={text} placeholder={config.placeholder}
-          onChange={(e) => setText(e.target.value)} data-autofocus required />
-        <p className="form-hint">{config.hint} <span className="muted">{text.length}/500</span></p>
-      </div>
+      {dialog.kind === 'member' ? (
+        <div className="admin-field">
+          <p style={{ marginTop: 0 }}>{dialog.person.email}</p>
+          <label className="form-label" htmlFor="admin-church">{config.field}</label>
+          {churches === null ? <span uk-spinner="ratio: 0.6"></span> : (
+            <select id="admin-church" className="uk-select" value={churchId} onChange={(e) => setChurchId(e.target.value)} data-autofocus required>
+              <option value="">Escolha a comunidade</option>
+              {churches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          )}
+          <p className="form-hint">{config.hint}</p>
+        </div>
+      ) : (
+        <div className="admin-field">
+          <label className="form-label" htmlFor="admin-text">{config.field}</label>
+          <textarea id="admin-text" className="uk-textarea" rows={4} maxLength={500} value={text} placeholder={config.placeholder}
+            onChange={(e) => setText(e.target.value)} data-autofocus required />
+          <p className="form-hint">{config.hint} <span className="muted">{text.length}/500</span></p>
+        </div>
+      )}
     </Modal>
   );
 
