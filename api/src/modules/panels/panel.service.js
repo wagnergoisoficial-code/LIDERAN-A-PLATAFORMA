@@ -337,6 +337,8 @@ module.exports = {
     const added = saved.presentIds.filter((u) => !before.includes(u));
     const removed = before.filter((u) => !saved.presentIds.includes(u));
     for (const userId of added) await points.award({ userId, action: 'presenca', refId: saved.id, day });
+    // Árvore da Mocidade: quem veio ao culto deixa dourado o fruto de quem o trouxe
+    for (const userId of added) await require('../tree/tree.service').onPresence(userId);
     for (const userId of removed) await points.revoke({ userId, action: 'presenca', refId: saved.id });
     return saved;
   },

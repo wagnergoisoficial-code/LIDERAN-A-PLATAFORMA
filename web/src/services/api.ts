@@ -58,6 +58,22 @@ const handleResponse = async (response: Response) => {
   return data;
 };
 
+// Marca deste aparelho (aleatória, guardada no navegador): conta repetida no mesmo celular não vira fruto na Árvore
+const DEVICE_KEY = 'fx_device';
+export const deviceId = () => {
+  try {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!id) {
+      id = ((window.crypto as any)?.randomUUID?.() || `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`).replace(/[^A-Za-z0-9_-]/g, '');
+      localStorage.setItem(DEVICE_KEY, id as string);
+    }
+    return id as string;
+  } catch {
+    return '';
+  }
+};
+const withDevice = (init: RequestInit = {}): RequestInit => ({ ...init, headers: { ...getHeaders(), 'X-Device': deviceId() } });
+
 const request = (path: string, init: RequestInit = {}) =>
   fetch(`${BASE_URL}${path}`, { headers: getHeaders(), ...init })
     .catch(() => { throw { message: 'Não foi possível conectar ao servidor', statusCode: 0 }; })
@@ -597,6 +613,15 @@ export const api = {
   // Pergunta do dia e palavra-código da live
   getDailyQuestion: () => request('/engage/daily-question'),
   // Chama Viva
+  // Árvore da Mocidade
+  getTree: () => request('/tree', withDevice()),
+  getTreeProfile: (userId: string) => request(`/tree/user/${encodeURIComponent(userId)}`),
+  treePeople: (q: string) => request(`/tree/people?q=${encodeURIComponent(q)}`),
+  treeOrigin: (type: string, userId?: string) => request('/tree/origin', withDevice({ method: 'POST', body: JSON.stringify({ type, userId }) })),
+  treeAnswer: (id: string, yes: boolean) => request(`/tree/requests/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ yes }) }),
+  getChurchTree: () => request('/tree/church'),
+  treeRemove: (id: string) => request(`/tree/links/${encodeURIComponent(id)}/remove`, { method: 'POST' }),
+  treeRelease: (id: string) => request(`/tree/links/${encodeURIComponent(id)}/release`, { method: 'POST' }),
   getFlame: () => request('/flame'),
   flameVerse: () => request('/flame/verse', { method: 'POST' }),
   getFlameCandidates: () => request('/flame/candidates'),
@@ -647,7 +672,7 @@ export const api = {
   regenerateChurchInvite: (churchId: string) => request(`/churches/${churchId}/invite`, { method: 'POST' }),
   getInvite: (code: string) => request(`/invites/${encodeURIComponent(code)}`),
   registerByInvite: (code: string, data: any) =>
-    request(`/invites/${encodeURIComponent(code)}/register`, { method: 'POST', body: JSON.stringify(data) }),
+    request(`/invites/${encodeURIComponent(code)}/register`, withDevice({ method: 'POST', body: JSON.stringify(data) })),
 
   // Vídeos (links do YouTube), aprovados pelo líder
   getVideos: () => request(`/videos`),

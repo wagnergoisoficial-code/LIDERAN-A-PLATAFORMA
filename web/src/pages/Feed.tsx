@@ -15,6 +15,7 @@ import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
 import { CounselButton } from '../components/Counsel';
 import PushPrompt from '../components/PushPrompt';
 import { FlameCard } from '../components/Flame';
+import { TreeFeedCard } from '../components/Tree';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -731,6 +732,8 @@ const Feed = () => {
 
         {/* Chama Viva: a dupla do dia, no topo do feed */}
         {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <FlameCard me={{ id: user.id, name: user.name, profileImage: user.profileImage }} />}
+        {/* Árvore da Mocidade: "Você trouxe…?" ou "Quem te trouxe?" (some depois de respondido) */}
+        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <TreeFeedCard />}
         {/* Live no ar: a palavra-código vale só enquanto dura */}
         {!!user.churchId && <LiveCodeCard />}
         {/* Notificações no celular (no iPhone, o passo a passo da tela de início) */}

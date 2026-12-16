@@ -52,6 +52,7 @@ model Church {
   liveCodes      LiveCode[]
   counselRequests CounselRequest[]
   flamePairs     FlamePair[]
+  treeLinks      TreeLink[]
   songs          Song[]
   rollCalls      RollCall[]
 
@@ -80,6 +81,8 @@ model User {
   gender            String?   // masculino | feminino
   // Atende o "Precisa conversar?" (o líder marca quem é)
   counselor         Boolean   @default(false)
+  // Árvore da Mocidade: resposta a "Quem te trouxe?" (pessoa | sozinho | familia | outra); vazio = ainda não respondeu
+  treeOrigin        String?
   bio               String?
   skills            String? // JSON string of skills
   profileImage      String?
@@ -150,6 +153,9 @@ model User {
   flameInvited       FlamePair[]        @relation("FlameInvitee")
   flameMissions      FlameMission[]
   counselReceived    CounselRequest[]   @relation("CounselCounselor")
+  treeRoots          TreeLink[]         @relation("TreeChild")
+  treeFruits         TreeLink[]         @relation("TreeParent")
+  devices            UserDevice[]
 
   @@index([churchId])
   @@index([congregationId])
@@ -1210,4 +1216,47 @@ model FlameMission {
   @@unique([userId, day])
   @@index([day])
   @@map("flame_missions")
+}
+
+// Árvore da Mocidade: quem trouxe quem para a igreja. Um fruto nasce quando a pessoa cria a conta
+// (pelo link pessoal, na hora; ou escolhendo no app, depois do "Sim" de quem trouxe) e fica dourado
+// quando ela vem ao culto. Se a pessoa sair ou apagar a conta, vira "um fruto" e a contagem fica.
+model TreeLink {
+  id          String    @id @default(cuid())
+  source      String    // link (convite pessoal) | choice (escolheu no app)
+  status      String    // pending | confirmed | rejected | cancelled | blocked | removed
+  blockReason String?   // conta repetida (mesmo aparelho ou mesmo e-mail)
+  confirmedAt DateTime?
+  goldenAt    DateTime? // a pessoa veio ao culto
+  removedById String?
+  removedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  churchId String
+  church   Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  // Quem foi trazido (o fruto)
+  childId  String?
+  child    User?  @relation("TreeChild", fields: [childId], references: [id], onDelete: SetNull)
+  // Quem trouxe (a raiz)
+  parentId String?
+  parent   User?  @relation("TreeParent", fields: [parentId], references: [id], onDelete: SetNull)
+
+  @@index([churchId, status])
+  @@index([parentId, status])
+  @@index([childId, status])
+  @@map("tree_links")
+}
+
+// Aparelhos de cada conta (marca guardada no navegador): conta repetida no mesmo celular não vira fruto
+model UserDevice {
+  id        String   @id @default(cuid())
+  deviceId  String
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId])
+  @@index([deviceId])
+  @@map("user_devices")
 }

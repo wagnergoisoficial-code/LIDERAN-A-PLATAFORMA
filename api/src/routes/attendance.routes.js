@@ -55,6 +55,7 @@ router.post('/register', registerLimiter, async (req, res, next) => {
   try {
     const auth = new AuthService(new UserRepository());
     const data = await auth.registerByCheckIn(req.body?.rollCallId, req.body);
+    await require('../modules/tree/tree.service').rememberDevice(data?.user?.id, req.get('x-device'));
     res.status(201).json({ success: true, message: 'Conta criada e presença marcada!', data });
   } catch (error) {
     next(error);

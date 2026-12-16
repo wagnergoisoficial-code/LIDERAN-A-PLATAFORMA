@@ -54,6 +54,8 @@ import SectorPost from './pages/panel/SectorPost';
 import Counselors from './pages/panel/Counselors';
 import Chama from './pages/Chama';
 import ChamaConvidar from './pages/ChamaConvidar';
+import Arvore from './pages/Arvore';
+import ChurchTree from './pages/panel/ChurchTree';
 import { hasPanel, panelLabel } from './lib/cargos';
 import { Badges, BadgeContext, NO_BADGES } from './lib/badges';
 
@@ -124,6 +126,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   visitors: '/painel/presenca',
   live: '/',
   flame: '/chama',
+  tree: '/arvore',
 };
 
 // Para o administrador, os avisos de líderes e contas abrem a consola
@@ -705,6 +708,7 @@ export default function App() {
         <Route path="vertice/postar" element={<PanelGuard area="vertice"><SectorPost sector="vertice" /></PanelGuard>} />
         <Route path="lideranca/postar" element={<PanelGuard area="lideranca"><SectorPost sector="lideranca" /></PanelGuard>} />
         <Route path="lideranca/conselheiros" element={<PanelGuard area="lideranca"><Counselors /></PanelGuard>} />
+        <Route path="lideranca/arvore" element={<PanelGuard area="lideranca"><ChurchTree /></PanelGuard>} />
         <Route path="secretaria/postar" element={<PanelGuard area="secretario"><SectorPost sector="secretaria" /></PanelGuard>} />
         <Route path="ester/postar" element={<PanelGuard area="ester"><SectorPost sector="ester" /></PanelGuard>} />
       </Route>
@@ -714,6 +718,7 @@ export default function App() {
       <Route path="/comunidade" element={<PrivateRoute><Community /></PrivateRoute>} />
       <Route path="/ideias" element={<PrivateRoute><Ideas /></PrivateRoute>} />
       <Route path="/chama" element={<PrivateRoute><Chama /></PrivateRoute>} />
+      <Route path="/arvore" element={<PrivateRoute><Arvore /></PrivateRoute>} />
       <Route path="/chama/convidar" element={<PrivateRoute><ChamaConvidar /></PrivateRoute>} />
       <Route path="/events" element={<PrivateRoute><Events /></PrivateRoute>} />
       <Route path="/chat" element={<PrivateRoute><Chat /></PrivateRoute>} />

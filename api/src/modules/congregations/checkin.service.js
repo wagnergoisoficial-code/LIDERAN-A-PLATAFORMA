@@ -122,6 +122,8 @@ const checkIn = async (user, rollCallId, token, now = Date.now(), ticket = null)
     : null;
   const award = existing ? null
     : await points.award({ userId: user.id, action: 'presenca', refId: call.id, day: new Date(call.date).toISOString().slice(0, 10) });
+  // Árvore da Mocidade: quem trouxe esta pessoa ganha o fruto dourado (nunca faz falhar o check-in)
+  if (!existing) await require('../tree/tree.service').onPresence(user.id);
   return { title: call.title, alreadyMarked: !!existing, congregation: mine?.name || null, points: award?.points || 0 };
 };
 

@@ -14,6 +14,7 @@ import { statusLabel } from '../components/MemberProtection';
 import { useCommunity } from '../lib/community';
 import { cargoTitleLabel } from '../lib/cargoTitles';
 import { FlameProfile } from '../components/Flame';
+import { TreeProfile } from '../components/Tree';
 
 interface UserProfile {
   id: string;
@@ -280,6 +281,8 @@ const Profile = () => {
         {profile.bio && !isEditing && <p className="profile-bio">{profile.bio}</p>}
 
         {!isEditing && <FlameProfile userId={profile.id} />}
+
+        {!isEditing && <TreeProfile userId={profile.id} />}
 
         {!isEditing && ((profile.skills && profile.skills.length > 0) || profile.socialLinks?.length > 0) && (
           <div style={{ display: 'grid', gap: '16px', marginTop: '20px' }}>

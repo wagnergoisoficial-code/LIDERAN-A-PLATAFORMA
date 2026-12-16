@@ -25,6 +25,7 @@ const GROUPS: Group[] = [
     { to: '/painel/cargos', label: 'Cargos', icon: 'badge' },
     { to: '/painel/relatorios', label: 'Relatórios', icon: 'reports' },
     { to: '/painel/lideranca/conselheiros', label: 'Precisa conversar?', icon: 'chat' },
+    { to: '/painel/lideranca/arvore', label: 'Árvore da Mocidade', icon: 'tree' },
     { to: '/painel/lideranca/postar', label: 'Postar no feed', icon: 'send' },
   ] },
   // Só quatro documentos, para evitar burocracia

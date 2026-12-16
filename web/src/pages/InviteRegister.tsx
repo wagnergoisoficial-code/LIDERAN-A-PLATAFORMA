@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import UIkit from 'uikit';
 import { api, TOKEN_KEY, USER_KEY } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -16,6 +16,9 @@ const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 // Registo pelo link de convite de uma comunidade: a pessoa entra logo nela
 const InviteRegister: React.FC = () => {
   const { code = '' } = useParams();
+  // Link pessoal de um jovem (?por=): a conta nova vira um fruto na Árvore dele
+  const [params] = useSearchParams();
+  const por = params.get('por') || undefined;
   const navigate = useNavigate();
   const { login, isAuthenticated, user } = useAuth();
   const [church, setChurch] = useState<{ name: string } | null>(null);
@@ -47,7 +50,7 @@ const InviteRegister: React.FC = () => {
     }
     setLoading(true);
     try {
-      const res = await api.registerByInvite(code, form);
+      const res = await api.registerByInvite(code, { ...form, ...(por && { por }) });
       login(res.data.user, res.data.token);
       celebrate(submitRef.current);
       UIkit.notification({ message: `Bem-vindo à ${church?.name || 'comunidade'}!`, status: 'success', pos: 'top-right' });

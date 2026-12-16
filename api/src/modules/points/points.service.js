@@ -26,6 +26,11 @@ const RULES = {
   chama_21: { points: 25, cap: 1, group: 'chama_marco', label: 'Chama Viva: 21 dias' },
   chama_40: { points: 50, cap: 1, group: 'chama_marco', label: 'Chama Viva: 40 dias' },
   chama_100: { points: 100, cap: 1, group: 'chama_marco', label: 'Chama Viva: 100 dias' },
+  // Árvore da Mocidade: quem você trouxe veio ao culto (fruto dourado) e os marcos de 1, 5 e 10 dourados
+  fruto_dourado: { points: 20, cap: 20, group: 'fruto', label: 'Fruto dourado: quem você trouxe veio ao culto' },
+  fruto_1: { points: 20, cap: 3, group: 'fruto_marco', label: 'Árvore: 1º fruto dourado' },
+  fruto_5: { points: 50, cap: 3, group: 'fruto_marco', label: 'Árvore: 5 frutos dourados' },
+  fruto_10: { points: 100, cap: 3, group: 'fruto_marco', label: 'Árvore: 10 frutos dourados' },
 };
 
 const prisma = () => getPrismaClient();
