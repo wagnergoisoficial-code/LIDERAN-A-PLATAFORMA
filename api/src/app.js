@@ -45,6 +45,7 @@ const counselRoutes = require('./routes/counsel.routes');
 const pushRoutes = require('./routes/push.routes');
 const flameRoutes = require('./routes/flame.routes');
 const treeRoutes = require('./routes/tree.routes');
+const storyRoutes = require('./routes/story.routes');
 
 class App {
   constructor() {
@@ -174,6 +175,7 @@ class App {
     this.app.use('/api/push', pushRoutes);
     this.app.use('/api/flame', flameRoutes);
     this.app.use('/api/tree', treeRoutes);
+    this.app.use('/api/stories', storyRoutes);
 
     // 404 handler
     this.app.use((req, res) => {

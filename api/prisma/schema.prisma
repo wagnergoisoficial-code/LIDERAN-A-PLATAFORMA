@@ -53,6 +53,7 @@ model Church {
   counselRequests CounselRequest[]
   flamePairs     FlamePair[]
   treeLinks      TreeLink[]
+  stories        Story[]
   songs          Song[]
   rollCalls      RollCall[]
 
@@ -156,6 +157,8 @@ model User {
   treeRoots          TreeLink[]         @relation("TreeChild")
   treeFruits         TreeLink[]         @relation("TreeParent")
   devices            UserDevice[]
+  stories            Story[]            @relation("StoryAuthor")
+  storyViews         StoryView[]
 
   @@index([churchId])
   @@index([congregationId])
@@ -1259,4 +1262,37 @@ model UserDevice {
   @@unique([userId, deviceId])
   @@index([deviceId])
   @@map("user_devices")
+}
+
+// Stories: foto ou texto que some em 24 horas (a foto também é apagada)
+model Story {
+  id        String   @id @default(cuid())
+  imageUrl  String?
+  text      String?
+  bg        String?  // cor do fundo quando o story é só texto
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  churchId String
+  church   Church      @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  authorId String
+  author   User        @relation("StoryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  views    StoryView[]
+
+  @@index([churchId, expiresAt])
+  @@index([authorId, expiresAt])
+  @@map("stories")
+}
+
+// Quem viu cada story (só quem postou vê a lista)
+model StoryView {
+  viewedAt DateTime @default(now())
+  storyId  String
+  story    Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+  @@index([userId])
+  @@map("story_views")
 }

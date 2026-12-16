@@ -613,6 +613,20 @@ export const api = {
   // Pergunta do dia e palavra-código da live
   getDailyQuestion: () => request('/engage/daily-question'),
   // Chama Viva
+  // Stories de 24 horas
+  getStories: () => request('/stories'),
+  createStory: (data: { text?: string; bg?: string }, image?: File) => {
+    if (image) {
+      const form = new FormData();
+      if (data.text) form.append('text', data.text);
+      form.append('image', image);
+      return request('/stories', { method: 'POST', headers: getHeadersWithoutContentType(), body: form });
+    }
+    return request('/stories', { method: 'POST', body: JSON.stringify(data) });
+  },
+  viewStory: (id: string) => request(`/stories/${encodeURIComponent(id)}/view`, { method: 'POST' }),
+  getStoryViews: (id: string) => request(`/stories/${encodeURIComponent(id)}/views`),
+  deleteStory: (id: string) => request(`/stories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   // Árvore da Mocidade
   getTree: () => request('/tree', withDevice()),
   getTreeProfile: (userId: string) => request(`/tree/user/${encodeURIComponent(userId)}`),

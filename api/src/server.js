@@ -33,6 +33,8 @@ class Server {
         );
         // Chama Viva: o aviso das 20h (uma vez por dia)
         require('./modules/flame/flame.service').startScheduler();
+        // Stories: apaga os que passaram de 24 horas (e as fotos deles)
+        require('./modules/stories/story.service').startScheduler();
       });
 
       // Graceful shutdown
