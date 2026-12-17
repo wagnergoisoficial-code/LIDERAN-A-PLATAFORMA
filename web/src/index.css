@@ -205,6 +205,14 @@ a:hover { color: var(--accent-dark); text-decoration: underline; }
 
 .brand:hover { color: var(--text); text-decoration: none; }
 
+/* Logo F ao lado do nome, como no material da marca */
+.brand,
+.auth-brand,
+.auth-visual-brand { display: inline-flex; align-items: center; gap: 9px; }
+.brand-mark { flex: none; width: 32px; height: 32px; border-radius: 8px; object-fit: cover; }
+.auth-brand .brand-mark { width: 30px; height: 30px; }
+.auth-visual-brand .brand-mark { width: 28px; height: 28px; border-radius: 7px; }
+
 /* Navegação principal: centrada na página, com o destino ativo sublinhado a azul */
 .main-nav {
   display: flex;
@@ -3892,9 +3900,9 @@ a.thread-title:hover { color: var(--text); }
   }
 
   .auth-visual-brand {
-    display: block;
+    display: inline-flex;
     position: absolute;
-    top: 22px;
+    top: calc(22px + var(--safe-top));
     left: 24px;
     color: #fff;
     font-size: 24px;
@@ -3903,7 +3911,7 @@ a.thread-title:hover { color: var(--text); }
     letter-spacing: -0.045em;
   }
 
-  .auth-visual-copy { padding: 72px calc(clamp(128px, 36vw, 200px) + 8px) 24px 24px; }
+  .auth-visual-copy { padding: calc(72px + var(--safe-top)) calc(clamp(128px, 36vw, 200px) + 8px) 24px 24px; }
   .auth-visual-title { margin: 0; font-size: clamp(20px, 5.4vw, 26px); }
   .auth-visual-text,
   .auth-visual-cta,
@@ -4102,7 +4110,7 @@ a.thread-title:hover { color: var(--text); }
 
 /* Entrada da administração: só o formulário, ao centro */
 .auth.auth-solo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.auth.auth-solo .auth-brand { display: flex; align-items: center; gap: 12px; }
+.auth.auth-solo .auth-brand { display: flex; align-items: center; gap: 9px; }
 
 @media (max-width: 479px) {
   .app-header .admin-badge { display: none; }
@@ -4326,7 +4334,15 @@ button.year-event:hover { background: var(--bg-surface); }
   .uk-button.header-donate { height: 36px; padding: 0 14px; border-radius: 18px; font-size: 15px; gap: 6px; }
 }
 
-@media (max-width: 639px) { .header-actions { gap: 8px; } }
+@media (max-width: 639px) {
+  .header-actions { gap: 8px; }
+  /* Logo + nome cabem ao lado do Doar sem empurrar a foto para fora da tela */
+  .app-header-inner { gap: 12px; }
+  .app-header .brand { gap: 6px; font-size: 24px; }
+  .app-header .brand-mark { width: 28px; height: 28px; border-radius: 7px; }
+}
+/* Telas bem estreitas: só o F, como o ícone do app */
+@media (max-width: 384px) { .app-header .brand-name { display: none; } }
 
 .donate-lead { margin: 0 0 16px; color: var(--text-muted); font-size: 15px; line-height: 1.5; }
 .donate-amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; }

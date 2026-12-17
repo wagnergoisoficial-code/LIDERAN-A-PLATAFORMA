@@ -12,8 +12,8 @@ self.addEventListener('push', (event) => {
   // O iPhone exige mostrar uma notificação para cada envio
   event.waitUntil(self.registration.showNotification(data.title || 'Fourux', {
     body: data.body || '',
-    icon: '/icons/icon-192.png',
-    badge: '/icons/badge-72.png',
+    icon: '/icons/icon-192.png?v=2',
+    badge: '/icons/badge-72.png?v=2',
     tag: data.tag || undefined,
     renotify: Boolean(data.tag),
     data: { url: data.url || '/' },

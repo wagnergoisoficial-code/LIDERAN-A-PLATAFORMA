@@ -77,7 +77,7 @@ const AuthVisual = ({ cta }: { cta?: AuthLayoutProps['cta'] }) => {
 
   return (
     <aside className="auth-visual" ref={ref} onPointerMove={follow} aria-label="Sobre a Fourux">
-      <span className="auth-visual-brand" aria-hidden="true">fourux</span>
+      <span className="auth-visual-brand" aria-hidden="true"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} />fourux</span>
       <div className="auth-visual-copy">
         <h2 className="auth-visual-title">
           <span className="visually-hidden">{`${HEADLINE} ${ENDINGS[0]}`}</span>
@@ -143,7 +143,7 @@ const AuthLayout = ({ title, subtitle, cta, children }: AuthLayoutProps) => {
   return (
     <div className={`auth${intro.current ? ' is-intro' : ''}`}>
       <main className="auth-side">
-        <span className="auth-brand">fourux</span>
+        <span className="auth-brand"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} />fourux</span>
         <div className="auth-form">
           <h1 className="auth-title">{title}</h1>
           <p className="auth-subtitle">{subtitle}</p>

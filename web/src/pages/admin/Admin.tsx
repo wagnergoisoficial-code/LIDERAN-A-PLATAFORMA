@@ -285,7 +285,7 @@ export const AdminLayout = ({ bell }: { bell?: React.ReactNode }) => {
     <div className="app is-wide">
       <header className="app-header">
         <div className="app-header-inner">
-          <Link to="/admin" className="brand" aria-label="Fourux, administração">fourux</Link>
+          <Link to="/admin" className="brand" aria-label="Fourux, administração"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} /><span className="brand-name">fourux</span></Link>
           <span className="admin-badge">Administração</span>
           <div className="admin-header-actions">
             {bell}
