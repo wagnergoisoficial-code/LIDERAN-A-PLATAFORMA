@@ -51,6 +51,9 @@
   --container:      1020px;
   --gutter:         24px;
   --safe-bottom:    env(safe-area-inset-bottom, 0px);
+  /* iPhone com o app na tela de início: a barra do relógio fica por cima do topo da página */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --header-total: calc(var(--header-h) + var(--safe-top));
 
   --t:              160ms cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out:       cubic-bezier(0.22, 1, 0.36, 1);
@@ -172,7 +175,9 @@ a:hover { color: var(--accent-dark); text-decoration: underline; }
   position: sticky;
   top: 0;
   z-index: 900;
-  height: var(--header-h);
+  box-sizing: border-box;
+  height: var(--header-total);
+  padding-top: var(--safe-top);
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
@@ -336,7 +341,7 @@ a:hover { color: var(--accent-dark); text-decoration: underline; }
 
 .panel-nav {
   position: sticky;
-  top: calc(var(--header-h) + 24px);
+  top: calc(var(--header-total) + 24px);
   display: grid;
   gap: 20px;
 }
@@ -690,7 +695,7 @@ a:hover { color: var(--accent-dark); text-decoration: underline; }
   .header-search.is-open input { font-size: 16px; }
   .header-search.is-open .search-results {
     position: fixed;
-    top: calc(var(--header-h) + 6px);
+    top: calc(var(--header-total) + 6px);
     right: 8px;
     left: 8px;
     width: auto;
@@ -858,7 +863,7 @@ a:hover { color: var(--accent-dark); text-decoration: underline; }
 @media (max-width: 1023px) {
   .notif-panel {
     position: fixed;
-    top: calc(var(--header-h) + 6px);
+    top: calc(var(--header-total) + 6px);
     right: 8px;
     left: 8px;
     width: auto;
@@ -1512,7 +1517,7 @@ hr, .uk-hr { margin: 16px 0; border: 0; border-top: 1px solid var(--border); }
   .modal-overlay { align-items: flex-end; padding: 0; }
   .modal-box {
     max-width: none !important;
-    max-height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px - var(--safe-top));
     padding: 16px 16px calc(20px + var(--safe-bottom));
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }
@@ -1530,13 +1535,13 @@ hr, .uk-hr { margin: 16px 0; border: 0; border-top: 1px solid var(--border); }
   max-width: none !important;
   height: 100dvh;
   max-height: none;
-  padding: 56px 16px 16px;
+  padding: calc(56px + var(--safe-top)) 16px 16px;
   background: transparent;
   border-radius: 0;
   box-shadow: none;
 }
 
-.modal-overlay.is-media .modal-header { position: absolute; top: 8px; right: 8px; left: 16px; margin: 0; }
+.modal-overlay.is-media .modal-header { position: absolute; top: calc(8px + var(--safe-top)); right: 8px; left: 16px; margin: 0; }
 .modal-overlay.is-media .modal-close-btn { color: #fff; }
 .modal-overlay.is-media .modal-close-btn:hover { background: rgba(255, 255, 255, 0.12); }
 
@@ -1550,7 +1555,7 @@ hr, .uk-hr { margin: 16px 0; border: 0; border-top: 1px solid var(--border); }
 
 /* ─── AVISOS ────────────────────────────────────────────────── */
 .uk-notification { width: 360px; }
-.uk-notification-top-right { top: calc(var(--header-h) + 12px); right: 16px; }
+.uk-notification-top-right { top: calc(var(--header-total) + 12px); right: 16px; }
 
 .uk-notification-message,
 .uk-notification-message-success,
@@ -1572,7 +1577,7 @@ hr, .uk-hr { margin: 16px 0; border: 0; border-top: 1px solid var(--border); }
 
 @media (max-width: 639px) {
   .uk-notification { right: 8px !important; left: 8px !important; width: auto; margin: 0 !important; }
-  .uk-notification-top-right { top: calc(var(--header-h) + 8px); }
+  .uk-notification-top-right { top: calc(var(--header-total) + 8px); }
 }
 
 /* Aviso discreto dentro de uma página (conversas protegidas, menores) */
@@ -2248,7 +2253,7 @@ button.post-stat:hover { color: var(--text); text-decoration: underline; }
 /* Publicações novas: botão que só as mostra quando a pessoa quiser */
 .new-posts-pill {
   position: fixed;
-  top: calc(var(--header-h) + 12px);
+  top: calc(var(--header-total) + 12px);
   left: 50%;
   z-index: 800;
   display: inline-flex;
@@ -2274,9 +2279,9 @@ button.post-stat:hover { color: var(--text); text-decoration: underline; }
 /* Coluna complementar */
 .feed-rail {
   position: sticky;
-  top: calc(var(--header-h) + 18px);
-  max-height: calc(100vh - var(--header-h) - 36px);
-  max-height: calc(100dvh - var(--header-h) - 36px);
+  top: calc(var(--header-total) + 18px);
+  max-height: calc(100vh - var(--header-total) - 36px);
+  max-height: calc(100dvh - var(--header-total) - 36px);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--bg);
@@ -2484,7 +2489,7 @@ a.rail-item:hover { background: var(--bg-surface); color: var(--text); text-deco
 .messages {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
-  height: calc(100dvh - var(--header-h) - 150px);
+  height: calc(100dvh - var(--header-total) - 150px);
   min-height: 460px;
   overflow: hidden;
   background: var(--bg);
@@ -2619,7 +2624,7 @@ a.thread-title:hover { color: var(--text); }
 .chat-panel {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--header-h) - 190px);
+  height: calc(100dvh - var(--header-total) - 190px);
   min-height: 420px;
   overflow: hidden;
   background: var(--bg);
@@ -2627,11 +2632,11 @@ a.thread-title:hover { color: var(--text); }
 }
 
 @media (max-width: 1023px) {
-  .messages { grid-template-columns: minmax(0, 1fr); height: calc(100dvh - var(--header-h) - var(--bottom-nav-h) - var(--safe-bottom) - 128px); }
+  .messages { grid-template-columns: minmax(0, 1fr); height: calc(100dvh - var(--header-total) - var(--bottom-nav-h) - var(--safe-bottom) - 128px); }
   .messages.has-active .messages-list { display: none; }
   .messages:not(.has-active) .messages-thread { display: none; }
   .messages-back { display: inline-flex !important; }
-  .chat-panel { height: calc(100dvh - var(--header-h) - var(--bottom-nav-h) - var(--safe-bottom) - 150px); }
+  .chat-panel { height: calc(100dvh - var(--header-total) - var(--bottom-nav-h) - var(--safe-bottom) - 150px); }
 
   /* Conversa aberta: ocupa a altura toda, a barra de baixo fica escondida */
   .app.is-immersive .app-main { padding: 0; }
@@ -2639,7 +2644,7 @@ a.thread-title:hover { color: var(--text); }
   .app.is-immersive .tabs { display: none; }
   .app.is-immersive .messages,
   .app.is-immersive .chat-panel {
-    height: calc(100dvh - var(--header-h));
+    height: calc(100dvh - var(--header-total));
     min-height: 0;
     border-radius: 0;
   }
