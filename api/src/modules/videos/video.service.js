@@ -1,14 +1,17 @@
 const { getPrismaClient } = require('../../config/database');
 const { ValidationError, NotFoundError, ConflictError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, canManageChurch, isLeaderOrAdmin } = require('../../shared/utils/church.util');
-const { notifyUsers, notifyUser, preview } = require('../../shared/utils/notifier');
+const { notifyUsers, notifyUser, notifyChurch, preview } = require('../../shared/utils/notifier');
+const { isMinor } = require('../../shared/utils/minor.util');
 const points = require('../points/points.service');
 
 // As mesmas reações das publicações
 const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
 const MAX_COMMENT = 1000;
 
-const CATEGORIES = ['pregacao', 'hino', 'membro'];
+// Anúncio é só da liderança (e de quem ela liberou); Culto e Louvor, todos podem enviar
+const CATEGORIES = ['anuncio', 'culto', 'louvor'];
+const CATEGORY_LABELS = { anuncio: 'Anúncio', culto: 'Culto', louvor: 'Louvor' };
 const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtube-nocookie.com', 'youtube-nocookie.com'];
 const VIDEO_ID = /^[\w-]{11}$/;
 const INCLUDE = {
@@ -31,6 +34,9 @@ const youtubeId = (link) => {
   return VIDEO_ID.test(id || '') ? id : null;
 };
 
+// Shorts do YouTube (vídeo em pé): o cartão fica na vertical
+const youtubeFormat = (link) => (/youtube\.com\/shorts\//i.test(String(link || '')) ? 'short' : 'video');
+
 // Só o que a comunidade de quem vê pode ver: reações e comentários da sua própria gente
 const engagement = (churchId) => (churchId ? {
   reactions: { where: { churchId }, select: { type: true, userId: true } },
@@ -44,6 +50,8 @@ const format = (video, viewerId = null) => ({
   category: video.category,
   provider: video.provider,
   sourceId: video.sourceId,
+  format: video.format || 'video',
+  pinnedAt: video.pinnedAt || null,
   status: video.status,
   reason: video.reason,
   createdAt: video.createdAt,
@@ -57,10 +65,22 @@ const format = (video, viewerId = null) => ({
   })),
 });
 
-// Vídeos: quem é da comunidade envia; o líder aprova; aprovados aparecem para todas as comunidades
+// Vídeos: a liderança (e quem ela liberou) posta direto e a mocidade recebe aviso no celular;
+// os outros da comunidade enviam e o líder aprova; aprovados aparecem para todas as comunidades
 class VideoService {
   get prisma() {
     return getPrismaClient();
+  }
+
+  // O que a pessoa pode fazer com vídeos: postar direto (e anúncio) e fixar no topo
+  async rights(user) {
+    const leader = isLeaderOrAdmin(user) && !!user.churchId;
+    let liberated = false;
+    if (!leader && user.churchId) {
+      const me = await this.prisma.user.findUnique({ where: { id: user.id }, select: { canPostVideo: true } });
+      liberated = !!me?.canPostVideo;
+    }
+    return { direct: leader || liberated, announce: leader || liberated, pin: leader, manage: leader };
   }
 
   async list(user) {
@@ -78,16 +98,22 @@ class VideoService {
       include: INCLUDE,
       orderBy: { createdAt: 'asc' },
     });
-    return { videos: approved.map((v) => format(v, user.id)), waiting: waiting.map((v) => format(v, user.id)) };
+    return {
+      videos: approved.map((v) => format(v, user.id)),
+      waiting: waiting.map((v) => format(v, user.id)),
+      can: await this.rights(user),
+    };
   }
 
-  async create(user, { url, title, description, category }) {
+  async create(user, { url, title, description, category, pin }) {
     const churchId = requireChurch(user);
     const sourceId = youtubeId(url);
     if (!sourceId) throw new ValidationError('Cole o link de um vídeo do YouTube');
     const name = typeof title === 'string' ? title.trim() : '';
     if (name.length < 3 || name.length > 120) throw new ValidationError('O título deve ter entre 3 e 120 caracteres');
-    if (!CATEGORIES.includes(category)) throw new ValidationError('Escolha o tipo do vídeo');
+    if (!CATEGORIES.includes(category)) throw new ValidationError('Escolha a categoria: Anúncio, Culto ou Louvor');
+    const can = await this.rights(user);
+    if (category === 'anuncio' && !can.announce) throw new ForbiddenError('Só a liderança posta anúncio. Escolha Culto ou Louvor.');
     const about = typeof description === 'string' ? description.trim().slice(0, 1000) : '';
 
     const repeated = await this.prisma.video.findFirst({
@@ -95,23 +121,37 @@ class VideoService {
     });
     if (repeated) throw new ConflictError('Este vídeo já foi enviado nesta comunidade');
 
-    // O vídeo do líder não espera por ninguém: é ele quem aprova
-    const leader = isLeaderOrAdmin(user);
+    // A liderança e quem ela liberou não esperam por ninguém
+    const leader = can.direct;
+    const pinned = !!pin && can.pin;
     const video = await this.prisma.video.create({
       data: {
         title: name,
         description: about || null,
         category,
         sourceId,
+        format: youtubeFormat(url),
         churchId,
         userId: user.id,
         status: leader ? 'approved' : 'pending',
         ...(leader && { reviewedById: user.id, reviewedAt: new Date() }),
+        ...(pinned && { pinnedAt: new Date(), pinnedById: user.id }),
       },
       include: INCLUDE,
     });
 
-    if (!leader) {
+    if (leader) {
+      // Aviso no celular para a mocidade da comunidade de quem postou
+      await notifyChurch(churchId, user.id, {
+        type: 'video_new',
+        title: `Novo vídeo da liderança: ${preview(name, 70)}`,
+        body: `${CATEGORY_LABELS[category]} · toque para assistir na Fourux`,
+        linkId: video.id,
+        linkType: 'video',
+        push: true,
+        tag: `video-${video.id}`,
+      });
+    } else {
       const leaders = await this.prisma.user.findMany({
         where: { OR: [{ id: video.church.leaderID || undefined }, { churchId, role: 'leader' }] },
         select: { id: true },
@@ -150,6 +190,56 @@ class VideoService {
         : { type: 'video_rejected', title: 'Vídeo recusado', body: note || video.title, linkId: id, linkType: 'video' });
     }
     return format(updated);
+  }
+
+  // Fixar no topo (até a liderança tirar): só a liderança da comunidade de quem postou
+  async pin(user, id, pinned) {
+    const video = await this.findManageable(user, String(id));
+    if (video.status !== 'approved') throw new ValidationError('Só dá para fixar um vídeo publicado');
+    const updated = await this.prisma.video.update({
+      where: { id: video.id },
+      data: pinned ? { pinnedAt: new Date(), pinnedById: user.id } : { pinnedAt: null, pinnedById: null },
+      include: { ...INCLUDE, ...engagement(user.churchId) },
+    });
+    return format(updated, user.id);
+  }
+
+  /* ─── Quem a liderança liberou para postar direto ───────── */
+
+  async manageableChurch(user) {
+    const church = await this.prisma.church.findUnique({ where: { id: requireChurch(user) } });
+    if (!church || !canManageChurch(user, church)) throw new ForbiddenError('Só a liderança desta comunidade libera quem posta vídeo');
+    return church;
+  }
+
+  async posters(user) {
+    const church = await this.manageableChurch(user);
+    return this.prisma.user.findMany({
+      where: { churchId: church.id, canPostVideo: true },
+      select: { id: true, name: true, profileImage: true },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  async setPoster(user, memberId, allowed) {
+    const church = await this.manageableChurch(user);
+    const member = await this.prisma.user.findFirst({
+      where: { id: String(memberId), churchId: church.id },
+      select: { id: true, name: true, role: true, status: true, birthDate: true, age: true, canPostVideo: true },
+    });
+    if (!member) throw new NotFoundError('Membro não encontrado nesta comunidade');
+    const allow = allowed === true;
+    if (allow && member.role !== 'member') throw new ValidationError('Os líderes já postam vídeo direto');
+    if (allow && (member.status !== 'active' || isMinor(member))) throw new ValidationError('Só membros adultos e ativos podem postar vídeo direto');
+    if (member.canPostVideo !== allow) {
+      await this.prisma.user.update({ where: { id: member.id }, data: { canPostVideo: allow } });
+      if (allow) {
+        await notifyUser(member.id, {
+          type: 'video_poster', title: 'Você pode postar vídeos', body: 'A liderança liberou: seus vídeos aparecem direto, sem esperar aprovação.', linkType: 'video',
+        });
+      }
+    }
+    return { id: member.id, name: member.name, canPostVideo: allow };
   }
 
   /* ─── Reações e comentários ─────────────────────────────── */
@@ -231,4 +321,6 @@ class VideoService {
 
 module.exports = new VideoService();
 module.exports.youtubeId = youtubeId;
+module.exports.youtubeFormat = youtubeFormat;
+module.exports.CATEGORIES = CATEGORIES;
 module.exports.REACTION_TYPES = REACTION_TYPES;

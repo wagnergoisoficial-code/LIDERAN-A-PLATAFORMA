@@ -694,11 +694,16 @@ export const api = {
 
   // Vídeos (links do YouTube), aprovados pelo líder
   getVideos: () => request(`/videos`),
-  createVideo: (data: { url: string; title: string; category: string; description?: string }) =>
+  createVideo: (data: { url: string; title: string; category: string; description?: string; pin?: boolean }) =>
     request(`/videos`, { method: 'POST', body: JSON.stringify(data) }),
   reviewVideo: (id: string, status: 'approved' | 'rejected', reason?: string) =>
     request(`/videos/${id}`, { method: 'PATCH', body: JSON.stringify({ status, reason }) }),
   deleteVideo: (id: string) => request(`/videos/${id}`, { method: 'DELETE' }),
+  getVideoRights: () => request(`/videos/rights`),
+  pinVideo: (id: string, pinned: boolean) => request(`/videos/${encodeURIComponent(id)}/pin`, { method: pinned ? 'POST' : 'DELETE' }),
+  getVideoPosters: () => request(`/videos/posters`),
+  setVideoPoster: (userId: string, allowed: boolean) =>
+    request(`/videos/posters/${encodeURIComponent(userId)}`, { method: 'PUT', body: JSON.stringify({ allowed }) }),
   // Reações e comentários nos vídeos (cada comunidade vê só os seus)
   reactToVideo: (id: string, type: string) => request(`/videos/${encodeURIComponent(id)}/react`, { method: 'POST', body: JSON.stringify({ type }) }),
   unreactVideo: (id: string, type: string) => request(`/videos/${encodeURIComponent(id)}/react`, { method: 'DELETE', body: JSON.stringify({ type }) }),

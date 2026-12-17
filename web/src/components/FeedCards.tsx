@@ -53,6 +53,8 @@ export interface Devotional {
 export interface Video {
   id: string; title: string; description?: string | null; category: keyof typeof VIDEO_CATEGORIES; sourceId: string;
   status: 'pending' | 'approved' | 'rejected'; reason?: string | null; createdAt: string;
+  // short: Shorts do YouTube (em pé). pinnedAt: fixado no topo pela liderança de quem postou
+  format?: 'video' | 'short'; pinnedAt?: string | null;
   author: { id: string; name: string; profileImage?: string | null } | null;
   church: { id: string; name: string } | null;
   // Reações e comentários da comunidade de quem vê
@@ -659,9 +661,16 @@ interface VideoCardProps {
   me: Me;
   onReview: (video: Video, status: 'approved' | 'rejected') => void;
   onDelete: (video: Video) => void;
+  // Fixar no topo e tirar (liderança da comunidade de quem postou)
+  onPin?: (video: Video, pinned: boolean) => void;
+  // No feed: atalho para a página com todos os vídeos
+  linkAll?: boolean;
 }
 
-export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDelete }) => {
+// Fixado no topo só vale na comunidade de quem postou
+export const isPinnedVideo = (video: Video, me: Me) => !!video.pinnedAt && video.status === 'approved' && !!video.church && video.church.id === me.churchId;
+
+export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDelete, onPin, linkAll }) => {
   const [playing, setPlaying] = useState(false);
   const report = useReport('video', video.id);
   const own = video.author?.id === me.id;
@@ -669,8 +678,14 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
   const leaderHere = isManager(me) && (sameChurch || me.role === 'admin');
   const canDelete = own || me.role === 'admin' || (me.role === 'leader' && sameChurch);
   const actions: MenuAction[] = [];
+  const pinned = isPinnedVideo(video, me);
+  const short = video.format === 'short';
+  if (onPin && leaderHere && video.status === 'approved') {
+    actions.push({ label: video.pinnedAt ? 'Desafixar' : 'Fixar no topo', icon: video.pinnedAt ? 'unpin' : 'pin', onSelect: () => onPin(video, !video.pinnedAt) });
+  }
   if (video.status === 'approved' && !own) actions.push(report);
   if (canDelete) actions.push({ label: 'Apagar vídeo', icon: 'trash', danger: true, onSelect: () => onDelete(video) });
+  const category = VIDEO_CATEGORIES[video.category] || 'Vídeo';
 
   return (
     <article className="post" aria-labelledby={`video-${video.id}`}>
@@ -679,16 +694,17 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
         person={video.author}
         linkProfile={sameChurch}
         at={video.createdAt}
-        label={{ icon: 'videos', text: VIDEO_CATEGORIES[video.category] || 'Vídeo' }}
+        label={pinned ? { icon: 'pin', text: `Fixado · ${category}` } : { icon: 'videos', text: short ? `${category} · Shorts` : category }}
         extra={[!sameChurch && video.church?.name]}
         actions={actions}
         menuLabel="Opções do vídeo"
       />
       <h3 className="post-title">{video.title}</h3>
       <ItemText text={video.description} />
-      <div className="post-video">
+      <div className={`post-video${short ? ' is-short' : ''}`}>
         {playing ? (
-          <iframe src={youtubeEmbed(video.sourceId)} title={video.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          <iframe src={youtubeEmbed(video.sourceId)} title={video.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
+            referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
         ) : (
           <button type="button" className="video-poster" onClick={() => setPlaying(true)} aria-label={`Ver o vídeo ${video.title}`}>
             <img src={youtubeThumbnail(video.sourceId)} alt="" loading="lazy" decoding="async" />
@@ -710,6 +726,9 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
       )}
       {video.status === 'pending' && own && <p className="post-note">Esperando a aprovação do líder. Por enquanto, só você e os líderes veem este vídeo.</p>}
       {video.status === 'rejected' && <p className="post-note">Recusado pelo líder{video.reason ? `: ${video.reason}` : '.'} Só você vê este aviso.</p>}
+      {linkAll && video.status === 'approved' && (
+        <p className="video-all"><Link to="/videos">Ver todos os vídeos <Icon name="chevron-right" size={16} /></Link></p>
+      )}
       {video.status === 'approved' && !!me.churchId && <VideoEngagement video={video} me={me} />}
     </article>
   );

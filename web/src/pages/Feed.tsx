@@ -25,7 +25,7 @@ import DateChip from '../components/DateChip';
 import { useComposer } from '../components/Composer';
 import { EventFormModal } from '../components/EventForm';
 import {
-  Post, Prayer, Devotional, Video, Poll, EventItem, Person, PostReactions, EMPTY_REACTIONS, isPinnedPost,
+  Post, Prayer, Devotional, Video, Poll, EventItem, Person, PostReactions, EMPTY_REACTIONS, isPinnedPost, isPinnedVideo,
   PostCard, PrayerCard, DevotionalCard, VideoCard, PollCard, EventCard,
 } from '../components/FeedCards';
 
@@ -382,6 +382,9 @@ const Feed = () => {
 
   // Fixados e devocionais do dia no topo; o resto misturado (ver mixFeed). O que chegou depois do
   // último instante mostrado fica de fora até a pessoa tocar em "novidades".
+  // Vídeo fixado só fica no topo para quem é da comunidade de quem postou
+  const viewerChurch = user?.churchId ?? null;
+  const pinViewer = useMemo(() => ({ id: user?.id || '', name: '', role: user?.role || '', churchId: viewerChurch }), [user?.id, user?.role, viewerChurch]);
   const { featured, stream, pending } = useMemo(() => {
     const now = Date.now();
     if (order === 'saved') {
@@ -415,7 +418,7 @@ const Feed = () => {
       switch (item.kind) {
         case 'post': return !!item.post.top || isPinnedPost(item.post);
         case 'prayer': return fromLeader(item.prayer.userId, item.at);
-        case 'video': return fromLeader(item.video.author?.id, item.at);
+        case 'video': return isPinnedVideo(item.video, pinViewer) || fromLeader(item.video.author?.id, item.at);
         case 'poll': return fromLeader(item.poll.createdBy, item.at);
         case 'event': return fromLeader(item.event.createdBy, item.at);
         default: return false;
@@ -428,7 +431,7 @@ const Feed = () => {
     });
     const hidden = MIX_ORDER.reduce((sum, k) => sum + buckets[k].length - shown(buckets[k]).length, 0);
     MIX_ORDER.forEach(k => { buckets[k] = shown(buckets[k]); });
-    const pinnedFirst = (item: Item) => (item.kind === 'post' && isPinnedPost(item.post) ? 1 : 0);
+    const pinnedFirst = (item: Item) => ((item.kind === 'post' && isPinnedPost(item.post)) || (item.kind === 'video' && isPinnedVideo(item.video, pinViewer)) ? 1 : 0);
     const top: Item[] = [
       ...lifted,
       ...extras.devotionals.map(devotional => ({ kind: 'devotional' as const, key: `devotional:${devotional.id}`, at: time(devotional.createdAt), devotional })),
@@ -441,7 +444,7 @@ const Feed = () => {
       return { featured: top, stream: all, pending: hidden };
     }
     return { featured: top, stream: mixFeed(buckets, !!nextCursor), pending: hidden };
-  }, [posts, nextCursor, extras, cutoff, members, order, saved, savedPosts]);
+  }, [posts, nextCursor, extras, cutoff, members, order, saved, savedPosts, pinViewer]);
 
   // Guardadas que não estão nas páginas carregadas vêm uma a uma (no máximo 50)
   useEffect(() => {
@@ -619,6 +622,18 @@ const Feed = () => {
     }
   };
 
+  const handlePinVideo = async (video: Video, pinned: boolean) => {
+    try {
+      const res = await api.pinVideo(video.id, pinned);
+      const pinnedAt = res.data?.pinnedAt ?? (pinned ? new Date().toISOString() : null);
+      setExtras(prev => ({ ...prev, videos: prev.videos.map(v => (v.id === video.id ? { ...v, pinnedAt } : v)) }));
+      notify(pinned ? 'Vídeo fixado no topo' : 'Vídeo desafixado', 'success');
+      if (pinned) window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível concluir');
+    }
+  };
+
   const handleDeleteVideo = async (video: Video) => {
     if (!confirm(`Apagar o vídeo "${video.title}"?`)) return;
     try {
@@ -713,7 +728,7 @@ const Feed = () => {
       case 'devotional':
         return <DevotionalCard key={item.key} devotional={item.devotional} me={me} onLike={handleLikeDevotional} onRetire={handleRetireDevotional} />;
       case 'video':
-        return <VideoCard key={item.key} video={item.video} me={me} onReview={handleReviewVideo} onDelete={handleDeleteVideo} />;
+        return <VideoCard key={item.key} video={item.video} me={me} onReview={handleReviewVideo} onDelete={handleDeleteVideo} onPin={handlePinVideo} linkAll />;
       case 'poll':
         return <PollCard key={item.key} poll={item.poll} me={me} creator={person(item.poll.createdBy)} onVote={handleVotePoll} onDelete={handleDeletePoll} />;
       case 'event':

@@ -3,7 +3,7 @@ import UIkit from 'uikit';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useCommunity, announceFeedChange } from '../lib/community';
-import { youtubeId, youtubeThumbnail, VIDEO_CATEGORIES, VideoCategory } from '../lib/youtube';
+import { youtubeId, youtubeThumbnail, VIDEO_CATEGORIES, VideoCategory, VideoRights, LEADER_VIDEO_RIGHTS, NO_VIDEO_RIGHTS } from '../lib/youtube';
 import { celebrate } from '../lib/motion';
 import { BACKGROUNDS, BackgroundKey, fitsColor, MAX_COLORED } from '../lib/backgrounds';
 import { EventFields, EventDraft, EMPTY_EVENT, eventPayload } from './EventForm';
@@ -45,11 +45,13 @@ interface Draft {
   background: BackgroundKey;
   // Pedido de oração sem mostrar o nome (só a liderança vê)
   anonymous: boolean;
+  // Vídeo da liderança fixado no topo do feed
+  pin: boolean;
 }
 
 const EMPTY_DRAFT: Draft = {
-  kind: 'post', content: '', title: '', verse: '', url: '', category: 'pregacao', place: '', coords: null,
-  question: '', options: ['', ''], expiresAt: '', event: EMPTY_EVENT, background: 'azul', anonymous: false,
+  kind: 'post', content: '', title: '', verse: '', url: '', category: 'culto', place: '', coords: null,
+  question: '', options: ['', ''], expiresAt: '', event: EMPTY_EVENT, background: 'azul', anonymous: false, pin: false,
 };
 const MAX_CONTENT = 5000;
 const MAX_IMAGE = 5 * 1024 * 1024;
@@ -144,6 +146,18 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     setDraft(prev => ({ ...prev, ...patch }));
   };
 
+  // Vídeo: a liderança e quem ela liberou postam direto (e anúncio); os outros enviam para aprovar
+  const [videoRights, setVideoRights] = useState<VideoRights | null>(isLeader && user?.churchId ? LEADER_VIDEO_RIGHTS : null);
+  useEffect(() => {
+    if (draft.kind !== 'video' || videoRights) return;
+    let alive = true;
+    api.getVideoRights().then(res => { if (alive) setVideoRights(res.data || NO_VIDEO_RIGHTS); }).catch(() => { if (alive) setVideoRights(NO_VIDEO_RIGHTS); });
+    return () => { alive = false; };
+  }, [draft.kind, videoRights]);
+  const rights = videoRights || NO_VIDEO_RIGHTS;
+  const videoCategories = (Object.keys(VIDEO_CATEGORIES) as VideoCategory[]).filter(c => c !== 'anuncio' || rights.announce);
+  const videoCategory: VideoCategory = videoCategories.includes(draft.category) ? draft.category : 'culto';
+
   useEffect(() => { if (userId) writeDraft(userId, draft); }, [userId, draft]);
 
   useEffect(() => {
@@ -235,9 +249,9 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         announceFeedChange('post', res.data);
         finish(kind === 'donation' ? 'Doação publicada para todas as comunidades' : sectorInfo ? `Publicado no feed como ${sectorInfo.label}` : 'Publicado no feed');
       } else if (kind === 'video') {
-        const res = await api.createVideo({ url: draft.url.trim(), title: draft.title.trim(), category: draft.category, description: draft.content.trim() });
+        const res = await api.createVideo({ url: draft.url.trim(), title: draft.title.trim(), category: videoCategory, description: draft.content.trim(), pin: rights.pin && draft.pin });
         announceFeedChange('video', res.data);
-        finish(res.data?.status === 'approved' ? 'Vídeo publicado no feed' : 'Vídeo enviado: aparece no feed depois da aprovação do líder');
+        finish(res.data?.status === 'approved' ? 'Vídeo publicado. A mocidade recebe aviso no celular.' : 'Vídeo enviado: aparece no feed depois da aprovação do líder');
       } else if (kind === 'prayer') {
         const res = await api.createPrayerRequest({ title: draft.title.trim(), content: draft.content.trim(), background: draft.background, anonymous: !!draft.anonymous });
         announceFeedChange('prayer', res.data);
@@ -268,7 +282,9 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   };
 
   const everyone = kind === 'donation' || kind === 'video';
-  const visibility = kind === 'video' && !isLeader
+  const visibility = kind === 'video' && rights.direct
+    ? 'Todas as comunidades veem. A mocidade recebe aviso no celular.'
+    : kind === 'video'
     ? 'Depois da aprovação do líder, todas as comunidades veem'
     : everyone ? 'Todas as comunidades veem' : `Visível para ${community?.name || 'sua comunidade'}`;
 
@@ -368,23 +384,34 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
             <input id="composer-url" className="form-input" type="url" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" aria-required="true"
               data-autofocus value={draft.url} onChange={e => set({ url: e.target.value })} />
             <p className="form-hint">
-              {draft.url && !videoId ? 'Este link não é de um vídeo do YouTube.' : 'Filmou uma pregação ou um louvor? Envie para o YouTube e cole aqui o link.'}
+              {draft.url && !videoId ? 'Este link não é de um vídeo do YouTube.'
+                : rights.direct ? 'Cole o link de um vídeo ou Shorts do YouTube. Ele toca dentro da Fourux.'
+                : 'Filmou um culto ou um louvor? Envie para o YouTube e cole aqui o link.'}
             </p>
           </div>
           {videoId && <span className="video-thumb"><img src={youtubeThumbnail(videoId)} alt="Capa do vídeo" /></span>}
           <div className="form-grid">
             <div>
               <label className="form-label" htmlFor="composer-title">Título</label>
-              <input id="composer-title" className="form-input" maxLength={120} placeholder="Ex.: Pregação de domingo" aria-required="true"
+              <input id="composer-title" className="form-input" maxLength={120} placeholder={rights.direct ? 'Ex.: Aviso do retiro' : 'Ex.: Culto de domingo'} aria-required="true"
                 value={draft.title} onChange={e => set({ title: e.target.value })} />
             </div>
             <div>
-              <label className="form-label" htmlFor="composer-category">Tipo</label>
-              <select id="composer-category" className="uk-select" value={draft.category} onChange={e => set({ category: e.target.value as VideoCategory })}>
-                {(Object.keys(VIDEO_CATEGORIES) as VideoCategory[]).map(c => <option key={c} value={c}>{VIDEO_CATEGORIES[c]}</option>)}
+              <label className="form-label" htmlFor="composer-category">Categoria</label>
+              <select id="composer-category" className="uk-select" value={videoCategory} onChange={e => set({ category: e.target.value as VideoCategory })}>
+                {videoCategories.map(c => <option key={c} value={c}>{VIDEO_CATEGORIES[c]}</option>)}
               </select>
             </div>
           </div>
+          {rights.pin && (
+            <label className="anon-toggle">
+              <input type="checkbox" checked={!!draft.pin} onChange={e => set({ pin: e.target.checked })} />
+              <span>
+                <strong>Fixar no topo do feed</strong>
+                <span className="form-hint">{draft.pin ? 'Fica no topo da sua comunidade até a liderança tirar.' : 'Para anúncio importante.'}</span>
+              </span>
+            </label>
+          )}
           <div>
             <label className="form-label" htmlFor="composer-text">Descrição<Optional /></label>
             <textarea id="composer-text" className="form-input" rows={2} maxLength={1000} value={draft.content} onChange={e => set({ content: e.target.value })} />

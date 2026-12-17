@@ -22,6 +22,7 @@ import { AdminLayout, AdminOverview, AdminLeaders, AdminChurches, AdminPeople } 
 import Feed from './pages/Feed';
 import Posts from './pages/Posts';
 import Community from './pages/Community';
+import Videos from './pages/Videos';
 import Users from './pages/Users';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
@@ -113,7 +114,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   event: '/',
   prayer_request: '/',
   devotional: '/',
-  video: '/',
+  video: '/videos',
   sermon: '/',
   group: '/',
   report: '/painel/lideranca',
@@ -719,6 +720,7 @@ export default function App() {
       <Route path="/ideias" element={<PrivateRoute><Ideas /></PrivateRoute>} />
       <Route path="/chama" element={<PrivateRoute><Chama /></PrivateRoute>} />
       <Route path="/arvore" element={<PrivateRoute><Arvore /></PrivateRoute>} />
+      <Route path="/videos" element={<PrivateRoute><Videos /></PrivateRoute>} />
       <Route path="/chama/convidar" element={<PrivateRoute><ChamaConvidar /></PrivateRoute>} />
       <Route path="/events" element={<PrivateRoute><Events /></PrivateRoute>} />
       <Route path="/chat" element={<PrivateRoute><Chat /></PrivateRoute>} />

@@ -61,6 +61,7 @@ const urlFor = (linkType, linkId) => {
   if (linkType === 'idea') return '/ideias';
   if (linkType === 'flame') return '/chama';
   if (linkType === 'tree') return '/arvore';
+  if (linkType === 'video') return linkId ? `/videos?v=${encodeURIComponent(linkId)}` : '/videos';
   return '/';
 };
 

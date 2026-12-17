@@ -9,6 +9,7 @@ export const COMMUNITY_TABS: Tab[] = [
   { to: '/comunidade', label: 'Visão geral' },
   { to: '/events', label: 'Agenda' },
   { to: '/users', label: 'Membros' },
+  { to: '/videos', label: 'Vídeos' },
 ];
 
 /** Separadores de uma área; o ativo fica visível no telemóvel. */

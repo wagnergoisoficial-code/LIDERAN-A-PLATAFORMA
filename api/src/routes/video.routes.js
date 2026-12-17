@@ -22,9 +22,31 @@ router.post('/', handle(async (req, res) => {
   const video = await service.create(req.user, req.body);
   res.status(201).json({
     success: true,
-    message: video.status === 'approved' ? 'Vídeo publicado para todas as comunidades' : 'Vídeo enviado: aparece depois de o líder aprovar',
+    message: video.status === 'approved' ? 'Vídeo publicado. A mocidade recebeu o aviso.' : 'Vídeo enviado: aparece depois de o líder aprovar',
     data: video,
   });
+}));
+
+// O que a pessoa pode fazer (postar direto, anúncio, fixar)
+router.get('/rights', handle(async (req, res) => {
+  res.json({ success: true, data: await service.rights(req.user) });
+}));
+
+// Quem a liderança liberou para postar direto
+router.get('/posters', handle(async (req, res) => {
+  res.json({ success: true, data: await service.posters(req.user) });
+}));
+router.put('/posters/:userId', handle(async (req, res) => {
+  const data = await service.setPoster(req.user, req.params.userId, req.body?.allowed);
+  res.json({ success: true, message: data.canPostVideo ? `${data.name} pode postar vídeo direto` : `${data.name} volta a enviar para aprovação`, data });
+}));
+
+// Fixar no topo e tirar
+router.post('/:id/pin', handle(async (req, res) => {
+  res.json({ success: true, message: 'Vídeo fixado no topo', data: await service.pin(req.user, req.params.id, true) });
+}));
+router.delete('/:id/pin', handle(async (req, res) => {
+  res.json({ success: true, message: 'Vídeo desafixado', data: await service.pin(req.user, req.params.id, false) });
 }));
 
 router.patch('/:id', handle(async (req, res) => {

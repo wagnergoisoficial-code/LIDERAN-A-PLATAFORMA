@@ -12,7 +12,13 @@ export const youtubeId = (link: string) => {
 };
 
 export const youtubeThumbnail = (sourceId: string) => `https://i.ytimg.com/vi/${sourceId}/hqdefault.jpg`;
-export const youtubeEmbed = (sourceId: string) => `https://www.youtube-nocookie.com/embed/${sourceId}?autoplay=1&rel=0`;
+// playsinline: no iPhone o vídeo toca dentro do cartão, sem abrir outra tela
+export const youtubeEmbed = (sourceId: string) => `https://www.youtube-nocookie.com/embed/${sourceId}?autoplay=1&rel=0&playsinline=1&modestbranding=1`;
 
-export const VIDEO_CATEGORIES = { pregacao: 'Pregação', hino: 'Hino ou louvor', membro: 'Vídeo de membro' } as const;
+// Anúncio é só da liderança e de quem ela liberou
+export const VIDEO_CATEGORIES = { anuncio: 'Anúncio', culto: 'Culto', louvor: 'Louvor' } as const;
 export type VideoCategory = keyof typeof VIDEO_CATEGORIES;
+
+export interface VideoRights { direct: boolean; announce: boolean; pin: boolean; manage?: boolean }
+export const LEADER_VIDEO_RIGHTS: VideoRights = { direct: true, announce: true, pin: true, manage: true };
+export const NO_VIDEO_RIGHTS: VideoRights = { direct: false, announce: false, pin: false, manage: false };
