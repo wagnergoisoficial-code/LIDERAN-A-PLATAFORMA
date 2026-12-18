@@ -44,6 +44,7 @@ const LINKS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/admin/lideres', label: 'Líderes', icon: 'shield' },
   { to: '/admin/comunidades', label: 'Comunidades', icon: 'world' },
   { to: '/admin/pessoas', label: 'Pessoas', icon: 'users' },
+  { to: '/admin/radio', label: 'Rádio', icon: 'radio' },
 ];
 
 const STATUS: Record<string, string> = { active: 'Ativa', suspended: 'Suspensa', blocked: 'Bloqueada' };

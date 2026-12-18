@@ -700,6 +700,15 @@ export const api = {
     request(`/videos/${id}`, { method: 'PATCH', body: JSON.stringify({ status, reason }) }),
   deleteVideo: (id: string) => request(`/videos/${id}`, { method: 'DELETE' }),
   getVideoRights: () => request(`/videos/rights`),
+  // Rádio Fourux
+  getRadio: () => request(`/radio`),
+  getMyRadioRequests: () => request(`/radio/mine`),
+  sendRadioRequest: (data: { kind: 'oracao' | 'louvor'; text: string; dedication?: string; anonymous?: boolean }) =>
+    request(`/radio/requests`, { method: 'POST', body: JSON.stringify(data) }),
+  getRadioRequests: (status?: 'new' | 'read') => request(`/radio/requests${status ? `?status=${status}` : ''}`),
+  markRadioRequest: (id: string, status: 'new' | 'read') =>
+    request(`/radio/requests/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  setRadioConfig: (data: { streamUrl: string; name?: string }) => request(`/radio/config`, { method: 'PUT', body: JSON.stringify(data) }),
   pinVideo: (id: string, pinned: boolean) => request(`/videos/${encodeURIComponent(id)}/pin`, { method: pinned ? 'POST' : 'DELETE' }),
   getVideoPosters: () => request(`/videos/posters`),
   setVideoPoster: (userId: string, allowed: boolean) =>

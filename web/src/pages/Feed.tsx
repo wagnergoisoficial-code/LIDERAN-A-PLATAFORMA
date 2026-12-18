@@ -17,6 +17,7 @@ import PushPrompt from '../components/PushPrompt';
 import { FlameCard } from '../components/Flame';
 import { TreeFeedCard } from '../components/Tree';
 import StoriesBar from '../components/Stories';
+import { RadioStrip } from '../components/Radio';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -748,6 +749,9 @@ const Feed = () => {
 
         {/* Stories de 24 horas (foto ou texto) */}
         {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <StoriesBar />}
+
+        {/* Rádio Fourux: "Ouvir agora" (só aparece com o link da rádio posto pela administração) */}
+        {user.role !== 'guardian' && <RadioStrip />}
 
         {/* Chama Viva: a dupla do dia, no topo do feed */}
         {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <FlameCard me={{ id: user.id, name: user.name, profileImage: user.profileImage }} />}

@@ -5091,3 +5091,65 @@ span.story-music-credit { text-decoration: none; }
 .video-posters-note { display: block; padding: 14px 18px 4px; }
 .video-posters-add { display: flex; gap: 8px; padding: 12px 18px 16px; }
 .video-posters-add .uk-select { flex: 1; min-width: 0; }
+
+/* ─── Rádio Fourux ─── */
+.radio-strip { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 12px 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: linear-gradient(120deg, rgba(124, 58, 237, .16), rgba(236, 72, 153, .10) 60%, rgba(245, 158, 11, .10)); }
+.radio-strip.is-on { border-color: rgba(236, 72, 153, .55); }
+.radio-strip-icon { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #5b21b6, #db2777 70%, #f59e0b); color: #fff; }
+.radio-strip-text { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.25; }
+.radio-strip-text strong { font-size: 15px; }
+.radio-strip-text > span { overflow: hidden; color: var(--text-muted); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.radio-strip-more { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--text-muted); }
+.radio-play { gap: 8px; }
+.radio-play.is-compact { flex: none; height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px; }
+.radio-dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: #ef4444; vertical-align: 1px; animation: radio-pulse 1.4s ease-in-out infinite; }
+@keyframes radio-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .radio-dot { animation: none; } }
+
+/* Mini tocador: em cima da barra de baixo no celular; no canto no computador */
+.radio-mini { position: fixed; right: 12px; bottom: 16px; z-index: 880; display: flex; align-items: center; gap: 4px; width: min(360px, calc(100% - 24px)); padding: 8px 6px 8px 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); box-shadow: var(--shadow-dialog); }
+.radio-mini-info { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; color: inherit; }
+.radio-mini-info:hover { text-decoration: none; }
+.radio-mini .radio-strip-icon { width: 36px; height: 36px; border-radius: 10px; }
+.radio-mini-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.radio-mini-text strong { font-size: 14px; }
+.radio-mini-text span { overflow: hidden; color: var(--text-muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 1023px) {
+  .radio-mini { right: 8px; left: 8px; bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 8px); width: auto; }
+  .app-main { scroll-padding-bottom: 80px; }
+}
+
+/* Página da rádio */
+.radio-hero { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 16px; padding: 28px 20px 24px; border-radius: var(--radius-xl); background: linear-gradient(150deg, #2e1065, #831843 65%, #92400e); color: #fff; text-align: center; }
+.radio-hero-icon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 20px; background: rgba(255, 255, 255, .14); }
+.radio-hero-title { margin: 4px 0 0; color: #fff; font-size: 26px; }
+.radio-hero-sub { margin: 0; color: rgba(255, 255, 255, .85); }
+.radio-hero .radio-play { min-width: 190px; height: 48px; border-radius: 24px; font-size: 17px; }
+.radio-hero .radio-play.uk-button-default { border-color: rgba(255, 255, 255, .5); background: transparent; color: #fff; }
+.radio-asks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.radio-ask { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); color: var(--text); text-align: left; cursor: pointer; }
+.radio-ask:hover { border-color: var(--accent); }
+.radio-ask > span { display: flex; flex-direction: column; line-height: 1.25; }
+.radio-ask > span span { color: var(--text-muted); font-size: 13px; }
+@media (max-width: 420px) { .radio-asks { grid-template-columns: 1fr; } }
+.radio-status { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--page); color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.radio-status.is-read { background: rgba(34, 197, 94, .15); color: #16a34a; }
+.radio-form { display: grid; gap: 8px; }
+.radio-form .form-label { margin-top: 4px; }
+
+/* Administração da rádio */
+.radio-admin { display: grid; gap: 14px; margin-bottom: 18px; padding: 18px; }
+.radio-admin-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.radio-admin-actions .radio-status { margin-right: auto; }
+.radio-req { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.radio-req:last-child { border-bottom: 0; }
+.radio-req-kind { display: inline-flex; grid-column: 1; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.radio-req-kind.is-oracao { color: #db2777; }
+.radio-req-kind.is-louvor { color: #7c3aed; }
+.radio-req-text { grid-column: 1; margin: 0; font-size: 16px; white-space: pre-wrap; }
+.radio-req-meta { grid-column: 1; margin: 0; color: var(--text-muted); font-size: 13px; }
+.radio-req .uk-button { grid-row: 1 / span 3; grid-column: 2; align-self: center; }
+
+.radio-strip-text strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.radio-mine-meta { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.radio-strip-text, .radio-strip-text:hover { color: inherit; text-decoration: none; }

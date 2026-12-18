@@ -23,6 +23,10 @@ import Feed from './pages/Feed';
 import Posts from './pages/Posts';
 import Community from './pages/Community';
 import Videos from './pages/Videos';
+import Radio from './pages/Radio';
+import AdminRadio from './pages/admin/AdminRadio';
+import { RadioProvider } from './lib/radio';
+import { RadioMiniPlayer } from './components/Radio';
 import Users from './pages/Users';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
@@ -115,6 +119,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   prayer_request: '/',
   devotional: '/',
   video: '/videos',
+  radio: '/radio',
   sermon: '/',
   group: '/',
   report: '/painel/lideranca',
@@ -134,6 +139,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
 const ADMIN_NOTIFICATION_ROUTES: Record<string, string> = {
   verification: '/admin/lideres',
   admin_user: '/admin/pessoas',
+  radio: '/admin/radio',
 };
 
 // Destinos principais: o feed, a comunidade (sobre, agenda e membros) e as mensagens
@@ -633,6 +639,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
     <BadgeContext.Provider value={badges}>
     <ComposerProvider>
+    <RadioProvider enabled={!!user && !guardian}>
       <div className={`app${immersive ? ' is-immersive' : ''}${isPanelPath(location.pathname) ? ' is-wide' : ''}${!guardian && location.pathname === '/' ? ' is-feed' : ''}`}>
         <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
         <Header items={items} guardian={guardian} search={search} />
@@ -641,8 +648,10 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           {!guardian && (location.pathname === '/' || location.pathname === '/comunidade') && <CashPanels variant="strip" />}
           {children}
         </main>
+        {!immersive && <RadioMiniPlayer />}
         <BottomNav items={items} guardian={guardian} search={search} />
       </div>
+    </RadioProvider>
     </ComposerProvider>
     </BadgeContext.Provider>
   );
@@ -682,6 +691,7 @@ export default function App() {
         <Route path="lideres" element={<AdminLeaders />} />
         <Route path="comunidades" element={<AdminChurches />} />
         <Route path="pessoas" element={<AdminPeople />} />
+        <Route path="radio" element={<AdminRadio />} />
       </Route>
       <Route path="/painel" element={<PrivateRoute><PanelLayout /></PrivateRoute>}>
         <Route index element={<PanelHome />} />
@@ -721,6 +731,7 @@ export default function App() {
       <Route path="/chama" element={<PrivateRoute><Chama /></PrivateRoute>} />
       <Route path="/arvore" element={<PrivateRoute><Arvore /></PrivateRoute>} />
       <Route path="/videos" element={<PrivateRoute><Videos /></PrivateRoute>} />
+      <Route path="/radio" element={<PrivateRoute><Radio /></PrivateRoute>} />
       <Route path="/chama/convidar" element={<PrivateRoute><ChamaConvidar /></PrivateRoute>} />
       <Route path="/events" element={<PrivateRoute><Events /></PrivateRoute>} />
       <Route path="/chat" element={<PrivateRoute><Chat /></PrivateRoute>} />

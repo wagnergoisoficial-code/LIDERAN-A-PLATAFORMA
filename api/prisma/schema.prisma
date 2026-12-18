@@ -163,6 +163,7 @@ model User {
   videoReactions     VideoReaction[]
   videoComments      VideoComment[]
   storyViews         StoryView[]
+  radioRequests      RadioRequest[]
 
   @@index([churchId])
   @@index([congregationId])
@@ -1344,4 +1345,34 @@ model StoryView {
   @@id([storyId, userId])
   @@index([userId])
   @@map("story_views")
+}
+
+// ─── RÁDIO FOURUX ──────────────────────────────────────────────────────
+
+// Uma só rádio para todas as comunidades. O administrador cola o link da transmissão (https).
+model RadioConfig {
+  id        String   @id @default("radio")
+  name      String   @default("Rádio Fourux")
+  streamUrl String?
+  updatedAt DateTime @updatedAt
+
+  @@map("radio_config")
+}
+
+// Pedidos de oração e de louvor para ler no ar. Só o administrador vê.
+model RadioRequest {
+  id         String   @id @default(cuid())
+  kind       String   // oracao, louvor
+  text       String
+  dedication String?  // louvor: para quem é
+  anonymous  Boolean  @default(false) // ler no ar sem o nome
+  status     String   @default("new") // new, read
+  createdAt  DateTime @default(now())
+  churchId   String?  // comunidade de quem pediu (para o locutor saber de onde vem)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@map("radio_requests")
 }
