@@ -26,6 +26,7 @@ import Videos from './pages/Videos';
 import Radio from './pages/Radio';
 import AdminRadio from './pages/admin/AdminRadio';
 import { RadioProvider } from './lib/radio';
+import { startPointsWatch } from './lib/pointsWatch';
 import { RadioMiniPlayer } from './components/Radio';
 import Users from './pages/Users';
 import Dashboard from './pages/Dashboard';
@@ -591,6 +592,11 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const location = useLocation();
   const guardian = user?.role === 'guardian';
+  // Aviso "+3 pontos" quando o jovem ganha pontos (quem soma para uma igreja)
+  useEffect(() => {
+    if (!user?.id || !user.churchId || guardian || user.role === 'admin') return;
+    return startPointsWatch(user.id);
+  }, [user?.id, user?.churchId, user?.role, guardian]);
   const badges = useBadgeCounts(guardian ? null : user?.id || null);
 
   // Página nova começa no topo (o feed repõe a posição dele quando se volta)

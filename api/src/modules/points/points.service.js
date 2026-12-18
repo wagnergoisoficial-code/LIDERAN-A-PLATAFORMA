@@ -168,4 +168,22 @@ const reset = async (user, confirm, { flame = false } = {}) => {
   return { deleted: count, pairs };
 };
 
-module.exports = { RULES, award, revoke, claimForCongregation, scoreboard, reset, dayOf, monthOf, monthBounds };
+/** Os pontos do mês de quem vê, com as últimas ações: o site mostra "+3 pontos" quando o total sobe. */
+const me = async (user, { now = new Date() } = {}) => {
+  const month = monthOf(now);
+  if (!user?.churchId) return { month, total: 0, congregation: null, recent: [] };
+  const where = { userId: user.id, day: monthBounds(month) };
+  const [sum, recent, who] = await Promise.all([
+    prisma().pointEvent.aggregate({ where, _sum: { points: true } }),
+    prisma().pointEvent.findMany({ where, orderBy: { createdAt: 'desc' }, take: 10, select: { action: true, points: true, createdAt: true } }),
+    prisma().user.findUnique({ where: { id: user.id }, select: { congregation: { select: { name: true } } } }),
+  ]);
+  return {
+    month,
+    total: sum?._sum?.points || 0,
+    congregation: who?.congregation?.name || null,
+    recent: recent.map((e) => ({ action: e.action, label: RULES[e.action]?.label || 'Pontos', points: e.points, at: e.createdAt })),
+  };
+};
+
+module.exports = { RULES, award, revoke, claimForCongregation, scoreboard, reset, me, dayOf, monthOf, monthBounds };

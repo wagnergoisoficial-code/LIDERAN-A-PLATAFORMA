@@ -18,6 +18,12 @@ router.get('/scoreboard', handle(async (req, res) => {
   res.json({ success: true, data: await points.scoreboard(req.user, { month: req.query.month }) });
 }));
 
+// Os pontos do mês de quem vê (para o aviso "+3 pontos")
+router.get('/me', handle(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await points.me(req.user) });
+}));
+
 // O site avisa quando a pessoa leu o capítulo até ao fim (ou ouviu a voz até ao fim): 2 pontos, uma vez por capítulo por dia
 const readLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

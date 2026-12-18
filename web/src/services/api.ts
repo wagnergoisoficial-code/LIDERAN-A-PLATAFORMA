@@ -77,7 +77,12 @@ const withDevice = (init: RequestInit = {}): RequestInit => ({ ...init, headers:
 const request = (path: string, init: RequestInit = {}) =>
   fetch(`${BASE_URL}${path}`, { headers: getHeaders(), ...init })
     .catch(() => { throw { message: 'Não foi possível conectar ao servidor', statusCode: 0 }; })
-    .then(handleResponse);
+    .then(handleResponse)
+    .then((data) => {
+      // Ação feita (publicar, comentar, votar…): o aviso de pontos confere se o total subiu
+      if (init.method && init.method !== 'GET') window.dispatchEvent(new CustomEvent('fourux:mutated', { detail: { path } }));
+      return data;
+    });
 
 export const api = {
   // Tesouraria: campanhas com termómetro e "Já doei"
@@ -596,6 +601,7 @@ export const api = {
   endVerticeHighlight: (id: string) => request(`/vertice/highlight/${id}/end`, { method: 'POST' }),
   // Campeonato das igrejas: placar do mês e pontos por ler a Bíblia
   getScoreboard: (month?: string) => request(`/points/scoreboard${month ? `?month=${month}` : ''}`),
+  getMyPoints: () => request('/points/me'),
   markBibleRead: (book: string, chapter: number) => request('/points/bible', { method: 'POST', body: JSON.stringify({ book, chapter }) }),
   // Visitantes do culto (o visitante não tem conta; a secretaria confirma)
   registerVisitor: (data: { rollCallId: string; ticket: string; name: string; invitedBy?: string }) =>

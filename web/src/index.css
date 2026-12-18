@@ -5153,3 +5153,8 @@ span.story-music-credit { text-decoration: none; }
 .radio-strip-text strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .radio-mine-meta { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .radio-strip-text, .radio-strip-text:hover { color: inherit; text-decoration: none; }
+
+/* Aviso "+3 pontos" */
+.points-toast { display: flex; flex-direction: column; gap: 2px; }
+.points-toast strong { color: #f59e0b; font-size: 1.1em; }
+.points-toast span { opacity: .85; font-size: .9em; }
