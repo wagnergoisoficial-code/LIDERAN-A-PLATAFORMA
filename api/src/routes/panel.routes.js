@@ -79,6 +79,9 @@ router.get('/door', handle(async (req, res) => {
 router.put('/door/:id/location', handle(async (req, res) => {
   res.json({ success: true, message: 'Local da igreja salvo', data: await door.saveLocation(req.user, req.params.id, req.body || {}) });
 }));
+router.put('/door/:id/address', handle(async (req, res) => {
+  res.json({ success: true, message: 'Endereço da igreja salvo', data: await door.saveAddress(req.user, req.params.id, req.body || {}) });
+}));
 
 router.get('/attendance', handle(async (req, res) => {
   res.json({ success: true, data: await service.listRollCalls(req.user) });

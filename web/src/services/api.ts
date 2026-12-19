@@ -690,6 +690,8 @@ export const api = {
   getDoorQrs: () => request('/panel/door'),
   saveDoorLocation: (id: string, data: { latitude: number; longitude: number; accuracy: number }) =>
     request(`/panel/door/${id}/location`, { method: 'PUT', body: JSON.stringify(data) }),
+  saveDoorAddress: (id: string, address: string) =>
+    request(`/panel/door/${id}/address`, { method: 'PUT', body: JSON.stringify({ address }) }),
   saveRollCall: (data: any, id?: string) =>
     request(id ? `/panel/attendance/${id}` : '/panel/attendance', { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }),
   deleteRollCall: (id: string) => request(`/panel/attendance/${id}`, { method: 'DELETE' }),

@@ -118,34 +118,95 @@ const ticket = async (body = {}, now = Date.now()) => {
   return { rollCallId: call.id, title: call.title, congregation: congregation.name, ...ticketFor(call.id, now) };
 };
 
-/** Painel: o QR da porta de cada igreja que a pessoa cuida. */
-const list = async (user) => {
-  const { church, congregationId } = await attendanceScope(user);
-  const rows = await prisma().congregation.findMany({
-    where: { churchId: church.id, ...(congregationId && { id: congregationId }) },
-    select: { id: true, name: true, latitude: true, longitude: true, locationSetAt: true, locationSetById: true },
-    orderBy: { name: 'asc' },
-  });
-  return rows.map((r) => ({ id: r.id, name: r.name, key: doorKey(r.id), located: located(r), locationSetAt: r.locationSetAt }));
+// Endereço → ponto no mapa. Primeiro o serviço de endereços do governo americano (Census),
+// depois o OpenStreetMap. Os dois são gratuitos e não pedem chave.
+const LOOKUP_TIMEOUT_MS = 8000;
+const getJson = async (url) => {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), LOOKUP_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Fourux/1.0 (https://fourux.com)' }, signal: ctrl.signal });
+    if (!res.ok) return { failed: true };
+    return { data: await res.json() };
+  } catch {
+    return { failed: true };
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
-/** Painel: salva o local da igreja com a localização de quem está lá agora. */
-const saveLocation = async (user, congregationId, body = {}) => {
+const geocode = async (address) => {
+  const census = await getJson(`https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=${encodeURIComponent(address)}&benchmark=Public_AR_Current&format=json`);
+  const match = census.data?.result?.addressMatches?.[0];
+  const lat = Number(match?.coordinates?.y);
+  const lng = Number(match?.coordinates?.x);
+  if (match && Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng, found: String(match.matchedAddress || address).slice(0, 200) };
+
+  const osm = await getJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(address)}`);
+  const place = Array.isArray(osm.data) ? osm.data[0] : null;
+  if (place && Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lon))) {
+    return { lat: Number(place.lat), lng: Number(place.lon), found: String(place.display_name || address).slice(0, 200) };
+  }
+  if (census.failed && osm.failed) return { offline: true };
+  return null;
+};
+
+const doorOf = (r) => ({
+  id: r.id, name: r.name, key: doorKey(r.id), located: located(r), locationSetAt: r.locationSetAt,
+  address: r.address || null, latitude: r.latitude, longitude: r.longitude,
+});
+const DOOR_SELECT = { id: true, name: true, latitude: true, longitude: true, locationSetAt: true, locationSetById: true, address: true };
+
+// A igreja que a pessoa cuida (o auxiliar, só a dele)
+const ownCongregation = async (user, congregationId) => {
   const { church, congregationId: own } = await attendanceScope(user);
   const id = String(congregationId || '');
   if (own && own !== id) throw new ForbiddenError('Você só pode salvar o local da sua igreja');
   const congregation = await prisma().congregation.findFirst({ where: { id, churchId: church.id }, select: { id: true } });
   if (!congregation) throw new NotFoundError('Igreja não encontrada');
+  return id;
+};
+
+/** Painel: o QR da porta de cada igreja que a pessoa cuida. */
+const list = async (user) => {
+  const { church, congregationId } = await attendanceScope(user);
+  const rows = await prisma().congregation.findMany({
+    where: { churchId: church.id, ...(congregationId && { id: congregationId }) },
+    select: DOOR_SELECT,
+    orderBy: { name: 'asc' },
+  });
+  return rows.map(doorOf);
+};
+
+/** Painel: salva o local da igreja com a localização de quem está lá agora. */
+const saveLocation = async (user, congregationId, body = {}) => {
+  const id = await ownCongregation(user, congregationId);
   const here = coordsOf(body);
   if (here.acc > SAVE_ACCURACY_M) {
     throw new ValidationError('A localização está imprecisa. Ligue a localização precisa, fique dentro da igreja e tente de novo.');
   }
   const saved = await prisma().congregation.update({
     where: { id },
-    data: { latitude: here.lat, longitude: here.lng, locationSetAt: new Date(), locationSetById: user.id },
-    select: { id: true, name: true, latitude: true, longitude: true, locationSetAt: true, locationSetById: true },
+    data: { latitude: here.lat, longitude: here.lng, address: null, locationSetAt: new Date(), locationSetById: user.id },
+    select: DOOR_SELECT,
   });
-  return { id: saved.id, name: saved.name, key: doorKey(saved.id), located: located(saved), locationSetAt: saved.locationSetAt };
+  return doorOf(saved);
 };
 
-module.exports = { info, ticket, list, saveLocation, doorKey, distanceM, dayOf, RADIUS_M, TIME_ZONE };
+/** Painel: salva o local da igreja pelo endereço, sem precisar ir até lá. */
+const saveAddress = async (user, congregationId, body = {}) => {
+  const id = await ownCongregation(user, congregationId);
+  const address = typeof body.address === 'string' ? body.address.replace(/\s+/g, ' ').trim() : '';
+  if (address.length < 8 || address.length > 200) throw new ValidationError('Escreva o endereço completo: número, rua, cidade e estado.');
+  const place = await geocode(address);
+  if (place?.offline) throw new ValidationError('Não deu para procurar o endereço agora. Tente de novo daqui a pouco.');
+  if (!place) throw new ValidationError('Não achei esse endereço. Confira o número, a rua, a cidade e o estado (ex.: 123 Main St, Waterbury, CT).');
+  const saved = await prisma().congregation.update({
+    where: { id },
+    data: { latitude: place.lat, longitude: place.lng, address: place.found, locationSetAt: new Date(), locationSetById: user.id },
+    select: DOOR_SELECT,
+  });
+  return doorOf(saved);
+};
+
+module.exports = { info, ticket, list, saveLocation, saveAddress, geocode, doorKey, distanceM, dayOf, RADIUS_M, TIME_ZONE };

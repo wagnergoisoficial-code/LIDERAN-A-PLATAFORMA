@@ -928,6 +928,8 @@ model Congregation {
   longitude       Float?
   locationSetAt   DateTime?
   locationSetById String?
+  // Endereço achado no mapa, quando o local foi salvo pelo endereço (e não pelo GPS de quem estava lá)
+  address         String?
 
   churchId  String
   church    Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)

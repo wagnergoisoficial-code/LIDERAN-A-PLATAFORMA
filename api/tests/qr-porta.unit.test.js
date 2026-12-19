@@ -54,9 +54,9 @@ beforeEach(() => {
   db.rollCalls.length = 0;
   db.congregations.length = 0;
   db.congregations.push(
-    { id: 'g1', name: 'UMADBRÁS Waterbury', churchId: 'c1', latitude: null, longitude: null, locationSetAt: null, locationSetById: null },
-    { id: 'g2', name: 'UMADBRÁS Chicopee', churchId: 'c1', latitude: null, longitude: null, locationSetAt: null, locationSetById: null },
-    { id: 'g9', name: 'Outra comunidade', churchId: 'c9', latitude: null, longitude: null, locationSetAt: null, locationSetById: null },
+    { id: 'g1', name: 'UMADBRÁS Waterbury', churchId: 'c1', latitude: null, longitude: null, locationSetAt: null, locationSetById: null, address: null },
+    { id: 'g2', name: 'UMADBRÁS Chicopee', churchId: 'c1', latitude: null, longitude: null, locationSetAt: null, locationSetById: null, address: null },
+    { id: 'g9', name: 'Outra comunidade', churchId: 'c9', latitude: null, longitude: null, locationSetAt: null, locationSetById: null, address: null },
   );
 });
 
@@ -81,6 +81,52 @@ describe('Painel: QR da porta e local da igreja', () => {
     const saved = await salvarLocal();
     expect(saved).toMatchObject({ id: 'g1', located: true });
     expect(db.congregations[0]).toMatchObject({ latitude: IGREJA.latitude, longitude: IGREJA.longitude, locationSetById: 'lider' });
+  });
+});
+
+describe('Painel: salvar o local pelo endereço', () => {
+  const resposta = (data, ok = true) => ({ ok, json: async () => data });
+  const census = (match) => resposta({ result: { addressMatches: match ? [match] : [] } });
+  afterEach(() => { delete global.fetch; });
+
+  test('acha o endereço no Census e salva o ponto e o endereço achado', async () => {
+    global.fetch = jest.fn(async () => census({ matchedAddress: '123 MAIN ST, WATERBURY, CT, 06702', coordinates: { x: IGREJA.longitude, y: IGREJA.latitude } }));
+    const saved = await door.saveAddress(lider, 'g1', { address: '  123 Main St,   Waterbury, CT ' });
+    expect(saved).toMatchObject({ id: 'g1', located: true, address: '123 MAIN ST, WATERBURY, CT, 06702', latitude: IGREJA.latitude, longitude: IGREJA.longitude });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch.mock.calls[0][0]).toContain('geocoding.geo.census.gov');
+    expect(global.fetch.mock.calls[0][0]).toContain(encodeURIComponent('123 Main St, Waterbury, CT'));
+    expect(db.congregations[0]).toMatchObject({ locationSetById: 'lider', address: '123 MAIN ST, WATERBURY, CT, 06702' });
+    // Depois disso o QR da porta já funciona na igreja
+    await expect(door.ticket({ congregationId: 'g1', key: chave(), ...norte(60), accuracy: 20 }, CULTO)).resolves.toMatchObject({ congregation: 'UMADBRÁS Waterbury' });
+  });
+
+  test('sem resultado no Census, tenta o OpenStreetMap', async () => {
+    global.fetch = jest.fn()
+      .mockResolvedValueOnce(census(null))
+      .mockResolvedValueOnce(resposta([{ lat: String(IGREJA.latitude), lon: String(IGREJA.longitude), display_name: 'Igreja, Main Street, Waterbury, Connecticut' }]));
+    const saved = await door.saveAddress(lider, 'g1', { address: '123 Main St, Waterbury, CT' });
+    expect(saved).toMatchObject({ located: true, address: 'Igreja, Main Street, Waterbury, Connecticut' });
+    expect(global.fetch.mock.calls[1][0]).toContain('nominatim.openstreetmap.org');
+  });
+
+  test('endereço que não existe, serviço fora do ar ou texto curto: avisa e não salva', async () => {
+    global.fetch = jest.fn().mockResolvedValueOnce(census(null)).mockResolvedValueOnce(resposta([]));
+    await expect(door.saveAddress(lider, 'g1', { address: '99999 Rua Inventada, Lugar Nenhum' })).rejects.toThrow('Não achei');
+    global.fetch = jest.fn(async () => { throw new Error('rede'); });
+    await expect(door.saveAddress(lider, 'g1', { address: '123 Main St, Waterbury, CT' })).rejects.toThrow('Tente de novo');
+    global.fetch = jest.fn(async () => resposta({}, false));
+    await expect(door.saveAddress(lider, 'g1', { address: '123 Main St, Waterbury, CT' })).rejects.toThrow('Tente de novo');
+    await expect(door.saveAddress(lider, 'g1', { address: 'Rua' })).rejects.toThrow('endereço completo');
+    await expect(door.saveAddress(auxiliarChicopee, 'g1', { address: '123 Main St, Waterbury, CT' })).rejects.toThrow('sua igreja');
+    expect(db.congregations[0].latitude).toBeNull();
+  });
+
+  test('salvar depois pelo GPS troca o ponto e apaga o endereço antigo', async () => {
+    global.fetch = jest.fn(async () => census({ matchedAddress: '123 MAIN ST, WATERBURY, CT, 06702', coordinates: { x: -73.0, y: 41.5 } }));
+    await door.saveAddress(lider, 'g1', { address: '123 Main St, Waterbury, CT' });
+    const gps = await salvarLocal();
+    expect(gps).toMatchObject({ address: null, latitude: IGREJA.latitude });
   });
 });
 
