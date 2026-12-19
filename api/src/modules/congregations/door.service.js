@@ -1,0 +1,151 @@
+// QR fixo na porta de cada igreja, para quando não há secretaria no culto.
+// O QR não muda, então uma foto dele mandada no grupo serviria em casa: por isso a presença
+// só vale com o celular perto do local da igreja, que um líder salva uma vez, estando lá.
+// A chamada do dia daquela igreja é criada sozinha no primeiro check-in.
+const crypto = require('crypto');
+const { getPrismaClient } = require('../../config/database');
+const config = require('../../config/environment');
+const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
+const { attendanceScope } = require('./congregation.service');
+const { ticketFor } = require('./checkin.service');
+
+// As igrejas da comunidade ficam em Connecticut e Massachusetts
+const TIME_ZONE = 'America/New_York';
+// Raio em volta da igreja (metros), mais uma folga pela imprecisão do GPS dentro do prédio
+const RADIUS_M = 250;
+const SLACK_MAX_M = 150;
+// Localização pior que isto não diz onde a pessoa está (ex.: só pela internet)
+const WORST_ACCURACY_M = 1000;
+// Para salvar o local da igreja, a localização precisa ser boa
+const SAVE_ACCURACY_M = 150;
+const DOOR_TITLE = 'Culto de jovens';
+
+const prisma = () => getPrismaClient();
+
+const doorKey = (congregationId) =>
+  crypto.createHmac('sha256', `${config.jwt.secret}:porta-qr`).update(String(congregationId)).digest('base64url').slice(0, 22);
+
+const validKey = (congregationId, key) => {
+  if (typeof key !== 'string' || key.length !== 22) return false;
+  const expected = Buffer.from(doorKey(congregationId));
+  const given = Buffer.from(key);
+  return expected.length === given.length && crypto.timingSafeEqual(expected, given);
+};
+
+const coordsOf = (body = {}) => {
+  const lat = Number(body.latitude);
+  const lng = Number(body.longitude);
+  const acc = Number(body.accuracy);
+  if (body.latitude == null || body.longitude == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    throw new ValidationError('Não deu para saber onde você está. Ligue a localização do celular e tente de novo.');
+  }
+  return { lat, lng, acc: Number.isFinite(acc) && acc > 0 ? acc : Infinity };
+};
+
+// Distância entre dois pontos na Terra, em metros
+const distanceM = (a, b) => {
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+
+const isNear = (here, church) => distanceM(here, church) - Math.min(here.acc, SLACK_MAX_M) <= RADIUS_M;
+
+// O dia do culto no fuso das igrejas, guardado à meia-noite UTC como as chamadas da secretaria
+const dayOf = (now) => {
+  const local = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+  return new Date(`${local}T00:00:00.000Z`);
+};
+
+const located = (c) => c.latitude != null && c.longitude != null && !!c.locationSetById;
+
+// Uma chamada por igreja por dia: a da igreja, senão a de todas as igrejas, senão cria.
+// A fila evita duas chamadas quando vários jovens leem o QR no mesmo segundo.
+const queues = new Map();
+const todayCall = async (congregation, now) => {
+  const date = dayOf(now);
+  const key = `${congregation.id}:${date.toISOString()}`;
+  const run = async () => {
+    const select = { id: true, title: true };
+    const found = await prisma().rollCall.findFirst({ where: { churchId: congregation.churchId, date, congregationId: congregation.id }, orderBy: { createdAt: 'asc' }, select })
+      || await prisma().rollCall.findFirst({ where: { churchId: congregation.churchId, date, congregationId: null }, orderBy: { createdAt: 'asc' }, select });
+    if (found) return found;
+    return prisma().rollCall.create({
+      data: { date, title: DOOR_TITLE, churchId: congregation.churchId, congregationId: congregation.id, createdById: congregation.locationSetById },
+      select,
+    });
+  };
+  const next = (queues.get(key) || Promise.resolve()).catch(() => {}).then(run);
+  queues.set(key, next);
+  try {
+    return await next;
+  } finally {
+    if (queues.get(key) === next) queues.delete(key);
+  }
+};
+
+const congregationFor = async (congregationId, key) => {
+  const id = String(congregationId || '');
+  if (!validKey(id, key)) throw new ValidationError('Este QR não é válido. Use o QR da porta da igreja.');
+  const congregation = await prisma().congregation.findUnique({
+    where: { id },
+    select: { id: true, name: true, churchId: true, latitude: true, longitude: true, locationSetById: true },
+  });
+  if (!congregation) throw new NotFoundError('Igreja não encontrada');
+  return congregation;
+};
+
+/** Página da porta, antes de pedir a localização: o nome da igreja. */
+const info = async (congregationId, key) => {
+  const congregation = await congregationFor(congregationId, key);
+  return { name: congregation.name, located: located(congregation) };
+};
+
+/** O jovem está na igreja: devolve a chamada de hoje e um bilhete de 15 minutos para marcar a presença. */
+const ticket = async (body = {}, now = Date.now()) => {
+  const congregation = await congregationFor(body.congregationId, body.key);
+  if (!located(congregation)) throw new ValidationError('O líder ainda não salvou o local desta igreja. Avise a liderança.');
+  const here = coordsOf(body);
+  if (here.acc > WORST_ACCURACY_M) {
+    throw new ValidationError('A localização do celular está imprecisa. Ligue a localização precisa e tente de novo.');
+  }
+  if (!isNear(here, { lat: congregation.latitude, lng: congregation.longitude })) {
+    throw new ValidationError(`Você precisa estar na ${congregation.name} para marcar presença.`);
+  }
+  const call = await todayCall(congregation, now);
+  return { rollCallId: call.id, title: call.title, congregation: congregation.name, ...ticketFor(call.id, now) };
+};
+
+/** Painel: o QR da porta de cada igreja que a pessoa cuida. */
+const list = async (user) => {
+  const { church, congregationId } = await attendanceScope(user);
+  const rows = await prisma().congregation.findMany({
+    where: { churchId: church.id, ...(congregationId && { id: congregationId }) },
+    select: { id: true, name: true, latitude: true, longitude: true, locationSetAt: true, locationSetById: true },
+    orderBy: { name: 'asc' },
+  });
+  return rows.map((r) => ({ id: r.id, name: r.name, key: doorKey(r.id), located: located(r), locationSetAt: r.locationSetAt }));
+};
+
+/** Painel: salva o local da igreja com a localização de quem está lá agora. */
+const saveLocation = async (user, congregationId, body = {}) => {
+  const { church, congregationId: own } = await attendanceScope(user);
+  const id = String(congregationId || '');
+  if (own && own !== id) throw new ForbiddenError('Você só pode salvar o local da sua igreja');
+  const congregation = await prisma().congregation.findFirst({ where: { id, churchId: church.id }, select: { id: true } });
+  if (!congregation) throw new NotFoundError('Igreja não encontrada');
+  const here = coordsOf(body);
+  if (here.acc > SAVE_ACCURACY_M) {
+    throw new ValidationError('A localização está imprecisa. Ligue a localização precisa, fique dentro da igreja e tente de novo.');
+  }
+  const saved = await prisma().congregation.update({
+    where: { id },
+    data: { latitude: here.lat, longitude: here.lng, locationSetAt: new Date(), locationSetById: user.id },
+    select: { id: true, name: true, latitude: true, longitude: true, locationSetAt: true, locationSetById: true },
+  });
+  return { id: saved.id, name: saved.name, key: doorKey(saved.id), located: located(saved), locationSetAt: saved.locationSetAt };
+};
+
+module.exports = { info, ticket, list, saveLocation, doorKey, distanceM, dayOf, RADIUS_M, TIME_ZONE };

@@ -2,6 +2,7 @@ const express = require('express');
 const service = require('../modules/panels/panel.service');
 const checkin = require('../modules/congregations/checkin.service');
 const visitors = require('../modules/congregations/visitor.service');
+const door = require('../modules/congregations/door.service');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const { documentUpload } = require('../shared/middlewares/document-upload.middleware');
 const { uploadImageMiddleware } = require('../shared/middlewares/upload.middleware');
@@ -69,6 +70,14 @@ router.put('/donations', handle(async (req, res) => {
 router.post('/donations/qr', onlyTreasurer, uploadImageMiddleware, handle(async (req, res) => {
   if (!req.uploadedImageUrl) return res.status(400).json({ success: false, message: 'Envie a imagem do QR Code', statusCode: 400 });
   res.status(201).json({ success: true, data: { url: req.uploadedImageUrl } });
+}));
+
+// QR fixo da porta de cada igreja e o local onde ele vale
+router.get('/door', handle(async (req, res) => {
+  res.json({ success: true, data: await door.list(req.user) });
+}));
+router.put('/door/:id/location', handle(async (req, res) => {
+  res.json({ success: true, message: 'Local da igreja salvo', data: await door.saveLocation(req.user, req.params.id, req.body || {}) });
 }));
 
 router.get('/attendance', handle(async (req, res) => {

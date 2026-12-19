@@ -683,6 +683,13 @@ export const api = {
     request('/attendance/checkin', { method: 'POST', body: JSON.stringify(data) }),
   getCheckInTicket: (data: { rollCallId: string; token: string }) =>
     request('/attendance/ticket', { method: 'POST', body: JSON.stringify(data) }),
+  // QR fixo da porta: só vale com o celular perto do local da igreja
+  getDoorInfo: (id: string, key: string) => request(`/attendance/door/${encodeURIComponent(id)}?k=${encodeURIComponent(key)}`),
+  getDoorTicket: (data: { congregationId: string; key: string; latitude: number; longitude: number; accuracy: number }) =>
+    request('/attendance/door', { method: 'POST', body: JSON.stringify(data) }),
+  getDoorQrs: () => request('/panel/door'),
+  saveDoorLocation: (id: string, data: { latitude: number; longitude: number; accuracy: number }) =>
+    request(`/panel/door/${id}/location`, { method: 'PUT', body: JSON.stringify(data) }),
   saveRollCall: (data: any, id?: string) =>
     request(id ? `/panel/attendance/${id}` : '/panel/attendance', { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }),
   deleteRollCall: (id: string) => request(`/panel/attendance/${id}`, { method: 'DELETE' }),

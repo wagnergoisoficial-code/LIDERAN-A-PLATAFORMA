@@ -38,13 +38,18 @@ const TICKET_MS = 15 * 60 * 1000;
 const ticketSig = (rollCallId, expiresAt) =>
   crypto.createHmac('sha256', `${config.jwt.secret}:presenca-bilhete`).update(`${rollCallId}:${expiresAt}`).digest('base64url').slice(0, 27);
 
+// Bilhete de 15 minutos para uma chamada (também usado pelo QR fixo da porta)
+const ticketFor = (rollCallId, now = Date.now()) => {
+  const expiresAt = now + TICKET_MS;
+  return { ticket: `${expiresAt}.${ticketSig(rollCallId, expiresAt)}`, expiresAt };
+};
+
 const issueTicket = async (rollCallId, token, now = Date.now()) => {
   const id = String(rollCallId || '');
   if (!validToken(id, token, now)) throw new ValidationError('Este QR já mudou. Aponte a câmera de novo para a tela da secretaria.');
   const call = await prisma().rollCall.findUnique({ where: { id }, select: { id: true, date: true } });
   if (!call || !isNearToday(call.date, now)) throw new NotFoundError('Chamada não encontrada');
-  const expiresAt = now + TICKET_MS;
-  return { ticket: `${expiresAt}.${ticketSig(call.id, expiresAt)}`, expiresAt };
+  return ticketFor(call.id, now);
 };
 
 const validTicket = (rollCallId, ticket, now = Date.now()) => {
@@ -127,4 +132,4 @@ const checkIn = async (user, rollCallId, token, now = Date.now(), ticket = null)
   return { title: call.title, alreadyMarked: !!existing, congregation: mine?.name || null, points: award?.points || 0 };
 };
 
-module.exports = { qrToken, checkIn, issueTicket, callForTicket, validToken, validTicket, sign, windowAt, isNearToday, WINDOW_MS };
+module.exports = { qrToken, checkIn, issueTicket, callForTicket, validToken, validTicket, ticketFor, sign, windowAt, isNearToday, WINDOW_MS };

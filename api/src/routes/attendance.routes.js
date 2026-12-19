@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const checkin = require('../modules/congregations/checkin.service');
 const visitors = require('../modules/congregations/visitor.service');
+const door = require('../modules/congregations/door.service');
 const AuthService = require('../modules/auth/services/AuthService');
 const UserRepository = require('../modules/auth/repositories/UserRepository');
 
@@ -20,6 +21,29 @@ const ticketLimiter = rateLimit({
 router.post('/ticket', ticketLimiter, async (req, res, next) => {
   try {
     res.json({ success: true, data: await checkin.issueTicket(req.body?.rollCallId, req.body?.token) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// QR fixo da porta: o nome da igreja e, com o celular perto dela, a chamada de hoje e um bilhete
+const doorLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 300, // a igreja inteira pode estar no mesmo Wi-Fi (mesmo IP)
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { success: false, message: 'Muitas tentativas. Espere um pouco.', statusCode: 429 },
+});
+router.get('/door/:id', doorLimiter, async (req, res, next) => {
+  try {
+    res.json({ success: true, data: await door.info(req.params.id, req.query?.k) });
+  } catch (error) {
+    next(error);
+  }
+});
+router.post('/door', doorLimiter, async (req, res, next) => {
+  try {
+    res.json({ success: true, data: await door.ticket(req.body || {}) });
   } catch (error) {
     next(error);
   }

@@ -9,6 +9,7 @@ import MoreMenu from '../../components/MoreMenu';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
 import AttendanceQr from '../../components/AttendanceQr';
+import DoorQrCard from '../../components/DoorQrCard';
 import { canOpen } from '../../lib/cargos';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
@@ -209,6 +210,8 @@ const Attendance = () => {
           </span>
         </div>
       )}
+
+      <DoorQrCard />
 
       {pendingVisitors.length > 0 && (
         <section aria-labelledby="visitors-title" style={{ marginBottom: '20px' }}>

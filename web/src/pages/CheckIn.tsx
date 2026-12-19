@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import GenderChoice from '../components/GenderChoice';
@@ -39,6 +39,8 @@ const CheckIn = () => {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const token = params.get('t') || '';
+  // Vindo do QR fixo da porta: o bilhete chega junto (e também fica guardado)
+  const passedTicket: string | undefined = (useLocation().state as any)?.ticket;
   const { isAuthenticated, isLoading, user, login } = useAuth();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [ticket, setTicket] = useState('');
@@ -54,7 +56,13 @@ const CheckIn = () => {
     started.current = true;
 
     if (!isAuthenticated) {
-      if (!token) { setState({ kind: 'error', message: 'Aponte a câmera para o QR na tela da secretaria.' }); return; }
+      if (!token) {
+        const waiting = pendingCheckIn();
+        const saved = waiting?.rollCallId === id ? waiting.ticket : passedTicket;
+        if (saved) { setTicket(saved); setState({ kind: 'choose' }); return; }
+        setState({ kind: 'error', message: 'Aponte a câmera para o QR na tela da secretaria.' });
+        return;
+      }
       api.getCheckInTicket({ rollCallId: id, token })
         .then((res) => {
           setTicket(res.data.ticket);
@@ -66,7 +74,7 @@ const CheckIn = () => {
     }
 
     const pending = pendingCheckIn();
-    const saved = !token && pending?.rollCallId === id ? pending.ticket : undefined;
+    const saved = token ? undefined : pending?.rollCallId === id ? pending.ticket : passedTicket;
     if (!token && !saved) { setState({ kind: 'error', message: 'Aponte a câmera para o QR na tela da secretaria.' }); return; }
     api.checkIn({ rollCallId: id, token: token || undefined, ticket: saved })
       .then((res) => {

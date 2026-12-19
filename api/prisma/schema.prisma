@@ -923,6 +923,12 @@ model Congregation {
   name      String
   createdAt DateTime @default(now())
 
+  // QR fixo da porta: só vale perto deste ponto, salvo por um líder estando na igreja
+  latitude        Float?
+  longitude       Float?
+  locationSetAt   DateTime?
+  locationSetById String?
+
   churchId  String
   church    Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
   members   User[]
