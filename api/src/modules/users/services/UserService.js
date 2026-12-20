@@ -2,7 +2,7 @@ const { normalizeGender } = require('../../../shared/utils/gender.util');
 const { NotFoundError, ConflictError, ForbiddenError, ValidationError } = require('../../../shared/errors/AppError');
 const { requireChurch, isAdmin } = require('../../../shared/utils/church.util');
 const bcrypt = require('bcrypt');
-const { ageFrom, MINOR_AGE } = require('../../../shared/utils/minor.util');
+const { ageFrom, SELF_SIGNUP_MIN_AGE, UNDER_SELF_SIGNUP_MESSAGE } = require('../../../shared/utils/minor.util');
 
 const parseSkills = (value) => {
   if (!value) return [];
@@ -138,7 +138,7 @@ class UserService {
         throw new ValidationError('A data de nascimento já foi definida. Peça à secretaria para corrigir.');
       }
       if (!user.birthDate) {
-        if (ageFrom(birthDate) < MINOR_AGE) throw new ValidationError('Menores de 18 anos são cadastrados pela liderança, com autorização dos pais');
+        if (ageFrom(birthDate) < SELF_SIGNUP_MIN_AGE) throw new ValidationError(UNDER_SELF_SIGNUP_MESSAGE);
         updateData.birthDate = birthDate;
         updateData.age = ageFrom(birthDate);
       }

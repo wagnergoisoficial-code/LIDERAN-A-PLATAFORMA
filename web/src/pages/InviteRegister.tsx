@@ -4,7 +4,7 @@ import UIkit from 'uikit';
 import { api, TOKEN_KEY, USER_KEY } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout, { PasswordInput } from '../components/AuthLayout';
-import { isMinorDate, todayInput } from '../components/GuardianFields';
+import { isTooYoungToSignUp, todayInput } from '../components/GuardianFields';
 import { celebrate, shake } from '../lib/motion';
 import { NO_TITLE, titlesFor } from '../lib/cargoTitles';
 import CargoTitleOptions from '../components/CargoTitleOptions';
@@ -34,7 +34,7 @@ const InviteRegister: React.FC = () => {
   }, [code]);
 
   const set = (key: keyof typeof form) => (value: string) => setForm(f => ({ ...f, [key]: value }));
-  const minor = isMinorDate(form.birthDate);
+  const minor = isTooYoungToSignUp(form.birthDate);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,7 +111,7 @@ const InviteRegister: React.FC = () => {
             value={form.birthDate} onChange={e => set('birthDate')(e.target.value)} required />
           {minor && (
             <p className="auth-hint" role="alert">
-              Menores de 18 anos são cadastrados pelo líder da comunidade, com a autorização dos pais. Fale com seu líder.
+              Menores de 13 anos são cadastrados pelo líder da comunidade, com a autorização dos pais. Fale com seu líder.
             </p>
           )}
         </div>

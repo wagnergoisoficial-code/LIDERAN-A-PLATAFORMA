@@ -196,7 +196,7 @@ export const InviteDialog: React.FC<{ path: string; onClose: () => void }> = ({ 
           <button type="button" className="uk-button uk-button-default" onClick={share}><Icon name="share" size={16} /> Compartilhar</button>
         )}
       </div>
-      <p className="muted" style={{ fontSize: '13px', marginBottom: 0 }}>Menores de 18 anos são cadastrados pela liderança, com a autorização dos pais. Depois eles respondem "Quem te trouxe?" no app.</p>
+      <p className="muted" style={{ fontSize: '13px', marginBottom: 0 }}>A partir de 13 anos o jovem cria a conta sozinho. Menores de 13 são cadastrados pela liderança, com a autorização dos pais. Depois eles respondem "Quem te trouxe?" no app.</p>
     </Modal>
   );
 };

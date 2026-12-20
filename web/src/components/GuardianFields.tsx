@@ -36,6 +36,13 @@ export const isMinorDate = (value: string) => {
   return age !== null && age < 18;
 };
 
+// A partir de 13 anos o jovem cria a conta sozinho; abaixo disso, o líder cadastra com o responsável
+export const SELF_SIGNUP_MIN_AGE = 13;
+export const isTooYoungToSignUp = (value: string) => {
+  const age = ageFromDate(value);
+  return age !== null && age < SELF_SIGNUP_MIN_AGE;
+};
+
 export const guardianPayload = (g: GuardianDraft) =>
   g.mode === 'existing'
     ? { email: g.email.trim(), relationship: g.relationship }

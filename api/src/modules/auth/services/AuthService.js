@@ -102,11 +102,14 @@ class AuthService {
       throw new ConflictError('Este e-mail já está cadastrado');
     }
 
+    // Menor cadastrado pela liderança: fica ligado ao responsável, à espera da autorização dos pais.
+    // Menor de 13 a 17 anos que criou a conta sozinho (convite ou QR): entra direto, sem responsável.
     const minor = registerMemberDto.age < 18;
+    const needsGuardian = minor && !registerMemberDto.selfSignup;
     const hashedPassword = await bcrypt.hash(registerMemberDto.password, 10);
 
     return prisma.$transaction(async (tx) => {
-      const guardian = minor ? await guardianService.resolveGuardian(tx, registerMemberDto.guardian, requester) : null;
+      const guardian = needsGuardian ? await guardianService.resolveGuardian(tx, registerMemberDto.guardian, requester) : null;
 
       const user = await tx.user.create({
         data: {
@@ -121,7 +124,7 @@ class AuthService {
           gender: registerMemberDto.gender || null,
           title: registerMemberDto.title,
           location: registerMemberDto.location,
-          status: minor ? 'pending_authorization' : 'active',
+          status: needsGuardian ? 'pending_authorization' : 'active',
         },
       });
 
@@ -131,7 +134,7 @@ class AuthService {
 
       return {
         user: this.formatUser(user),
-        pendingAuthorization: minor,
+        pendingAuthorization: needsGuardian,
         guardian: guardian
           ? { id: guardian.account.id, name: guardian.account.name, email: guardian.account.email, created: guardian.created }
           : null,
@@ -157,15 +160,13 @@ class AuthService {
     return { church: { name: church.name, title: church.title || null } };
   }
 
-  // Quem se regista pelo convite entra logo na comunidade. Menores não: o líder cadastra-os
-  // com o responsável, para a autorização dos pais não depender de uma conta criada pelo menor.
+  // Quem se regista pelo convite entra logo na comunidade, a partir de 13 anos.
+  // Menores de 13 anos: o líder cadastra com o responsável.
   async registerByInvite(code, data) {
     const { church, leader } = await this.findInvite(code);
     const { guardian, cargoTitle, ...rest } = data || {};
     const dto = new RegisterMemberDto({ ...rest, churchId: church.id });
-    if (dto.birthDate && !Number.isNaN(dto.birthDate.getTime()) && dto.age < 18) {
-      throw new ValidationError('Menores de 18 anos são cadastrados pelo líder da comunidade, com a autorização dos pais. Fale com o seu líder.');
-    }
+    dto.selfSignup = true; // a partir de 13 anos o jovem cria a conta sozinho
     dto.validate();
 
     const { user } = await this.registerMember(dto, leader);
@@ -203,9 +204,7 @@ class AuthService {
       throw new NotFoundError('Esta comunidade ainda não aceita cadastros pelo QR. Fale com o seu líder.');
     }
     const dto = new RegisterMemberDto({ ...rest, churchId: church.id });
-    if (dto.birthDate && !Number.isNaN(dto.birthDate.getTime()) && dto.age < 18) {
-      throw new ValidationError('Menores de 18 anos são cadastrados pelo líder da comunidade, com a autorização dos pais. Fale com o seu líder.');
-    }
+    dto.selfSignup = true; // a partir de 13 anos o jovem cria a conta sozinho
     dto.validate();
 
     const { user } = await this.registerMember(dto, leader);

@@ -1,6 +1,6 @@
 const ValidationUtil = require('../../../shared/utils/validation.util');
 const { ValidationError } = require('../../../shared/errors/AppError');
-const { ageFrom } = require('../../../shared/utils/minor.util');
+const { ageFrom, SELF_SIGNUP_MIN_AGE, UNDER_SELF_SIGNUP_MESSAGE } = require('../../../shared/utils/minor.util');
 const { normalizeGender } = require('../../../shared/utils/gender.util');
 const { PASSWORD_RULE_MESSAGE } = require('./RegisterDto');
 
@@ -48,7 +48,13 @@ class RegisterMemberDto {
       throw new ValidationError('Data de nascimento inválida');
     }
 
-    if (this.age < 18 && !this.guardian) {
+    // O próprio jovem (13 a 17 anos) cria a conta pelo convite ou pelo QR, sem responsável.
+    // Quando é a liderança que cadastra um menor, o responsável continua obrigatório.
+    if (this.selfSignup && this.age < SELF_SIGNUP_MIN_AGE) {
+      throw new ValidationError(UNDER_SELF_SIGNUP_MESSAGE);
+    }
+
+    if (this.age < 18 && !this.guardian && !this.selfSignup) {
       throw new ValidationError('Membros menores de 18 anos precisam de um responsável (pai, mãe ou tutor)');
     }
 
