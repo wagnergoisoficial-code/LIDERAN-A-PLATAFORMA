@@ -720,7 +720,9 @@ model Video {
   description  String?
   category     String    // anuncio, culto, louvor
   provider     String    @default("youtube")
-  sourceId     String    // No YouTube, o identificador do vídeo
+  sourceId     String    // No YouTube, o identificador do vídeo; no envio do celular (upload), o arquivo no Spaces
+  thumbnailKey String?   // Envio do celular: a capa (foto de um quadro do vídeo) no Spaces
+  fileSize     Int?      // Envio do celular: tamanho do arquivo, em bytes
   format       String    @default("video") // video ou short (Shorts do YouTube, em pé)
   pinnedAt     DateTime? // Fixado no topo pela liderança da comunidade de quem postou, até alguém tirar
   pinnedById   String?

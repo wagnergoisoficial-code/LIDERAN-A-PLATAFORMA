@@ -19,6 +19,7 @@ export const youtubeEmbed = (sourceId: string) => `https://www.youtube-nocookie.
 export const VIDEO_CATEGORIES = { anuncio: 'Anúncio', culto: 'Culto', louvor: 'Louvor' } as const;
 export type VideoCategory = keyof typeof VIDEO_CATEGORIES;
 
-export interface VideoRights { direct: boolean; announce: boolean; pin: boolean; manage?: boolean }
+// upload: o envio direto do celular está ligado (há onde guardar os vídeos)
+export interface VideoRights { direct: boolean; announce: boolean; pin: boolean; manage?: boolean; upload?: boolean }
 export const LEADER_VIDEO_RIGHTS: VideoRights = { direct: true, announce: true, pin: true, manage: true };
 export const NO_VIDEO_RIGHTS: VideoRights = { direct: false, announce: false, pin: false, manage: false };

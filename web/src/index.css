@@ -5174,3 +5174,18 @@ span.story-music-credit { text-decoration: none; }
 .door-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .door-poster { display: block; width: 100%; max-width: 340px; margin: 0 auto 10px; border-radius: 8px; box-shadow: 0 0 0 1px var(--border); }
 .door-poster-hint { margin: 0; font-size: 13px; text-align: center; }
+.post-video > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+/* Vídeo do celular no Publicar: escolher na galeria, ver antes e acompanhar o envio */
+.video-source { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: rgba(127, 127, 127, 0.14); }
+.video-source button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font-weight: 600; font-size: 14px; cursor: pointer; }
+.video-source button.is-active { background: var(--bg); color: var(--text); box-shadow: var(--shadow-card), 0 1px 3px rgba(16, 24, 40, 0.08); }
+.video-pick { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 22px 12px; border: 2px dashed var(--border-strong, var(--border)); border-radius: 14px; color: var(--text); font-weight: 600; cursor: pointer; text-align: center; }
+.video-pick:hover { border-color: var(--accent); }
+.video-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.video-local { position: relative; overflow: hidden; border-radius: 14px; background: #000; aspect-ratio: 16 / 9; }
+.video-local.is-portrait { aspect-ratio: 9 / 16; width: min(100%, 260px); margin: 0 auto; }
+.video-local video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.video-local-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--text-muted); }
+.video-progress { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.video-progress span { display: block; height: 100%; background: var(--accent); transition: width .2s ease; }

@@ -55,6 +55,8 @@ export interface Video {
   status: 'pending' | 'approved' | 'rejected'; reason?: string | null; createdAt: string;
   // short: Shorts do YouTube (em pé). pinnedAt: fixado no topo pela liderança de quem postou
   format?: 'video' | 'short'; pinnedAt?: string | null;
+  // upload: enviado direto do celular (arquivo no Spaces) em vez de link do YouTube
+  provider?: 'youtube' | 'upload'; fileUrl?: string; thumbnailUrl?: string | null;
   author: { id: string; name: string; profileImage?: string | null } | null;
   church: { id: string; name: string } | null;
   // Reações e comentários da comunidade de quem vê
@@ -702,7 +704,10 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
       <h3 className="post-title">{video.title}</h3>
       <ItemText text={video.description} />
       <div className={`post-video${short ? ' is-short' : ''}`}>
-        {playing ? (
+        {video.provider === 'upload' && video.fileUrl ? (
+          <video src={video.fileUrl} poster={video.thumbnailUrl || undefined} controls playsInline preload="metadata"
+            aria-label={video.title} />
+        ) : playing ? (
           <iframe src={youtubeEmbed(video.sourceId)} title={video.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
             referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
         ) : (

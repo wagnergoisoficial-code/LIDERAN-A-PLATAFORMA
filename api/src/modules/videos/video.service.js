@@ -1,9 +1,11 @@
 const { getPrismaClient } = require('../../config/database');
-const { ValidationError, NotFoundError, ConflictError, ForbiddenError } = require('../../shared/errors/AppError');
+const { AppError, ValidationError, NotFoundError, ConflictError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, canManageChurch, isLeaderOrAdmin } = require('../../shared/utils/church.util');
 const { notifyUsers, notifyUser, notifyChurch, preview } = require('../../shared/utils/notifier');
 const { isMinor } = require('../../shared/utils/minor.util');
 const points = require('../points/points.service');
+const spaces = require('../../shared/utils/spaces.util');
+const crypto = require('crypto');
 
 // As mesmas reações das publicações
 const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
@@ -34,6 +36,12 @@ const youtubeId = (link) => {
   return VIDEO_ID.test(id || '') ? id : null;
 };
 
+// Vídeo do celular: tipos aceitos e limites (o arquivo vai direto para o Spaces)
+const UPLOAD_TYPES = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/x-m4v': 'm4v' };
+const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+const MAX_THUMB_BYTES = 2 * 1024 * 1024;
+const uploadPrefix = (user) => `v/${user.churchId}/${user.id}/`;
+
 // Shorts do YouTube (vídeo em pé): o cartão fica na vertical
 const youtubeFormat = (link) => (/youtube\.com\/shorts\//i.test(String(link || '')) ? 'short' : 'video');
 
@@ -51,6 +59,10 @@ const format = (video, viewerId = null) => ({
   provider: video.provider,
   sourceId: video.sourceId,
   format: video.format || 'video',
+  ...(video.provider === 'upload' && {
+    fileUrl: spaces.publicUrl(video.sourceId),
+    thumbnailUrl: video.thumbnailKey ? spaces.publicUrl(video.thumbnailKey) : null,
+  }),
   pinnedAt: video.pinnedAt || null,
   status: video.status,
   reason: video.reason,
@@ -80,7 +92,7 @@ class VideoService {
       const me = await this.prisma.user.findUnique({ where: { id: user.id }, select: { canPostVideo: true } });
       liberated = !!me?.canPostVideo;
     }
-    return { direct: leader || liberated, announce: leader || liberated, pin: leader, manage: leader };
+    return { direct: leader || liberated, announce: leader || liberated, pin: leader, manage: leader, upload: spaces.configured() };
   }
 
   async list(user) {
@@ -105,9 +117,55 @@ class VideoService {
     };
   }
 
-  async create(user, { url, title, description, category, pin }) {
+  /** Links assinados para o celular enviar o vídeo (e a capa) direto para o Spaces. */
+  async uploadSlot(user, { contentType, size, thumbnail } = {}) {
+    requireChurch(user);
+    if (!spaces.configured()) throw new ValidationError('O envio de vídeo do celular ainda não foi ligado. Use um link do YouTube.');
+    const ext = UPLOAD_TYPES[String(contentType || '').toLowerCase()];
+    if (!ext) throw new ValidationError('Este arquivo não é um vídeo que a Fourux aceita (MP4, MOV ou WebM).');
+    const bytes = Number(size);
+    if (!Number.isFinite(bytes) || bytes <= 0) throw new ValidationError('Não deu para ler o tamanho do vídeo');
+    if (bytes > MAX_VIDEO_BYTES) throw new ValidationError('O vídeo passa de 200 MB. Corte o vídeo ou envie para o YouTube e cole o link.');
+    const base = `${uploadPrefix(user)}${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
+    const video = { key: `${base}.${ext}`, contentType: String(contentType).toLowerCase() };
+    try {
+      const slot = { video: { ...video, url: await spaces.uploadUrl(video.key, video.contentType) } };
+      if (thumbnail) slot.thumbnail = { key: `${base}.jpg`, contentType: 'image/jpeg', url: await spaces.uploadUrl(`${base}.jpg`, 'image/jpeg') };
+      return slot;
+    } catch (error) {
+      // Chave errada, bucket com nome ocupado ou Spaces fora do ar: a pessoa recebe um aviso simples
+      console.error('Spaces: não foi possível preparar o envio do vídeo:', error?.name, error?.message);
+      throw new AppError('Não foi possível preparar o envio do vídeo agora. Tente de novo ou use um link do YouTube.', 503);
+    }
+  }
+
+  // Confere o vídeo que o celular enviou: é desta pessoa, existe e respeita o tamanho
+  async checkUpload(user, upload) {
+    const prefix = uploadPrefix(user);
+    const key = typeof upload?.key === 'string' ? upload.key : '';
+    const thumb = typeof upload?.thumbnailKey === 'string' ? upload.thumbnailKey : null;
+    if (!key.startsWith(prefix) || key.includes('..') || (thumb && (!thumb.startsWith(prefix) || thumb.includes('..')))) {
+      throw new ValidationError('Envio de vídeo inválido. Escolha o vídeo de novo.');
+    }
+    const file = await spaces.head(key);
+    if (!file) throw new ValidationError('O vídeo não terminou de enviar. Tente de novo.');
+    if (file.size > MAX_VIDEO_BYTES) {
+      await spaces.remove(key);
+      throw new ValidationError('O vídeo passa de 200 MB. Corte o vídeo ou envie para o YouTube e cole o link.');
+    }
+    let thumbnailKey = null;
+    if (thumb) {
+      const pic = await spaces.head(thumb);
+      if (pic && pic.size <= MAX_THUMB_BYTES) thumbnailKey = thumb;
+      else if (pic) await spaces.remove(thumb);
+    }
+    return { key, thumbnailKey, size: file.size };
+  }
+
+  async create(user, { url, title, description, category, pin, upload }) {
     const churchId = requireChurch(user);
-    const sourceId = youtubeId(url);
+    const uploaded = upload ? await this.checkUpload(user, upload) : null;
+    const sourceId = uploaded ? uploaded.key : youtubeId(url);
     if (!sourceId) throw new ValidationError('Cole o link de um vídeo do YouTube');
     const name = typeof title === 'string' ? title.trim() : '';
     if (name.length < 3 || name.length > 120) throw new ValidationError('O título deve ter entre 3 e 120 caracteres');
@@ -116,7 +174,7 @@ class VideoService {
     if (category === 'anuncio' && !can.announce) throw new ForbiddenError('Só a liderança posta anúncio. Escolha Culto ou Louvor.');
     const about = typeof description === 'string' ? description.trim().slice(0, 1000) : '';
 
-    const repeated = await this.prisma.video.findFirst({
+    const repeated = uploaded ? null : await this.prisma.video.findFirst({
       where: { churchId, sourceId, status: { in: ['pending', 'approved'] } },
     });
     if (repeated) throw new ConflictError('Este vídeo já foi enviado nesta comunidade');
@@ -130,7 +188,9 @@ class VideoService {
         description: about || null,
         category,
         sourceId,
-        format: youtubeFormat(url),
+        ...(uploaded
+          ? { provider: 'upload', thumbnailKey: uploaded.thumbnailKey, fileSize: uploaded.size, format: upload.portrait ? 'short' : 'video' }
+          : { format: youtubeFormat(url) }),
         churchId,
         userId: user.id,
         status: leader ? 'approved' : 'pending',
@@ -184,6 +244,10 @@ class VideoService {
       data: { status, reason: status === 'rejected' ? note || null : null, reviewedById: user.id, reviewedAt: new Date() },
       include: INCLUDE,
     });
+    if (status === 'rejected' && video.provider === 'upload') {
+      await spaces.remove(video.sourceId);
+      await spaces.remove(video.thumbnailKey);
+    }
     if (video.userId !== user.id) {
       await notifyUser(video.userId, status === 'approved'
         ? { type: 'video_approved', title: 'Vídeo aprovado', body: `${video.title} já aparece para todas as comunidades`, linkId: id, linkType: 'video' }
@@ -316,6 +380,10 @@ class VideoService {
       throw new ForbiddenError('Só quem enviou o vídeo ou os líderes da comunidade o podem apagar');
     }
     await this.prisma.video.delete({ where: { id } });
+    if (video.provider === 'upload') {
+      await spaces.remove(video.sourceId);
+      await spaces.remove(video.thumbnailKey);
+    }
   }
 }
 
@@ -324,3 +392,4 @@ module.exports.youtubeId = youtubeId;
 module.exports.youtubeFormat = youtubeFormat;
 module.exports.CATEGORIES = CATEGORIES;
 module.exports.REACTION_TYPES = REACTION_TYPES;
+module.exports.MAX_VIDEO_BYTES = MAX_VIDEO_BYTES;

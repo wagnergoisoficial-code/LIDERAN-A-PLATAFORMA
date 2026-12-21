@@ -13,6 +13,7 @@ import Modal from './Modal';
 import Chips from './Chips';
 import { versesOfTheDay, quoteVerse, Verse } from '../lib/verses';
 import { SECTORS, Sector } from '../lib/sectors';
+import { LocalVideo, MAX_VIDEO_BYTES, formatDuration, putFile, readLocalVideo, videoTypeOf } from '../lib/videoUpload';
 
 // Tudo o que se publica vai para o feed
 type Kind = 'post' | 'video' | 'prayer' | 'donation' | 'devotional' | 'event' | 'poll';
@@ -149,12 +150,26 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   // Vídeo: a liderança e quem ela liberou postam direto (e anúncio); os outros enviam para aprovar
   const [videoRights, setVideoRights] = useState<VideoRights | null>(isLeader && user?.churchId ? LEADER_VIDEO_RIGHTS : null);
   useEffect(() => {
-    if (draft.kind !== 'video' || videoRights) return;
+    if (draft.kind !== 'video' || (videoRights && videoRights.upload !== undefined)) return;
     let alive = true;
     api.getVideoRights().then(res => { if (alive) setVideoRights(res.data || NO_VIDEO_RIGHTS); }).catch(() => { if (alive) setVideoRights(NO_VIDEO_RIGHTS); });
     return () => { alive = false; };
   }, [draft.kind, videoRights]);
   const rights = videoRights || NO_VIDEO_RIGHTS;
+  // Vídeo do celular (galeria) ou link do YouTube
+  const [videoSource, setVideoSource] = useState<'phone' | 'link'>('phone');
+  const [localVideo, setLocalVideo] = useState<LocalVideo | null>(null);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const fromPhone = draft.kind === 'video' && !!rights.upload && videoSource === 'phone';
+  useEffect(() => () => { if (localVideo) URL.revokeObjectURL(localVideo.url); }, [localVideo]);
+  const pickVideo = async (file: File | undefined) => {
+    setError(null);
+    if (!file) return;
+    const contentType = videoTypeOf(file);
+    if (!contentType) { setError('Este arquivo não é um vídeo que a Fourux aceita (MP4, MOV ou WebM).'); return; }
+    if (file.size > MAX_VIDEO_BYTES) { setError('O vídeo passa de 200 MB. Corte o vídeo ou envie para o YouTube e cole o link.'); return; }
+    setLocalVideo(await readLocalVideo(file, contentType));
+  };
   const videoCategories = (Object.keys(VIDEO_CATEGORIES) as VideoCategory[]).filter(c => c !== 'anuncio' || rights.announce);
   const videoCategory: VideoCategory = videoCategories.includes(draft.category) ? draft.category : 'culto';
 
@@ -215,12 +230,12 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   const postColor = kind === 'post' && !image && (!draft.content.trim() || fitsColor(draft.content)) ? colorOf(draft.background) : null;
   const tooLongForColor = kind === 'post' && !image && draft.background !== 'none' && !!draft.content.trim() && !fitsColor(draft.content);
   const prayerColor = kind === 'prayer' ? colorOf(draft.background) : null;
-  const videoId = kind === 'video' ? youtubeId(draft.url) : null;
+  const videoId = kind === 'video' && !fromPhone ? youtubeId(draft.url) : null;
   const filledOptions = draft.options.map(o => o.trim()).filter(Boolean);
   const canSubmit = {
     post: !!draft.content.trim() || !!image,
     donation: (!!draft.content.trim() || !!image) && draft.place.trim().length >= 3,
-    video: !!videoId && draft.title.trim().length >= 3,
+    video: (fromPhone ? !!localVideo : !!videoId) && draft.title.trim().length >= 3,
     prayer: !!draft.title.trim() && !!draft.content.trim(),
     devotional: draft.title.trim().length >= 3 && !!draft.verse.trim() && draft.content.trim().length >= 10,
     event: !!draft.event.title.trim() && !!draft.event.startDate,
@@ -232,6 +247,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     UIkit.notification({ message, status: 'success', pos: 'top-right' });
     setDraft({ ...EMPTY_DRAFT, kind });
     setImage(null);
+    setLocalVideo(null);
     onPublished?.();
   };
 
@@ -249,7 +265,20 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         announceFeedChange('post', res.data);
         finish(kind === 'donation' ? 'Doação publicada para todas as comunidades' : sectorInfo ? `Publicado no feed como ${sectorInfo.label}` : 'Publicado no feed');
       } else if (kind === 'video') {
-        const res = await api.createVideo({ url: draft.url.trim(), title: draft.title.trim(), category: videoCategory, description: draft.content.trim(), pin: rights.pin && draft.pin });
+        const common = { title: draft.title.trim(), category: videoCategory, description: draft.content.trim(), pin: rights.pin && draft.pin };
+        let upload: { key: string; thumbnailKey: string | null; portrait: boolean } | undefined;
+        if (fromPhone && localVideo) {
+          // O arquivo vai direto do celular para o armazenamento; depois a Fourux confere e publica
+          const slot = (await api.requestVideoUpload({ contentType: localVideo.contentType, size: localVideo.file.size, thumbnail: !!localVideo.thumb })).data;
+          setUploadPct(0);
+          await putFile(slot.video.url, localVideo.file, localVideo.contentType, setUploadPct);
+          let thumbnailKey: string | null = null;
+          if (slot.thumbnail && localVideo.thumb) {
+            try { await putFile(slot.thumbnail.url, localVideo.thumb, 'image/jpeg'); thumbnailKey = slot.thumbnail.key; } catch { /* sem capa */ }
+          }
+          upload = { key: slot.video.key, thumbnailKey, portrait: localVideo.portrait };
+        }
+        const res = await api.createVideo(upload ? { ...common, upload } : { ...common, url: draft.url.trim() });
         announceFeedChange('video', res.data);
         finish(res.data?.status === 'approved' ? 'Vídeo publicado. A mocidade recebe aviso no celular.' : 'Vídeo enviado: aparece no feed depois da aprovação do líder');
       } else if (kind === 'prayer') {
@@ -278,6 +307,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
       setError(err.message || 'Não foi possível publicar. Tente de novo.');
     } finally {
       setSaving(false);
+      setUploadPct(null);
     }
   };
 
@@ -377,9 +407,44 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         </>
       )}
 
+      {kind === 'video' && rights.upload && (
+        <div className="video-source" role="tablist" aria-label="De onde vem o vídeo">
+          <button type="button" role="tab" aria-selected={videoSource === 'phone'} className={videoSource === 'phone' ? 'is-active' : ''}
+            onClick={() => { setVideoSource('phone'); setError(null); }}><Icon name="camera" size={16} /> Do celular</button>
+          <button type="button" role="tab" aria-selected={videoSource === 'link'} className={videoSource === 'link' ? 'is-active' : ''}
+            onClick={() => { setVideoSource('link'); setError(null); }}><Icon name="link" size={16} /> Link do YouTube</button>
+        </div>
+      )}
+
+      {kind === 'video' && fromPhone && (
+        localVideo ? (
+          <div>
+            <div className={`video-local${localVideo.portrait ? ' is-portrait' : ''}`}>
+              <video src={localVideo.url} controls playsInline preload="metadata" aria-label="Vídeo escolhido" />
+            </div>
+            <div className="video-local-bar">
+              <span>{(localVideo.file.size / 1024 / 1024).toFixed(1)} MB{localVideo.duration ? ` · ${formatDuration(localVideo.duration)}` : ''}</span>
+              {uploadPct === null && <button type="button" className="link-btn" onClick={() => setLocalVideo(null)}>Trocar vídeo</button>}
+            </div>
+            {uploadPct !== null && (
+              <div role="progressbar" aria-label="Envio do vídeo" aria-valuenow={uploadPct} aria-valuemin={0} aria-valuemax={100}>
+                <div className="video-progress"><span style={{ width: `${uploadPct}%` }} /></div>
+                <p className="form-hint">{uploadPct < 100 ? `Enviando o vídeo… ${uploadPct}%. Não feche esta tela.` : 'Vídeo enviado. Publicando…'}</p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <label className="video-pick">
+            <input type="file" accept="video/*" onChange={e => { pickVideo(e.target.files?.[0]); e.target.value = ''; }} />
+            <Icon name="upload" size={20} /> Escolher vídeo da galeria
+            <span className="visually-hidden">Até 200 MB</span>
+          </label>
+        )
+      )}
+
       {kind === 'video' && (
         <>
-          <div>
+          {!fromPhone && <div>
             <label className="form-label" htmlFor="composer-url">Link do YouTube</label>
             <input id="composer-url" className="form-input" type="url" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" aria-required="true"
               data-autofocus value={draft.url} onChange={e => set({ url: e.target.value })} />
@@ -388,7 +453,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
                 : rights.direct ? 'Cole o link de um vídeo ou Shorts do YouTube. Ele toca dentro da Fourux.'
                 : 'Filmou um culto ou um louvor? Envie para o YouTube e cole aqui o link.'}
             </p>
-          </div>
+          </div>}
           {videoId && <span className="video-thumb"><img src={youtubeThumbnail(videoId)} alt="Capa do vídeo" /></span>}
           <div className="form-grid">
             <div>

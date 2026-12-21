@@ -709,12 +709,15 @@ export const api = {
 
   // Vídeos (links do YouTube), aprovados pelo líder
   getVideos: () => request(`/videos`),
-  createVideo: (data: { url: string; title: string; category: string; description?: string; pin?: boolean }) =>
+  createVideo: (data: { url?: string; title: string; category: string; description?: string; pin?: boolean; upload?: { key: string; thumbnailKey?: string | null; portrait?: boolean } }) =>
     request(`/videos`, { method: 'POST', body: JSON.stringify(data) }),
   reviewVideo: (id: string, status: 'approved' | 'rejected', reason?: string) =>
     request(`/videos/${id}`, { method: 'PATCH', body: JSON.stringify({ status, reason }) }),
   deleteVideo: (id: string) => request(`/videos/${id}`, { method: 'DELETE' }),
   getVideoRights: () => request(`/videos/rights`),
+  // Vídeo do celular: links assinados para enviar o arquivo e a capa direto ao Spaces
+  requestVideoUpload: (data: { contentType: string; size: number; thumbnail: boolean }) =>
+    request('/videos/upload', { method: 'POST', body: JSON.stringify(data) }),
   // Rádio Fourux
   getRadio: () => request(`/radio`),
   getMyRadioRequests: () => request(`/radio/mine`),

@@ -27,6 +27,19 @@ router.post('/', handle(async (req, res) => {
   });
 }));
 
+// Vídeo do celular: links assinados para enviar o arquivo (e a capa) direto ao Spaces
+const uploadLimiter = require('express-rate-limit')({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => `video-upload:${req.user.id}`,
+  message: { success: false, message: 'Muitos envios de vídeo seguidos. Espere um pouco.', statusCode: 429 },
+});
+router.post('/upload', uploadLimiter, handle(async (req, res) => {
+  res.json({ success: true, data: await service.uploadSlot(req.user, req.body || {}) });
+}));
+
 // O que a pessoa pode fazer (postar direto, anúncio, fixar)
 router.get('/rights', handle(async (req, res) => {
   res.json({ success: true, data: await service.rights(req.user) });
