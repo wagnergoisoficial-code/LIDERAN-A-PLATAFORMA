@@ -4640,7 +4640,7 @@ button.year-event:hover { background: var(--bg-surface); }
 .prophetic-to { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px; border-radius: 12px; background: var(--bg-surface); }
 .prophetic-to > span { flex: 1; display: flex; flex-direction: column; }
 .prophetic-verse-toggle { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; font-weight: 600; cursor: pointer; }
-.prophetic-verse { display: grid; grid-template-columns: 1fr 76px 76px; gap: 8px; }
+.prophetic-verse { display: grid; grid-template-columns: minmax(0, 1fr) 104px 104px; gap: 8px; }
 .prophetic-verse-text { grid-column: 1 / -1; margin: 2px 0 0; padding: 10px 12px; border-left: 3px solid #9333ea; border-radius: 8px; background: color-mix(in srgb, #9333ea 10%, transparent); font-style: italic; color: var(--text-muted); }
 .prophetic-verse-text strong { font-style: normal; color: var(--text); }
 .prophetic-sent { display: grid; justify-items: center; gap: 6px; text-align: center; }

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import UIkit from 'uikit';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { BIBLE_BOOKS, loadChapter } from '../lib/bible';
+import { BIBLE_BOOKS, loadChapter, type Verse } from '../lib/bible';
 import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
@@ -25,7 +25,7 @@ const PropheticDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [book, setBook] = useState('PSA');
   const [chapter, setChapter] = useState(23);
   const [verse, setVerse] = useState(1);
-  const [verseText, setVerseText] = useState('');
+  const [verses, setVerses] = useState<Verse[] | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<{ conversationId: string; name: string } | null>(null);
 
@@ -37,16 +37,17 @@ const PropheticDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   }, [user]);
 
   const bookInfo = BIBLE_BOOKS.find(b => b.id === book)!;
+  // Carrega o capítulo inteiro: a lista de versículos mostra só os que existem.
   useEffect(() => {
     if (!withVerse) return;
     let alive = true;
-    setVerseText('');
-    loadChapter(book, chapter).then(list => {
-      if (!alive) return;
-      setVerseText(list.find(v => v.verse === verse)?.text || '');
-    }).catch(() => { if (alive) setVerseText(''); });
+    setVerses(null);
+    loadChapter(book, chapter)
+      .then(list => { if (alive) setVerses(list); })
+      .catch(() => { if (alive) setVerses([]); });
     return () => { alive = false; };
-  }, [withVerse, book, chapter, verse]);
+  }, [withVerse, book, chapter]);
+  const verseText = verses?.find(v => v.verse === verse)?.text || '';
 
   const shown = useMemo(() => {
     const q = plain(search.trim());
@@ -116,11 +117,14 @@ const PropheticDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               <select className="form-input" aria-label="Livro" value={book} onChange={e => { setBook(e.target.value); setChapter(1); setVerse(1); }}>
                 {BIBLE_BOOKS.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
-              <input className="form-input" type="number" aria-label="Capítulo" min={1} max={bookInfo.chapters} value={chapter}
-                onChange={e => { setChapter(Math.min(Math.max(Number(e.target.value) || 1, 1), bookInfo.chapters)); setVerse(1); }} />
-              <input className="form-input" type="number" aria-label="Versículo" min={1} max={176} value={verse}
-                onChange={e => setVerse(Math.max(Number(e.target.value) || 1, 1))} />
-              <p className="prophetic-verse-text">{verseText ? <>“{verseText}” <strong>{bookInfo.name} {chapter}:{verse}</strong></> : 'Versículo não encontrado.'}</p>
+              {/* Listas em vez de caixas de número: no celular a caixa voltava para 1 e somava os dígitos (1 → 13 → 5). */}
+              <select className="form-input" aria-label="Capítulo" value={chapter} onChange={e => { setChapter(Number(e.target.value)); setVerse(1); }}>
+                {Array.from({ length: bookInfo.chapters }, (_, i) => <option key={i + 1} value={i + 1}>Cap. {i + 1}</option>)}
+              </select>
+              <select className="form-input" aria-label="Versículo" value={verse} disabled={!verses?.length} onChange={e => setVerse(Number(e.target.value))}>
+                {(verses?.length ? verses.map(v => v.verse) : [verse]).map(n => <option key={n} value={n}>Vers. {n}</option>)}
+              </select>
+              <p className="prophetic-verse-text">{verses === null ? 'Carregando…' : verseText ? <>“{verseText}” <strong>{bookInfo.name} {chapter}:{verse}</strong></> : 'Versículo não encontrado.'}</p>
             </div>
           )}
           <p className="form-hint">Vai direto no PV. Conversas com menores ficam guardadas e a liderança pode vê-las.</p>
