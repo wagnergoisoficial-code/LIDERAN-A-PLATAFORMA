@@ -32,6 +32,7 @@ jest.mock('../src/shared/utils/spaces.util', () => ({
   uploadUrl: jest.fn(async (key, type) => `https://fourux-videos.nyc3.digitaloceanspaces.com/${key}?assinado=1&tipo=${encodeURIComponent(type)}`),
   head: jest.fn(async (key) => mockFiles.get(key) || null),
   remove: jest.fn(async (key) => { mockFiles.delete(key); }),
+  makePublic: jest.fn(async (key) => { const f = mockFiles.get(key); if (f) f.public = true; }),
   publicUrl: (key) => `https://fourux-videos.nyc3.digitaloceanspaces.com/${key}`,
 }));
 jest.mock('../src/modules/points/points.service', () => ({ award: jest.fn(async () => ({})), revoke: jest.fn(async () => {}) }));
@@ -76,6 +77,9 @@ test('o líder pede o link, envia o vídeo do celular e ele sai publicado com ca
   expect(v.fileUrl).toBe(`https://fourux-videos.nyc3.digitaloceanspaces.com/${slot.video.key}`);
   expect(v.thumbnailUrl).toMatch(/\.jpg$/);
   expect(db.tables.video[0]).toMatchObject({ fileSize: 30 * MB, thumbnailKey: slot.thumbnail.key });
+  // O vídeo e a capa ficam abertos para tocar
+  expect(mockFiles.get(slot.video.key).public).toBe(true);
+  expect(mockFiles.get(slot.thumbnail.key).public).toBe(true);
   expect(notifyChurch).toHaveBeenCalled();
 });
 

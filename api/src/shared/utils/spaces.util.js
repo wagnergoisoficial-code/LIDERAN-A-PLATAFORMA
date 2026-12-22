@@ -3,7 +3,7 @@
 // Liga quando SPACES_KEY e SPACES_SECRET existem nas variáveis do app.
 const {
   S3Client, HeadBucketCommand, CreateBucketCommand, PutBucketCorsCommand,
-  PutObjectCommand, HeadObjectCommand, DeleteObjectCommand,
+  PutObjectCommand, PutObjectAclCommand, HeadObjectCommand, DeleteObjectCommand,
 } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
@@ -87,6 +87,11 @@ const head = async (key) => {
   }
 };
 
+/** Deixa o arquivo aberto para quem assiste (o Spaces ignora a permissão pedida no link assinado). */
+const makePublic = async (key) => {
+  await s3().send(new PutObjectAclCommand({ Bucket: settings().bucket, Key: key, ACL: 'public-read' }));
+};
+
 const remove = async (key) => {
   if (!key || !configured()) return;
   try {
@@ -96,4 +101,4 @@ const remove = async (key) => {
   }
 };
 
-module.exports = { configured, ensureBucket, uploadUrl, head, remove, publicUrl, ORIGINS };
+module.exports = { configured, ensureBucket, uploadUrl, head, makePublic, remove, publicUrl, ORIGINS };

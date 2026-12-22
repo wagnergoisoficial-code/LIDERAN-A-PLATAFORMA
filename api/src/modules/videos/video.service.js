@@ -159,6 +159,9 @@ class VideoService {
       if (pic && pic.size <= MAX_THUMB_BYTES) thumbnailKey = thumb;
       else if (pic) await spaces.remove(thumb);
     }
+    // O vídeo e a capa ficam abertos para tocar no feed
+    await spaces.makePublic(key);
+    if (thumbnailKey) await spaces.makePublic(thumbnailKey).catch(() => { thumbnailKey = null; });
     return { key, thumbnailKey, size: file.size };
   }
 
