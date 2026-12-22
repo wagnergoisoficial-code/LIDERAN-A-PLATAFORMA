@@ -67,6 +67,16 @@ router.post('/visitor', visitorLimiter, async (req, res, next) => {
   }
 });
 
+// Antes de criar a conta pelo QR de uma chamada geral: as igrejas para escolher
+router.post('/register-info', ticketLimiter, async (req, res, next) => {
+  try {
+    const auth = new AuthService(new UserRepository());
+    res.json({ success: true, data: await auth.checkInSignupInfo(req.body?.rollCallId, { ticket: req.body?.ticket, token: req.body?.token }) });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Criar a conta no culto, pelo QR: a presença já conta
 const registerLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,

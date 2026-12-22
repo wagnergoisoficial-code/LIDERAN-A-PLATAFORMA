@@ -22,15 +22,16 @@ const InviteRegister: React.FC = () => {
   const navigate = useNavigate();
   const { login, isAuthenticated, user } = useAuth();
   const [church, setChurch] = useState<{ name: string } | null>(null);
+  const [congregations, setCongregations] = useState<{ id: string; name: string }[]>([]);
   const [invalid, setInvalid] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', birthDate: '', gender: '', cargoTitle: NO_TITLE, password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ name: '', email: '', birthDate: '', gender: '', congregationId: '', cargoTitle: NO_TITLE, password: '', confirmPassword: '' });
   const [showPasswords, setShowPasswords] = useState(false);
   const [loading, setLoading] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    api.getInvite(code).then(res => setChurch(res.data.church)).catch(() => setInvalid(true));
+    api.getInvite(code).then(res => { setChurch(res.data.church); setCongregations(res.data.congregations || []); }).catch(() => setInvalid(true));
   }, [code]);
 
   const set = (key: keyof typeof form) => (value: string) => setForm(f => ({ ...f, [key]: value }));
@@ -50,7 +51,8 @@ const InviteRegister: React.FC = () => {
     }
     setLoading(true);
     try {
-      const res = await api.registerByInvite(code, { ...form, ...(por && { por }) });
+      const { congregationId, ...rest } = form;
+      const res = await api.registerByInvite(code, { ...rest, ...(congregationId && { congregationId }), ...(por && { por }) });
       login(res.data.user, res.data.token);
       celebrate(submitRef.current);
       UIkit.notification({ message: `Bem-vindo à ${church?.name || 'comunidade'}!`, status: 'success', pos: 'top-right' });
@@ -122,6 +124,16 @@ const InviteRegister: React.FC = () => {
             cargoTitle: titlesFor(gender).some(t => t.value === f.cargoTitle) ? f.cargoTitle : NO_TITLE,
           }))} />
         </div>
+        {congregations.length > 0 && (
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="invite-congregation">De qual igreja você é?</label>
+            <select id="invite-congregation" className="uk-select" required value={form.congregationId} onChange={e => set('congregationId')(e.target.value)} aria-describedby="invite-congregation-hint">
+              <option value="" disabled>Escolha a sua igreja</option>
+              {congregations.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <p className="auth-hint" id="invite-congregation-hint">Os seus pontos contam para essa igreja no campeonato.</p>
+          </div>
+        )}
         <div className="auth-field">
           <label className="auth-label" htmlFor="invite-cargo">Qual é o seu cargo?</label>
           <select id="invite-cargo" className="uk-select" value={form.cargoTitle} onChange={e => set('cargoTitle')(e.target.value)} aria-describedby="invite-cargo-hint">

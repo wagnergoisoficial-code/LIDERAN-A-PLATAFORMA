@@ -607,6 +607,8 @@ export const api = {
   registerVisitor: (data: { rollCallId: string; ticket: string; name: string; invitedBy?: string }) =>
     request('/attendance/visitor', { method: 'POST', body: JSON.stringify(data) }),
   registerByCheckIn: (data: any) => request('/attendance/register', { method: 'POST', body: JSON.stringify(data) }),
+  getCheckInSignupInfo: (data: { rollCallId: string; ticket: string }) =>
+    request('/attendance/register-info', { method: 'POST', body: JSON.stringify(data) }),
   getVisitors: () => request('/panel/visitors'),
   confirmVisitor: (id: string, invitedById: string | null) =>
     request(`/panel/visitors/${id}/confirm`, { method: 'POST', body: JSON.stringify({ invitedById }) }),

@@ -9,7 +9,7 @@ import { celebrate } from '../lib/motion';
 import { NO_TITLE } from '../lib/cargoTitles';
 import CargoTitleOptions from '../components/CargoTitleOptions';
 import { HighlightTop, IdeasPeek } from '../components/Ideas';
-import Scoreboard from '../components/Scoreboard';
+import Scoreboard, { announcePoints } from '../components/Scoreboard';
 import { PropheticButton } from '../components/Prophetic';
 import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
 import { CounselButton } from '../components/Counsel';
@@ -134,6 +134,44 @@ const BirthDateAsk = () => {
         <button type="submit" className="uk-button uk-button-primary" disabled={saving || !value}>Guardar</button>
       </span>
     </form>
+  );
+};
+
+// "De qual igreja você é?": quem entrou sem igreja (antes da pergunta existir no cadastro). Um toque, e os pontos do mês vão junto.
+const ChurchAsk = () => {
+  const { refreshUser } = useAuth();
+  const [list, setList] = useState<{ id: string; name: string }[]>([]);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    api.getCongregations().then(res => setList(res.data.congregations || [])).catch(() => setList([]));
+  }, []);
+  if (!list.length) return null;
+  const choose = async (c: { id: string; name: string }) => {
+    if (!window.confirm(`A sua igreja é a ${c.name}? Depois só a secretaria pode mudar.`)) return;
+    setSaving(true);
+    try {
+      await api.chooseMyCongregation(c.id);
+      await refreshUser();
+      announcePoints();
+      notify(`Você agora soma pontos para a ${c.name}!`, 'success');
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível escolher a igreja');
+      setSaving(false);
+    }
+  };
+  return (
+    <section className="card birthday-ask church-ask" aria-labelledby="ask-church">
+      <span className="group-avatar"><Icon name="home" /></span>
+      <span style={{ flex: '1 1 200px', minWidth: 0 }}>
+        <span className="list-row-title" id="ask-church"><span>De qual igreja você é?</span></span>
+        <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>Escolha para os seus pontos contarem para a sua igreja. Os pontos deste mês vão junto.</span>
+      </span>
+      <span className="church-ask-options">
+        {list.map(c => (
+          <button key={c.id} type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => choose(c)}>{c.name}</button>
+        ))}
+      </span>
+    </section>
   );
 };
 
@@ -746,6 +784,9 @@ const Feed = () => {
       <div className="feed-main">
         {/* Placar das igrejas, fixo no topo do feed */}
         <Scoreboard />
+
+        {/* Sem igreja: os pontos não contam para nenhuma. Pergunta logo no topo até a pessoa escolher. */}
+        {!!user.churchId && !user.congregationId && user.role !== 'admin' && user.role !== 'guardian' && <ChurchAsk />}
 
         {/* Stories de 24 horas (foto ou texto) */}
         {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <StoriesBar />}

@@ -7,6 +7,7 @@ jest.mock('../src/config/database', () => {
   const prisma = {
     created,
     church: { findUnique: jest.fn(async ({ where }) => ((where.inviteCode === church.inviteCode || where.id === church.id) ? church : null)) },
+    congregation: { findMany: jest.fn(async () => []) }, // comunidade sem igrejas: a pergunta da igreja não aparece
     user: {
       findUnique: jest.fn(async ({ where }) => (where.id === leader.id ? leader : null)),
       create: jest.fn(async ({ data }) => { const u = { id: `u${created.length + 1}`, createdAt: new Date(), ...data }; created.push(u); return u; }),

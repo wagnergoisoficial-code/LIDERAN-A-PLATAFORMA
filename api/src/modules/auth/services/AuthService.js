@@ -157,19 +157,38 @@ class AuthService {
 
   async inviteInfo(code) {
     const { church } = await this.findInvite(code);
-    return { church: { name: church.name, title: church.title || null } };
+    return { church: { name: church.name, title: church.title || null }, congregations: await this.congregationsOf(church.id) };
+  }
+
+  // As igrejas da comunidade (Sede, Waterbury, Chicopee…), para o jovem dizer de qual é no cadastro
+  async congregationsOf(churchId) {
+    return getPrismaClient().congregation.findMany({ where: { churchId }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
+  }
+
+  // "De qual igreja você é?" é obrigatória quando a comunidade tem igrejas: assim os pontos já contam para a igreja certa.
+  // Confere antes de criar a conta (nada fica pela metade).
+  async congregationForSignup(churchId, congregationId) {
+    const list = await this.congregationsOf(churchId);
+    if (!list.length) return null;
+    const found = list.find((c) => c.id === String(congregationId || ''));
+    if (!found) throw new ValidationError('Escolha de qual igreja você é');
+    return found.id;
   }
 
   // Quem se regista pelo convite entra logo na comunidade, a partir de 13 anos.
   // Menores de 13 anos: o líder cadastra com o responsável.
   async registerByInvite(code, data) {
     const { church, leader } = await this.findInvite(code);
-    const { guardian, cargoTitle, ...rest } = data || {};
+    const { guardian, cargoTitle, congregationId, ...rest } = data || {};
     const dto = new RegisterMemberDto({ ...rest, churchId: church.id });
     dto.selfSignup = true; // a partir de 13 anos o jovem cria a conta sozinho
     dto.validate();
+    const congregation = await this.congregationForSignup(church.id, congregationId);
 
-    const { user } = await this.registerMember(dto, leader);
+    let { user } = await this.registerMember(dto, leader);
+    if (congregation) {
+      user = await getPrismaClient().user.update({ where: { id: user.id }, data: { congregationId: congregation } });
+    }
     await notifyUser(leader.id, {
       type: 'member_joined',
       title: `${user.name} entrou pelo link de convite`,
@@ -190,12 +209,19 @@ class AuthService {
     return this.formatAuthResponse(saved, this.signToken(saved));
   }
 
+  // Antes do cadastro pelo QR: numa chamada geral, a lista de igrejas para a pergunta "De qual igreja você é?"
+  async checkInSignupInfo(rollCallId, { ticket, token } = {}) {
+    const checkin = require('../../congregations/checkin.service');
+    const call = await checkin.callForTicket(rollCallId, { ticket, token });
+    return { congregations: call.congregationId ? [] : await this.congregationsOf(call.churchId) };
+  }
+
   // Criar a conta pelo QR do culto: entra na comunidade da chamada e a presença já conta.
   // Na chamada de uma igreja (Sede, Waterbury…), a pessoa já fica nessa igreja.
   async registerByCheckIn(rollCallId, data) {
     const checkin = require('../../congregations/checkin.service');
     const points = require('../../points/points.service');
-    const { ticket, token, guardian, cargoTitle, ...rest } = data || {};
+    const { ticket, token, guardian, cargoTitle, congregationId, ...rest } = data || {};
     const call = await checkin.callForTicket(rollCallId, { ticket, token });
     const prisma = getPrismaClient();
     const church = await prisma.church.findUnique({ where: { id: call.churchId } });
@@ -206,11 +232,13 @@ class AuthService {
     const dto = new RegisterMemberDto({ ...rest, churchId: church.id });
     dto.selfSignup = true; // a partir de 13 anos o jovem cria a conta sozinho
     dto.validate();
+    // Chamada de uma igreja: a pessoa fica nela. Chamada geral: ela diz de qual igreja é.
+    const congregation = call.congregationId || await this.congregationForSignup(church.id, congregationId);
 
     const { user } = await this.registerMember(dto, leader);
     let saved = user;
-    if (call.congregationId) {
-      saved = await prisma.user.update({ where: { id: user.id }, data: { congregationId: call.congregationId } });
+    if (congregation) {
+      saved = await prisma.user.update({ where: { id: user.id }, data: { congregationId: congregation } });
     }
     await prisma.rollCallPresence.create({ data: { rollCallId: call.id, userId: user.id } }).catch(() => {});
     const award = await points.award({ userId: user.id, action: 'presenca', refId: call.id, day: new Date(call.date).toISOString().slice(0, 10) });

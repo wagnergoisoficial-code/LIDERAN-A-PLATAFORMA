@@ -47,7 +47,13 @@ const CheckIn = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [visitor, setVisitor] = useState({ name: '', invitedBy: '' });
-  const [form, setForm] = useState({ name: '', email: '', birthDate: '', gender: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ name: '', email: '', birthDate: '', gender: '', congregationId: '', password: '', confirmPassword: '' });
+  // Chamada geral (de todas as igrejas): no cadastro a pessoa diz de qual igreja é
+  const [congregations, setCongregations] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (state.kind !== 'register' || !ticket) return;
+    api.getCheckInSignupInfo({ rollCallId: id, ticket }).then(res => setCongregations(res.data.congregations || [])).catch(() => setCongregations([]));
+  }, [state.kind, ticket, id]);
   const [showPassword, setShowPassword] = useState(false);
   const started = useRef(false);
 
@@ -107,7 +113,8 @@ const CheckIn = () => {
     if (form.password !== form.confirmPassword) { setError('As senhas não conferem.'); return; }
     setBusy(true);
     try {
-      const res = await api.registerByCheckIn({ rollCallId: id, ticket, ...form });
+      const { congregationId, ...rest } = form;
+      const res = await api.registerByCheckIn({ rollCallId: id, ticket, ...rest, ...(congregationId && { congregationId }) });
       login(res.data.user, res.data.token);
       try { localStorage.removeItem(PENDING_CHECKIN_KEY); } catch { /* sem armazenamento */ }
       const c = res.data.checkIn || {};
@@ -197,6 +204,15 @@ const CheckIn = () => {
             <input id="reg-birth" className="form-input" type="date" required max={todayInput()} value={form.birthDate} onChange={e => setForm({ ...form, birthDate: e.target.value })} />
             {minor && <p className="checkin-error" role="alert">Menores de 13 anos são cadastrados pelo líder, com a autorização dos pais. Hoje, entre como visitante.</p>}
             <GenderChoice idPrefix="reg" value={form.gender} onChange={gender => setForm({ ...form, gender })} />
+            {congregations.length > 0 && (
+              <>
+                <label className="form-label" htmlFor="reg-congregation">De qual igreja você é?</label>
+                <select id="reg-congregation" className="form-input" required value={form.congregationId} onChange={e => setForm({ ...form, congregationId: e.target.value })}>
+                  <option value="" disabled>Escolha a sua igreja</option>
+                  {congregations.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </>
+            )}
             <label className="form-label" htmlFor="reg-pass">Senha</label>
             <PasswordInput id="reg-pass" name="password" autoComplete="new-password" value={form.password} onChange={v => setForm({ ...form, password: v })}
               visible={showPassword} placeholder="Crie uma senha" onToggle={() => setShowPassword(v => !v)} toggleControls="reg-pass reg-confirm" describedBy="reg-pass-hint" />
