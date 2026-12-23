@@ -11,7 +11,7 @@ import { useDismiss, moveFocus } from './components/MoreMenu';
 import { ComposerProvider, useComposer } from './components/Composer';
 import DonateButton from './components/DonateButton';
 import CashPanels from './components/CashPanels';
-import { CARGO_TITLES } from './lib/cargoTitles';
+import { CARGO_TITLES, titlesOf } from './lib/cargoTitles';
 import { COMMUNITY_TABS } from './components/SectionTabs';
 
 import Login from './pages/Login';
@@ -608,16 +608,18 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Cargo aprovado pela liderança: na primeira entrada depois disso, a pessoa cai direto no painel do setor
   const navigateTo = useNavigate();
   useEffect(() => {
-    if (!user?.cargoTitle || !user.cargo || user.role !== 'member') return;
-    if (!CARGO_TITLES.find(t => t.value === user.cargoTitle)?.panel) return;
-    const key = `fourux-cargo-aberto:${user.id}:${user.cargoTitle}`;
+    if (user?.role !== 'member' || !(user.cargos?.length || user.cargo)) return;
+    const withPanel = titlesOf(user).filter(t => CARGO_TITLES.find(x => x.value === t)?.panel);
+    if (!withPanel.length) return;
+    // Um cargo novo com painel (até 3): abre o painel na primeira entrada depois da aprovação
+    const key = `fourux-cargo-aberto:${user.id}:${withPanel[withPanel.length - 1]}`;
     try {
       if (localStorage.getItem(key)) return;
       localStorage.setItem(key, '1');
     } catch { return; }
     if (!location.pathname.startsWith('/painel')) navigateTo('/painel');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, user?.cargoTitle, user?.cargo]);
+  }, [user?.id, user?.cargoTitle, user?.cargo, user?.cargoTitles?.join(',')]);
 
   // A pesquisa abre por cima do cabeçalho; o foco vai já no toque (senão o teclado não abre no iPhone)
   const [searchOpen, setSearchOpen] = useState(false);

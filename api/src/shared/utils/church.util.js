@@ -45,11 +45,17 @@ const canViewChurch = (user, church) => canManageChurch(user, church) || user?.c
 // ester: Projeto Ester, o projeto das meninas (posta no feed em nome do projeto)
 const CARGOS = ['secretario', 'tesoureiro', 'regente', 'auxiliar', 'vice_lider', 'vertice', 'ester'];
 const VICE_AREAS = ['secretario', 'tesoureiro', 'regente'];
-const hasCargo = (user, church, cargo) =>
-  canManageChurch(user, church)
-  || (user?.churchId === church.id && (user?.cargo === cargo || (user?.cargo === 'vice_lider' && VICE_AREAS.includes(cargo))));
+// Os painéis de alguém: o dado direto em Cargos e os dos seus cargos (até 3)
+const panelsOfUser = (user) => user?.cargos || require('./cargo-titles').panelsOf(user);
+const hasCargo = (user, church, cargo) => {
+  if (canManageChurch(user, church)) return true;
+  if (user?.churchId !== church.id) return false;
+  const mine = panelsOfUser(user);
+  return mine.includes(cargo) || (mine.includes('vice_lider') && VICE_AREAS.includes(cargo));
+};
 
 module.exports = {
+  panelsOfUser,
   NO_CHURCH_MESSAGE,
   isAdmin,
   isLeaderOrAdmin,

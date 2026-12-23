@@ -15,6 +15,9 @@ interface User {
   cargo?: 'secretario' | 'tesoureiro' | 'regente' | 'auxiliar' | 'vice_lider' | 'vertice' | null;
   // Cargo escolhido no cadastro: aprovado (no perfil), pedido à espera, e se já respondeu à pergunta
   cargoTitle?: string | null;
+  // Até 3 cargos e os painéis que eles abrem
+  cargoTitles?: string[];
+  cargos?: string[];
   cargoRequest?: string | null;
   cargoAsked?: boolean;
   congregationId?: string | null;

@@ -2,6 +2,7 @@
 // Só a secretaria (ou o auxiliar da igreja) confirma: aí quem convidou ganha 50 pontos para a igreja dele.
 // Sem confirmação não há pontos, para ninguém inventar visitantes.
 const { getPrismaClient } = require('../../config/database');
+const { panelWhere } = require('../../shared/utils/cargo-titles');
 const { ValidationError, NotFoundError } = require('../../shared/errors/AppError');
 const { notifyUser, notifyUsers } = require('../../shared/utils/notifier');
 const { attendanceScope } = require('./congregation.service');
@@ -34,7 +35,7 @@ const registerFromQr = async (call, body = {}) => {
   const visitor = await prisma().visitor.create({ data: { name, invitedByText, rollCallId: call.id, churchId: call.churchId } });
   // A secretaria e a liderança são avisadas para confirmar
   const team = await prisma().user.findMany({
-    where: { churchId: call.churchId, status: 'active', OR: [{ cargo: 'secretario' }, { role: 'leader' }, ...(call.congregationId ? [{ cargo: 'auxiliar', congregationId: call.congregationId }] : [])] },
+    where: { churchId: call.churchId, status: 'active', OR: [...panelWhere('secretario'), { role: 'leader' }, ...(call.congregationId ? [{ cargo: 'auxiliar', congregationId: call.congregationId }] : [])] },
     select: { id: true },
   });
   if (team.length) {

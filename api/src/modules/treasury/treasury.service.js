@@ -1,6 +1,7 @@
 // Tesouraria: campanhas com meta (termómetro) e "Já doei" (o membro avisa que doou; a tesouraria confirma).
 // Uma doação confirmada vira lançamento de entrada e, se for de uma campanha, sobe o termómetro.
 const { getPrismaClient } = require('../../config/database');
+const { panelWhere } = require('../../shared/utils/cargo-titles');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, hasCargo } = require('../../shared/utils/church.util');
 const { notifyUser, notifyUsers } = require('../../shared/utils/notifier');
@@ -176,7 +177,7 @@ const createClaim = async (user, body = {}, proof = null) => {
 
   // Avisa quem confirma: a tesouraria e a liderança da comunidade
   const reviewers = await prisma().user.findMany({
-    where: { churchId: church.id, status: 'active', OR: [{ cargo: 'tesoureiro' }, { role: 'leader' }] },
+    where: { churchId: church.id, status: 'active', OR: [...panelWhere('tesoureiro'), { role: 'leader' }] },
     select: { id: true },
   });
   await notifyUsers([...reviewers.map((r) => r.id), church.leaderID].filter((id) => id && id !== user.id), {

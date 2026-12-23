@@ -1,5 +1,5 @@
 const { NotFoundError } = require('../../../shared/errors/AppError');
-const { requireChurch, assertSameChurch, assertLeader, isLeaderOrAdmin } = require('../../../shared/utils/church.util');
+const { requireChurch, assertSameChurch, assertLeader, isLeaderOrAdmin, panelsOfUser } = require('../../../shared/utils/church.util');
 const { notifyChurch, preview } = require('../../../shared/utils/notifier');
 
 const ACTIVE_HOURS = 24;
@@ -11,7 +11,7 @@ class DevotionalService {
 
   async createDevotional(dto, user) {
     // O Vértice (conselho jovem) também escreve devocionais, com o selo "Vértice" no feed
-    const vertice = user?.cargo === 'vertice' && !!user.churchId && !isLeaderOrAdmin(user);
+    const vertice = panelsOfUser(user).includes('vertice') && !!user.churchId && !isLeaderOrAdmin(user);
     if (!vertice) assertLeader(user, 'Apenas líderes e o Vértice podem publicar devocionais');
     const churchId = requireChurch(user);
 

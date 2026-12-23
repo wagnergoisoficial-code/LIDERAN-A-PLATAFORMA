@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const { panelsOf } = require('../utils/cargo-titles');
 const config = require('../../config/environment');
 const { getPrismaClient } = require('../../config/database');
 const { AuthenticationError } = require('../errors/AppError');
@@ -20,7 +21,7 @@ const authMiddleware = async (req, res, next) => {
       where: { id: decoded.id },
       select: {
         id: true, name: true, email: true, role: true, churchId: true, profileImage: true,
-        birthDate: true, age: true, gender: true, status: true, cargo: true, congregationId: true, suspendedUntil: true, statusReason: true, leaderVerifiedAt: true,
+        birthDate: true, age: true, gender: true, status: true, cargo: true, cargoTitle: true, cargoTitles: true, congregationId: true, suspendedUntil: true, statusReason: true, leaderVerifiedAt: true,
       },
     });
 
@@ -30,6 +31,8 @@ const authMiddleware = async (req, res, next) => {
 
     // Contas suspensas, bloqueadas ou à espera da autorização dos pais deixam de ter acesso de imediato
     req.user = await assertAccountActive(user);
+    // Os painéis que a pessoa abre (o dado direto e os dos seus até 3 cargos)
+    req.user.cargos = panelsOf(user);
     next();
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {

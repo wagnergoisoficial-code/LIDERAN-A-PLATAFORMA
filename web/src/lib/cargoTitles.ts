@@ -31,6 +31,18 @@ export const CARGO_GROUPS = [...new Set(CARGO_TITLES.map(t => t.group))];
 
 export const cargoTitleLabel = (value?: string | null) => CARGO_TITLES.find(t => t.value === value)?.label || '';
 
+// Cada jovem pode ter até 3 cargos
+export const MAX_TITLES = 3;
+/** Os cargos de alguém: a lista nova (cargoTitles) ou, nas contas antigas, o cargo único (cargoTitle). */
+export const titlesOf = (p?: { cargoTitles?: string[] | string | null; cargoTitle?: string | null } | null): string[] => {
+  if (!p) return [];
+  if (Array.isArray(p.cargoTitles)) return p.cargoTitles;
+  if (typeof p.cargoTitles === 'string' && p.cargoTitles) {
+    try { const list = JSON.parse(p.cargoTitles); if (Array.isArray(list)) return list; } catch { /* valor antigo */ }
+  }
+  return p.cargoTitle ? [p.cargoTitle] : [];
+};
+
 /** Os cargos que a pessoa vê: com o sexo respondido, só a forma dela (o Projeto Ester é só para meninas). */
 export const titlesFor = (gender?: string | null) =>
   CARGO_TITLES.filter(t => !t.form || !gender || (gender === 'feminino' ? t.form === 'f' : t.form === 'm'));

@@ -6,6 +6,7 @@ jest.mock('../src/config/database', () => {
     church: { findUnique: async () => ({ ...db.church }) },
     user: {
       update: async (args) => { db.updates.push(args); return {}; },
+      findUnique: async () => ({ cargoTitle: null, cargoTitles: null }),
       findMany: async () => [],
     },
     pointEvent: {

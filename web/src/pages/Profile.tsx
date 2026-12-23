@@ -12,9 +12,51 @@ import { sendReport } from '../components/ReportButton';
 import { useMemberAdmin, ManagedMember } from '../components/MemberAdmin';
 import { statusLabel } from '../components/MemberProtection';
 import { useCommunity } from '../lib/community';
-import { cargoTitleLabel } from '../lib/cargoTitles';
+import { cargoTitleLabel, titlesOf, MAX_TITLES } from '../lib/cargoTitles';
+import CargoTitleOptions from '../components/CargoTitleOptions';
 import { FlameProfile } from '../components/Flame';
 import { TreeProfile } from '../components/Tree';
+
+/** No meu perfil: pedir mais um cargo (até 3). A liderança aprova em Painel → Cargos. */
+const AskAnotherCargo: React.FC<{ titles: string[] }> = ({ titles }) => {
+  const { user, refreshUser } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (user?.cargoRequest) return <p className="form-hint cargo-ask-note">Pedido de cargo esperando a liderança: <strong>{cargoTitleLabel(user.cargoRequest)}</strong></p>;
+  if (titles.length >= MAX_TITLES) return null;
+  if (!open) {
+    return (
+      <button type="button" className="link-btn cargo-ask-link" onClick={() => setOpen(true)}>
+        <Icon name="plus" size={14} /> {titles.length ? 'Pedir outro cargo' : 'Pedir um cargo'} <span className="muted">(até {MAX_TITLES})</span>
+      </button>
+    );
+  }
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!value) return;
+    setBusy(true);
+    try {
+      await api.requestCargoTitle(value);
+      await refreshUser();
+      UIkit.notification({ message: 'Pedido enviado. A liderança vai confirmar o seu cargo.', status: 'success', pos: 'top-right' });
+      setOpen(false);
+    } catch (err: any) {
+      UIkit.notification({ message: err.message || 'Não foi possível pedir o cargo', status: 'danger', pos: 'top-right' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="cargo-ask-form" onSubmit={send}>
+      <select className="form-input" aria-label="Qual cargo?" value={value} onChange={e => setValue(e.target.value)} required>
+        <CargoTitleOptions gender={user?.gender} exclude={titles} placeholder="Escolha o cargo" />
+      </select>
+      <button type="submit" className="uk-button uk-button-primary" disabled={!value || busy}>Pedir</button>
+      <button type="button" className="uk-button uk-button-default" onClick={() => setOpen(false)}>Cancelar</button>
+    </form>
+  );
+};
 
 interface UserProfile {
   id: string;
@@ -22,6 +64,7 @@ interface UserProfile {
   email: string;
   role: string;
   cargoTitle?: string | null;
+  cargoTitles?: string[];
   age?: number;
   bio?: string;
   skills?: string[];
@@ -241,7 +284,12 @@ const Profile = () => {
           <Avatar name={profile.name} profileImage={profile.profileImage} size={96} />
           <div className="profile-info">
             <h1 id="profile-name" className="profile-name">{profile.name}</h1>
-            {profile.cargoTitle && <p className="cargo-title-badge"><Icon name="badge" size={14} /> {cargoTitleLabel(profile.cargoTitle)}</p>}
+            {titlesOf(profile).length > 0 && (
+              <p className="cargo-title-badges">
+                {titlesOf(profile).map(t => <span key={t} className="cargo-title-badge"><Icon name="badge" size={14} /> {cargoTitleLabel(t)}</span>)}
+              </p>
+            )}
+            {isOwnProfile && !!currentUser?.churchId && currentUser.role !== 'guardian' && <AskAnotherCargo titles={titlesOf(profile)} />}
             {profile.title && <p className="profile-title">{profile.title}</p>}
             <div className="profile-facts">
               <span><Icon name={profile.role === 'leader' || profile.role === 'admin' ? 'shield' : 'user'} size={16} /> {roleLabel(profile.role)}</span>

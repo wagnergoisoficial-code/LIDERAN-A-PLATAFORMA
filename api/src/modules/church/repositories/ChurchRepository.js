@@ -9,6 +9,7 @@ const MEMBER_SELECT = {
   title: true,
   cargo: true,
   cargoTitle: true,
+  cargoTitles: true,
   congregationId: true,
   location: true,
   age: true,

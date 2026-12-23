@@ -3,7 +3,8 @@ import UIkit from 'uikit';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { CARGOS } from '../../lib/cargos';
-import { cargoTitleLabel } from '../../lib/cargoTitles';
+import { cargoTitleLabel, titlesOf, MAX_TITLES } from '../../lib/cargoTitles';
+import CargoTitleOptions from '../../components/CargoTitleOptions';
 import Icon from '../../components/Icon';
 import Avatar from '../../components/Avatar';
 import PageHeader from '../../components/PageHeader';
@@ -31,7 +32,7 @@ const Cargos = () => {
     try {
       const res = approve ? await api.approveCargoRequest(req.id) : await api.rejectCargoRequest(req.id);
       setRequests(list => list.filter(r => r.id !== req.id));
-      if (approve) setMembers(list => (list || []).map(m => (m.id === req.id ? { ...m, cargoTitle: res.data.cargoTitle, cargo: res.data.cargo } : m)));
+      if (approve) setMembers(list => (list || []).map(m => (m.id === req.id ? { ...m, cargoTitle: res.data.cargoTitle, cargoTitles: res.data.cargoTitles } : m)));
       notify(res.message, 'success');
     } catch (err: any) {
       notify(err.message || 'Não foi possível responder ao pedido');
@@ -40,14 +41,29 @@ const Cargos = () => {
     }
   };
 
-  const clearTitle = async (member: any) => {
-    if (!confirm(`Tirar o título "${cargoTitleLabel(member.cargoTitle)}" do perfil de ${member.name}?`)) return;
+  // Até 3 cargos por jovem: tirar um cargo (o painel dele sai junto) ou dar um cargo direto
+  const removeTitle = async (member: any, key: string) => {
+    if (!confirm(`Tirar o cargo "${cargoTitleLabel(key)}" de ${member.name}?`)) return;
     try {
-      const res = await api.clearCargoTitle(member.id);
-      setMembers(list => (list || []).map(m => (m.id === member.id ? { ...m, cargoTitle: null } : m)));
+      const res = await api.removeCargoTitle(member.id, key);
+      setMembers(list => (list || []).map(m => (m.id === member.id ? { ...m, cargoTitle: res.data.cargoTitle, cargoTitles: res.data.cargoTitles } : m)));
       notify(res.message, 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível tirar o título');
+      notify(err.message || 'Não foi possível tirar o cargo');
+    }
+  };
+  const addTitle = async (member: any, key: string) => {
+    if (!key) return;
+    setSaving(member.id);
+    try {
+      const res = await api.addCargoTitle(member.id, key);
+      setMembers(list => (list || []).map(m => (m.id === member.id ? { ...m, cargoTitle: res.data.cargoTitle, cargoTitles: res.data.cargoTitles } : m)));
+      setRequests(list => list.filter(r => !(r.id === member.id && r.cargoRequest === key)));
+      notify(res.message, 'success');
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível dar o cargo');
+    } finally {
+      setSaving(null);
     }
   };
 
@@ -66,7 +82,7 @@ const Cargos = () => {
 
   return (
     <div>
-      <PageHeader title="Cargos" subtitle="Quem tem cargo encontra o painel da sua área no menu da conta. Os líderes entram em todos." />
+      <PageHeader title="Cargos" subtitle="Cada jovem pode ter até 3 cargos. Cada cargo com painel abre o painel da área no menu da conta. Os líderes entram em todos." />
 
       {requests.length > 0 && (
         <section aria-labelledby="cargo-requests" style={{ marginBottom: '24px' }}>
@@ -98,7 +114,7 @@ const Cargos = () => {
         <div className="card table-scroll">
           <table className="data-table">
             <thead>
-              <tr><th scope="col">Membro</th><th scope="col">Cargo</th></tr>
+              <tr><th scope="col">Membro · cargos (até {MAX_TITLES})</th><th scope="col">Painel extra</th></tr>
             </thead>
             <tbody>
               {members.map(m => {
@@ -111,12 +127,20 @@ const Cargos = () => {
                         <Avatar name={m.name} profileImage={m.profileImage} size={32} />
                         <span>
                           {m.name}
-                          {m.cargoTitle && (
-                            <span className="cargo-title-chip">
-                              {cargoTitleLabel(m.cargoTitle)}
-                              <button type="button" className="link-btn" aria-label={`Tirar o título de ${m.name}`} onClick={() => clearTitle(m)}>×</button>
-                            </span>
-                          )}
+                          <span className="cargo-title-list">
+                            {titlesOf(m).map(t => (
+                              <span key={t} className="cargo-title-chip">
+                                {cargoTitleLabel(t)}
+                                <button type="button" className="link-btn" aria-label={`Tirar o cargo ${cargoTitleLabel(t)} de ${m.name}`} onClick={() => removeTitle(m, t)}>×</button>
+                              </span>
+                            ))}
+                            {titlesOf(m).length < MAX_TITLES && (
+                              <select className="form-input cargo-add" aria-label={`Dar um cargo a ${m.name}`} value="" disabled={saving === m.id}
+                                onChange={e => addTitle(m, e.target.value)}>
+                                <CargoTitleOptions gender={m.gender} exclude={titlesOf(m)} placeholder={titlesOf(m).length ? '+ Outro cargo' : '+ Dar cargo'} />
+                              </select>
+                            )}
+                          </span>
                         </span>
                       </span>
                     </td>

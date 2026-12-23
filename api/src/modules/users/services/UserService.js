@@ -1,4 +1,5 @@
 const { normalizeGender } = require('../../../shared/utils/gender.util');
+const { titlesOf } = require('../../../shared/utils/cargo-titles');
 const { NotFoundError, ConflictError, ForbiddenError, ValidationError } = require('../../../shared/errors/AppError');
 const { requireChurch, isAdmin } = require('../../../shared/utils/church.util');
 const bcrypt = require('bcrypt');
@@ -224,6 +225,7 @@ class UserService {
       title: user.title,
       // Cargo aprovado pela liderança (ex.: tesoureiro_1)
       cargoTitle: user.cargoTitle || null,
+      cargoTitles: titlesOf(user),
       churchId: user.churchId,
       churchName: user.church?.name || null,
       createdAt: user.createdAt,

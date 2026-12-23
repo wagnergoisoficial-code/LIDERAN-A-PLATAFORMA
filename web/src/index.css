@@ -5246,3 +5246,14 @@ span.story-music-credit { text-decoration: none; }
 .reels-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .reels-toast { position: absolute; left: 50%; bottom: 120px; z-index: 5; padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, .75); transform: translateX(-50%); opacity: 0; transition: opacity .2s; pointer-events: none; }
 .reels-toast.is-on { opacity: 1; }
+
+/* Até 3 cargos por jovem */
+.cargo-title-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.cargo-title-badges .cargo-title-badge { margin: 0; }
+.cargo-title-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-weight: 400; }
+.cargo-title-list .cargo-title-chip { margin: 0; }
+.cargo-add { width: auto; min-width: 150px; max-width: 220px; min-height: 32px; padding-top: 2px; padding-bottom: 2px; font-size: .85rem; }
+.cargo-ask-link { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 6px; }
+.cargo-ask-note { margin: 2px 0 6px; }
+.cargo-ask-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.cargo-ask-form .form-input { flex: 1 1 200px; margin: 0; }

@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt');
+const { titlesOf, panelsOf } = require('../../../shared/utils/cargo-titles');
 const JwtUtil = require('../../../shared/utils/jwt.util');
 const { getPrismaClient } = require('../../../config/database');
 const { hasCargo } = require('../../../shared/utils/church.util');
@@ -274,6 +275,9 @@ class AuthService {
       leaderVerified: !!user.leaderVerifiedAt,
       cargo: user.cargo || null,
       cargoTitle: user.cargoTitle || null,
+      // Até 3 cargos; cada cargo com painel abre o seu painel
+      cargoTitles: titlesOf(user),
+      cargos: panelsOf(user),
       cargoRequest: user.cargoRequest || null,
       cargoAsked: !!user.cargoAskedAt,
       congregationId: user.congregationId || null,

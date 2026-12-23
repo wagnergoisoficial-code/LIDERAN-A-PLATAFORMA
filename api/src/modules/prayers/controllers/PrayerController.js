@@ -1,6 +1,6 @@
-const { isLeaderOrAdmin } = require('../../../shared/utils/church.util');
+const { isLeaderOrAdmin, panelsOfUser } = require('../../../shared/utils/church.util');
 
-const seesAnonymousNames = (user) => isLeaderOrAdmin(user) || user?.cargo === 'vice_lider';
+const seesAnonymousNames = (user) => isLeaderOrAdmin(user) || panelsOfUser(user).includes('vice_lider');
 
 class PrayerController {
   constructor(prayerService) {

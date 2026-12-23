@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { panelsOf } from '../lib/cargos';
 import UIkit from 'uikit';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -116,7 +117,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   const sectorInfo = sector ? SECTORS[sector] : null;
   // Quem tem cargo também marca encontros (ensaios, reuniões)
   const kinds = sector ? KINDS.filter(k => k.value === 'post')
-    : KINDS.filter(k => !k.leader || isLeader || (k.value === 'event' && !!user?.cargo) || (k.value === 'devotional' && user?.cargo === 'vertice'));
+    : KINDS.filter(k => !k.leader || isLeader || (k.value === 'event' && panelsOf(user).length > 0) || (k.value === 'devotional' && panelsOf(user).includes('vertice')));
   const [draft, setDraft] = useState<Draft>(() => {
     const saved = readDraft(userId);
     if (initialContent) {

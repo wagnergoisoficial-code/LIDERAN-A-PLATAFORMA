@@ -588,6 +588,8 @@ export const api = {
   approveCargoRequest: (memberId: string) => request(`/cargos/requests/${memberId}/approve`, { method: 'POST' }),
   rejectCargoRequest: (memberId: string) => request(`/cargos/requests/${memberId}/reject`, { method: 'POST' }),
   clearCargoTitle: (memberId: string) => request(`/cargos/title/${memberId}`, { method: 'DELETE' }),
+  addCargoTitle: (memberId: string, title: string) => request(`/cargos/members/${memberId}/titles`, { method: 'POST', body: JSON.stringify({ title }) }),
+  removeCargoTitle: (memberId: string, title: string) => request(`/cargos/members/${memberId}/titles/${encodeURIComponent(title)}`, { method: 'DELETE' }),
   // Vértice: ideias com votação e post especial no topo do feed
   getIdeas: () => request('/vertice/ideas'),
   createIdea: (data: { title: string; description?: string }) => request('/vertice/ideas', { method: 'POST', body: JSON.stringify(data) }),

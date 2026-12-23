@@ -27,7 +27,14 @@ router.post('/requests/:memberId/reject', handle(async (req, res) => {
   res.json({ success: true, message: 'Pedido recusado', data: await titles.reject(req.user, req.params.memberId) });
 }));
 router.delete('/title/:memberId', handle(async (req, res) => {
-  res.json({ success: true, message: 'Título retirado do perfil', data: await titles.clearTitle(req.user, req.params.memberId) });
+  res.json({ success: true, message: 'Cargos retirados do perfil', data: await titles.clearTitle(req.user, req.params.memberId) });
+}));
+// Até 3 cargos por jovem: a liderança dá ou tira um cargo de cada vez
+router.post('/members/:memberId/titles', handle(async (req, res) => {
+  res.json({ success: true, message: 'Cargo dado', data: await titles.addTitle(req.user, req.params.memberId, req.body?.title) });
+}));
+router.delete('/members/:memberId/titles/:title', handle(async (req, res) => {
+  res.json({ success: true, message: 'Cargo retirado', data: await titles.clearTitle(req.user, req.params.memberId, req.params.title) });
 }));
 
 module.exports = router;

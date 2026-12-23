@@ -1,7 +1,10 @@
 export type Cargo = 'secretario' | 'tesoureiro' | 'regente' | 'auxiliar' | 'vice_lider' | 'vertice' | 'ester';
 export type Area = 'lideranca' | Exclude<Cargo, 'vice_lider'>;
 
-interface PanelUser { role?: string; cargo?: Cargo | null; churchId?: string | null; congregationId?: string | null }
+interface PanelUser { role?: string; cargo?: Cargo | null; cargos?: string[] | null; churchId?: string | null; congregationId?: string | null }
+
+/** Os painéis da pessoa: o dado direto em Cargos e os dos seus cargos (até 3). */
+export const panelsOf = (user?: PanelUser | null): string[] => (user?.cargos?.length ? user.cargos : user?.cargo ? [user.cargo] : []);
 
 export const CARGOS: { value: Cargo; label: string; area: string }[] = [
   { value: 'secretario', label: 'Secretário(a)', area: 'Secretaria' },
@@ -26,16 +29,20 @@ export const isLeader = (user?: PanelUser | null) => user?.role === 'leader' || 
 
 /** A liderança entra em todas as áreas; quem tem cargo, só na sua. A área do auxiliar é só para o auxiliar. */
 export const canOpen = (user: PanelUser | null | undefined, area: Area) => {
-  if (area === 'auxiliar') return user?.cargo === 'auxiliar' && !!user?.churchId && !!user?.congregationId && !isLeader(user);
-  if (user?.cargo === 'vice_lider' && !isLeader(user)) return !!user.churchId && VICE_AREAS.includes(area);
-  return isLeader(user) || (area !== 'lideranca' && user?.cargo === area && !!user?.churchId);
+  const mine = panelsOf(user);
+  if (area === 'auxiliar') return mine.includes('auxiliar') && !!user?.churchId && !!user?.congregationId && !isLeader(user);
+  if (isLeader(user)) return true;
+  if (area === 'lideranca' || !user?.churchId) return false;
+  return mine.includes(area) || (mine.includes('vice_lider') && VICE_AREAS.includes(area));
 };
 
-export const hasPanel = (user?: PanelUser | null) => isLeader(user) || !!(user?.cargo && user.churchId);
+export const hasPanel = (user?: PanelUser | null) => isLeader(user) || !!(panelsOf(user).length && user?.churchId);
 
-export const panelLabel = (user?: PanelUser | null) =>
-  isLeader(user) ? 'Painel do líder'
-    : user?.cargo === 'vice_lider' ? 'Painel do vice-líder'
-    : user?.cargo === 'vertice' ? 'Painel do Vértice'
-    : user?.cargo === 'ester' ? 'Painel do Projeto Ester'
-      : `Painel da ${(CARGOS.find(c => c.value === user?.cargo)?.area || '').toLowerCase()}`;
+const ONE_PANEL: Record<string, string> = { vice_lider: 'Painel do vice-líder', vertice: 'Painel do Vértice', ester: 'Painel do Projeto Ester' };
+export const panelLabel = (user?: PanelUser | null) => {
+  if (isLeader(user)) return 'Painel do líder';
+  const mine = panelsOf(user);
+  if (mine.length > 1) return 'Meus painéis';
+  const one = mine[0];
+  return ONE_PANEL[one] || `Painel da ${(CARGOS.find(c => c.value === one)?.area || '').toLowerCase()}`;
+};

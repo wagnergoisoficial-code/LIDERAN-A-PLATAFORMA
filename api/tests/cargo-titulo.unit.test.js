@@ -7,6 +7,7 @@ jest.mock('../src/config/database', () => {
     church: { findUnique: async () => ({ ...db.church }) },
     user: {
       update: async ({ where, data }) => Object.assign(db.users.find((u) => u.id === where.id), data),
+      findUnique: async ({ where, select }) => { const u = db.users.find((x) => x.id === where.id); return u ? pick(u, select) : null; },
       findMany: async ({ where, select }) => db.users.filter((u) => u.churchId === where.churchId
         && (where.role ? u.role === where.role : true)
         && (where.cargoRequest ? u.cargoRequest != null : true)).map((u) => pick(u, select)),
@@ -65,8 +66,8 @@ test('o líder aprova: título no perfil, painel do setor e aviso para a pessoa'
   await titles.requestTitle(user('ana'), 'secretario_2');
   expect((await titles.listRequests(lider)).map((r) => r.requestLabel)).toEqual(['2º Secretário']);
   const done = await titles.approve(lider, 'ana');
-  expect(done).toMatchObject({ cargoTitle: 'secretario_2', cargo: 'secretario' });
-  expect(user('ana')).toMatchObject({ cargoTitle: 'secretario_2', cargoRequest: null, cargo: 'secretario' });
+  expect(done).toMatchObject({ cargoTitle: 'secretario_2', cargoTitles: ['secretario_2'], cargos: ['secretario'] });
+  expect(user('ana')).toMatchObject({ cargoTitle: 'secretario_2', cargoRequest: null });
   expect(hasCargo(user('ana'), church, 'secretario')).toBe(true);
   expect(db.notes.pop()).toMatchObject({ userId: 'ana', title: 'Cargo aprovado: 2º Secretário', linkType: 'panel' });
 });
@@ -86,7 +87,7 @@ test('cargo só de título (Pastor) não mexe no painel; o Vértice vale para me
   await titles.approve(lider, 'bia');
   expect(user('bia')).toMatchObject({ cargoTitle: 'pastor', cargo: 'regente' });
   await titles.requestTitle(user('teen'), 'vertice');
-  await expect(titles.approve(lider, 'teen')).resolves.toMatchObject({ cargoTitle: 'vertice', cargo: 'vertice' });
+  await expect(titles.approve(lider, 'teen')).resolves.toMatchObject({ cargoTitle: 'vertice', cargos: ['vertice'] });
   expect(hasCargo(user('teen'), church, 'vertice')).toBe(true);
   await titles.requestTitle(user('teen'), 'tesoureira_1');
   await expect(titles.approve(lider, 'teen')).rejects.toThrow('adultos');
@@ -110,4 +111,37 @@ test('vice-líder entra na secretaria, tesouraria e regência, mas não na lider
   expect(hasCargo(vice, church, 'vertice')).toBe(false);
   // Outra comunidade: nada
   expect(hasCargo({ ...vice, churchId: 'c2' }, church, 'tesoureiro')).toBe(false);
+});
+
+test('até 3 cargos por jovem: cada cargo com painel abre o seu painel', async () => {
+  await titles.requestTitle(user('ana'), 'secretaria_1');
+  await titles.approve(lider, 'ana');
+  await titles.requestTitle(user('ana'), 'vertice');
+  await titles.approve(lider, 'ana');
+  await expect(titles.requestTitle(user('ana'), 'vertice')).rejects.toThrow('já tem este cargo');
+  const third = await titles.addTitle(lider, 'ana', 'pastor'); // a liderança dá direto, sem pedido
+  expect(third.cargoTitles).toEqual(['secretaria_1', 'vertice', 'pastor']);
+  expect(third.cargos.sort()).toEqual(['secretario', 'vertice']);
+  expect(user('ana').cargoTitle).toBe('secretaria_1');
+  for (const area of ['secretario', 'vertice']) expect(hasCargo(user('ana'), church, area)).toBe(true);
+  expect(hasCargo(user('ana'), church, 'tesoureiro')).toBe(false);
+  // O 4º não entra: nem pedido, nem dado pela liderança
+  await expect(titles.requestTitle(user('ana'), 'tesoureira_1')).rejects.toThrow('já tem 3 cargos');
+  await expect(titles.addTitle(lider, 'ana', 'tesoureira_1')).rejects.toThrow('já tem 3 cargos');
+  // Tirar um cargo tira o painel dele; os outros continuam
+  const left = await titles.clearTitle(lider, 'ana', 'secretaria_1');
+  expect(left.cargoTitles).toEqual(['vertice', 'pastor']);
+  expect(user('ana').cargoTitle).toBe('vertice');
+  expect(hasCargo(user('ana'), church, 'secretario')).toBe(false);
+  expect(hasCargo(user('ana'), church, 'vertice')).toBe(true);
+  // Só a liderança dá cargo
+  await expect(titles.addTitle(user('bia'), 'ana', 'tesoureira_1')).rejects.toThrow('Só a liderança');
+});
+
+test('quem já tinha 1 cargo (antes da lista) continua com ele e pode ganhar mais 2', async () => {
+  Object.assign(user('bia'), { cargoTitle: 'regente_1', cargoTitles: null });
+  expect(titles.titlesOf(user('bia'))).toEqual(['regente_1']);
+  expect(hasCargo(user('bia'), church, 'regente')).toBe(true);
+  const r = await titles.addTitle(lider, 'bia', 'conselheira');
+  expect(r.cargoTitles).toEqual(['regente_1', 'conselheira']);
 });

@@ -7,35 +7,9 @@ const { requireChurch, canManageChurch } = require('../../shared/utils/church.ut
 const { isMinor } = require('../../shared/utils/minor.util');
 const { notifyUser, notifyUsers } = require('../../shared/utils/notifier');
 
-// cargo: o painel que o cargo abre (null: só o título no perfil). Há a forma masculina e a feminina.
-// minors: o painel do Vértice não mostra dados de ninguém, por isso também vale para menores
-const TITLES = {
-  lider: { label: '1º Líder', cargo: null },
-  vice_lider: { label: '2º Líder (vice-líder)', cargo: 'vice_lider' },
-  secretaria_1: { label: '1ª Secretária', cargo: 'secretario' },
-  secretaria_2: { label: '2ª Secretária', cargo: 'secretario' },
-  secretario_1: { label: '1º Secretário', cargo: 'secretario' },
-  secretario_2: { label: '2º Secretário', cargo: 'secretario' },
-  tesoureira_1: { label: '1ª Tesoureira', cargo: 'tesoureiro' },
-  tesoureira_2: { label: '2ª Tesoureira', cargo: 'tesoureiro' },
-  tesoureiro_1: { label: '1º Tesoureiro', cargo: 'tesoureiro' },
-  tesoureiro_2: { label: '2º Tesoureiro', cargo: 'tesoureiro' },
-  regente_1: { label: '1ª Regente', cargo: 'regente' },
-  regente_2: { label: '2ª Regente', cargo: 'regente' },
-  regente_1m: { label: '1º Regente', cargo: 'regente' },
-  regente_2m: { label: '2º Regente', cargo: 'regente' },
-  vertice: { label: 'Vértice · Conselho jovem', cargo: 'vertice', minors: true },
-  conselheiro: { label: 'Conselheiro', cargo: null },
-  conselheira: { label: 'Conselheira', cargo: null },
-  pastor: { label: 'Pastor', cargo: null },
-  // Projeto Ester: o projeto das meninas (só para quem respondeu "feminino")
-  ester_coord: { label: 'Coordenadora do Projeto Ester', cargo: 'ester', minors: true, only: 'feminino' },
-  ester_aux: { label: 'Auxiliar do Projeto Ester', cargo: 'ester', minors: true, only: 'feminino' },
-};
-const NONE = 'nenhum';
+const { TITLES, NONE, MAX_TITLES, labelOf, titlesOf, panelsOf } = require('../../shared/utils/cargo-titles');
 
 const prisma = () => getPrismaClient();
-const labelOf = (key) => TITLES[key]?.label || null;
 
 const leadershipOf = async (churchId) => {
   const church = await prisma().church.findUnique({ where: { id: churchId }, select: { id: true, name: true, leaderID: true } });
@@ -58,10 +32,15 @@ const requestTitle = async (user, key, { notify = true } = {}) => {
     throw new ValidationError('Este cargo é do Projeto Ester, só para as meninas');
   }
   const now = new Date();
+  if (value !== NONE) {
+    const current = titlesOf(await prisma().user.findUnique({ where: { id: user.id }, select: { cargoTitle: true, cargoTitles: true } }));
+    if (current.includes(value)) throw new ValidationError('Você já tem este cargo');
+    if (current.length >= MAX_TITLES) throw new ValidationError(`Você já tem ${MAX_TITLES} cargos. Para pedir outro, peça à liderança para tirar um.`);
+  }
 
   if (value === NONE) {
     await prisma().user.update({ where: { id: user.id }, data: { cargoRequest: null, cargoAskedAt: now } });
-    return { cargoRequest: null, cargoTitle: user.cargoTitle || null };
+    return { cargoRequest: null, cargoTitle: user.cargoTitle || null, cargoTitles: titlesOf(user) };
   }
 
   await prisma().user.update({ where: { id: user.id }, data: { cargoRequest: value, cargoAskedAt: now } });
@@ -86,41 +65,71 @@ const listRequests = async (user) => {
   const church = await leaderChurch(user);
   const rows = await prisma().user.findMany({
     where: { churchId: church.id, cargoRequest: { not: null } },
-    select: { id: true, name: true, profileImage: true, cargoRequest: true, cargoTitle: true, cargoAskedAt: true },
+    select: { id: true, name: true, profileImage: true, cargoRequest: true, cargoTitle: true, cargoTitles: true, cargoAskedAt: true },
     orderBy: { cargoAskedAt: 'asc' },
     take: 200,
   });
-  return rows.map((r) => ({ ...r, requestLabel: labelOf(r.cargoRequest), titleLabel: labelOf(r.cargoTitle) }));
+  return rows.map((r) => {
+    const list = titlesOf(r);
+    return { ...r, cargoTitles: list, requestLabel: labelOf(r.cargoRequest), titleLabel: labelOf(r.cargoTitle), titleLabels: list.map(labelOf), full: list.length >= MAX_TITLES };
+  });
 };
 
 const memberOf = async (church, memberId) => {
   const member = await prisma().user.findFirst({
     where: { id: String(memberId || ''), churchId: church.id },
-    select: { id: true, name: true, cargo: true, cargoRequest: true, cargoTitle: true, status: true, birthDate: true, age: true, role: true },
+    select: { id: true, name: true, cargo: true, cargoRequest: true, cargoTitle: true, cargoTitles: true, status: true, birthDate: true, age: true, role: true, gender: true },
   });
   if (!member) throw new NotFoundError('Membro não encontrado nesta comunidade');
   return member;
 };
 
-/** Aprovar: o título vai para o perfil; se o cargo tem painel, a pessoa passa a ter esse painel. */
+// Dar um cargo a alguém (aprovar o pedido ou a liderança dar direto): entra na lista (até 3).
+// Cargo com painel abre o painel da área; não tira os painéis dos outros cargos.
+const grant = async (church, member, key, { fromRequest }) => {
+  if (!TITLES[key]) throw new ValidationError('Escolha um cargo da lista');
+  const { cargo, minors, only } = TITLES[key];
+  const leader = member.role === 'leader' || member.role === 'admin';
+  if (only && member.gender && member.gender !== only) throw new ValidationError('Este cargo é do Projeto Ester, só para as meninas');
+  if (cargo && !leader && (member.status !== 'active' || (isMinor(member) && !minors))) {
+    throw new ValidationError('Só membros adultos e ativos podem ter um cargo com painel');
+  }
+  const current = titlesOf(member);
+  if (!current.includes(key)) {
+    if (current.length >= MAX_TITLES) {
+      throw new ValidationError(`${member.name.split(' ')[0]} já tem ${MAX_TITLES} cargos. Tire um antes de dar outro.`);
+    }
+    current.push(key);
+  }
+  const data = {
+    cargoTitles: JSON.stringify(current), cargoTitle: current[0],
+    ...((fromRequest || member.cargoRequest === key) && { cargoRequest: null }),
+  };
+  await prisma().user.update({ where: { id: member.id }, data });
+  await notifyUser(member.id, cargo && !leader
+    ? { type: 'cargo', title: `Cargo aprovado: ${labelOf(key)}`, body: `Toque para abrir o seu painel em ${church.name}.`, linkType: 'panel' }
+    : { type: 'cargo', title: `Cargo aprovado: ${labelOf(key)}`, body: `Já aparece no seu perfil em ${church.name}.` });
+  const saved = { ...member, ...data };
+  return {
+    id: member.id, cargoTitle: current[0], cargoTitles: current, titleLabel: labelOf(key), titleLabels: current.map(labelOf),
+    cargo: member.cargo || null, cargos: panelsOf(saved),
+  };
+};
+
+/** Aprovar o pedido: o cargo vai para o perfil e, se tem painel, abre o painel da área. */
 const approve = async (user, memberId) => {
   const church = await leaderChurch(user);
   const member = await memberOf(church, memberId);
   const key = member.cargoRequest;
   if (!key || !TITLES[key]) throw new ValidationError('Este pedido já foi resolvido');
-  const { cargo, minors } = TITLES[key];
-  const leader = member.role === 'leader' || member.role === 'admin';
-  if (cargo && !leader && (member.status !== 'active' || (isMinor(member) && !minors))) {
-    throw new ValidationError('Só membros adultos e ativos podem ter um cargo com painel');
-  }
+  return grant(church, member, key, { fromRequest: true });
+};
 
-  // Cargo com painel substitui o anterior; cargo só de título não mexe no painel que a pessoa já tem
-  const data = { cargoTitle: key, cargoRequest: null, ...(cargo && !leader && { cargo }) };
-  await prisma().user.update({ where: { id: member.id }, data });
-  await notifyUser(member.id, cargo && !leader
-    ? { type: 'cargo', title: `Cargo aprovado: ${labelOf(key)}`, body: `Toque para abrir o seu painel em ${church.name}.`, linkType: 'panel' }
-    : { type: 'cargo', title: `Cargo aprovado: ${labelOf(key)}`, body: `Já aparece no seu perfil em ${church.name}.` });
-  return { id: member.id, cargoTitle: key, titleLabel: labelOf(key), cargo: data.cargo ?? member.cargo ?? null };
+/** A liderança dá um cargo direto, sem esperar o pedido (até 3 por pessoa). */
+const addTitle = async (user, memberId, key) => {
+  const church = await leaderChurch(user);
+  const member = await memberOf(church, memberId);
+  return grant(church, member, String(key || ''), { fromRequest: false });
 };
 
 /** Recusar: o pedido sai e a pessoa recebe um aviso. */
@@ -137,12 +146,14 @@ const reject = async (user, memberId) => {
   return { id: member.id };
 };
 
-/** A liderança tira o título do perfil (o painel muda-se em Cargos, como antes). */
-const clearTitle = async (user, memberId) => {
+/** A liderança tira um cargo (ou todos, sem dizer qual). O painel desse cargo sai junto. */
+const clearTitle = async (user, memberId, key = null) => {
   const church = await leaderChurch(user);
   const member = await memberOf(church, memberId);
-  await prisma().user.update({ where: { id: member.id }, data: { cargoTitle: null } });
-  return { id: member.id };
+  const left = key ? titlesOf(member).filter((k) => k !== key) : [];
+  const data = { cargoTitles: left.length ? JSON.stringify(left) : null, cargoTitle: left[0] || null };
+  await prisma().user.update({ where: { id: member.id }, data });
+  return { id: member.id, cargoTitle: data.cargoTitle, cargoTitles: left, titleLabels: left.map(labelOf), cargos: panelsOf({ ...member, ...data }) };
 };
 
-module.exports = { TITLES, NONE, labelOf, requestTitle, listRequests, approve, reject, clearTitle };
+module.exports = { TITLES, NONE, MAX_TITLES, labelOf, titlesOf, panelsOf, requestTitle, listRequests, approve, addTitle, reject, clearTitle };
