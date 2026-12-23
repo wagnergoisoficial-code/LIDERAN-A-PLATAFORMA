@@ -61,13 +61,13 @@ const list = async (user) => {
   const [rows, without] = await Promise.all([
     prisma().congregation.findMany({
       where: { churchId: church.id },
-      select: { id: true, name: true, _count: { select: { members: { where: { status: 'active' } } } } },
+      select: { id: true, name: true, scoreWithId: true, _count: { select: { members: { where: { status: 'active' } } } } },
       orderBy: { name: 'asc' },
     }),
     prisma().user.count({ where: { churchId: church.id, status: 'active', congregationId: null } }),
   ]);
   return {
-    congregations: rows.map((r) => ({ id: r.id, name: r.name, members: r._count.members })),
+    congregations: rows.map((r) => ({ id: r.id, name: r.name, members: r._count.members, scoreWithId: r.scoreWithId || null })),
     withoutCongregation: without,
     mine: user.congregationId || null,
   };
@@ -93,8 +93,29 @@ const remove = async (user, id) => {
   await prisma().$transaction([
     // O auxiliar dessa igreja deixa de ter o cargo (não teria de quem fazer a chamada)
     prisma().user.updateMany({ where: { congregationId: id, cargo: 'auxiliar' }, data: { cargo: null } }),
+    // Quem pontuava junto com ela volta a pontuar sozinha
+    prisma().congregation.updateMany({ where: { scoreWithId: id }, data: { scoreWithId: null } }),
     prisma().congregation.delete({ where: { id } }),
   ]);
+};
+
+/**
+ * Pontuar junto: a igreja soma os pontos com outra no placar (ex.: Chicopee com a Sede).
+ * targetId vazio: volta a pontuar sozinha. Sem correntes (A com B com C).
+ */
+const scoreWith = async (user, id, targetId) => {
+  const church = await secretaryChurch(user);
+  await congregationOf(church.id, id);
+  if (!targetId) {
+    return prisma().congregation.update({ where: { id }, data: { scoreWithId: null }, select: { id: true, name: true, scoreWithId: true } });
+  }
+  if (targetId === id) throw new ValidationError('Escolha outra igreja');
+  const target = await prisma().congregation.findFirst({ where: { id: String(targetId), churchId: church.id }, select: { id: true, name: true, scoreWithId: true } });
+  if (!target) throw new NotFoundError('Igreja não encontrada');
+  if (target.scoreWithId) throw new ValidationError(`${target.name} já pontua junto com outra igreja`);
+  const joined = await prisma().congregation.count({ where: { scoreWithId: id } });
+  if (joined) throw new ValidationError('Outra igreja já pontua junto com esta. Desfaça isso antes.');
+  return prisma().congregation.update({ where: { id }, data: { scoreWithId: target.id }, select: { id: true, name: true, scoreWithId: true } });
 };
 
 /** A secretaria diz a que igreja pertence um jovem (vazio: sem igreja). */
@@ -176,4 +197,4 @@ const ranking = async (user, month) => {
   return { month: range.month, congregations: rows };
 };
 
-module.exports = { attendanceScope, list, create, rename, remove, assign, chooseMine, ranking, monthRange };
+module.exports = { attendanceScope, list, create, rename, remove, scoreWith, assign, chooseMine, ranking, monthRange };

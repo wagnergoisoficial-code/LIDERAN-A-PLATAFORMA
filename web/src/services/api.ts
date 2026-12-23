@@ -124,6 +124,8 @@ export const api = {
     request('/congregations/mine', { method: 'PUT', body: JSON.stringify({ congregationId }) }),
   createCongregation: (name: string) => request('/congregations', { method: 'POST', body: JSON.stringify({ name }) }),
   renameCongregation: (id: string, name: string) => request(`/congregations/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
+  // Pontuar junto com outra igreja no placar (null: sozinha)
+  setCongregationScoreWith: (id: string, targetId: string | null) => request(`/congregations/${id}/score-with`, { method: 'PUT', body: JSON.stringify({ targetId }) }),
   deleteCongregation: (id: string) => request(`/congregations/${id}`, { method: 'DELETE' }),
   setMemberCongregation: (memberId: string, congregationId: string | null) =>
     request(`/congregations/members/${memberId}`, { method: 'PUT', body: JSON.stringify({ congregationId }) }),

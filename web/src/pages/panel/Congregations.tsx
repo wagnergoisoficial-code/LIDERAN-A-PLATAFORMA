@@ -8,10 +8,11 @@ import MoreMenu from '../../components/MoreMenu';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
 import CongregationRanking from '../../components/CongregationRanking';
+import Modal from '../../components/Modal';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
-interface Congregation { id: string; name: string; members: number }
+interface Congregation { id: string; name: string; members: number; scoreWithId?: string | null }
 interface Member { id: string; name: string; profileImage?: string; status?: string; cargo?: string | null; congregationId?: string | null }
 
 /** Secretaria: as igrejas da comunidade e a igreja de cada jovem (a presença e o campeonato contam por aqui). */
@@ -24,6 +25,9 @@ const Congregations = () => {
   const [filter, setFilter] = useState<string>('todos');
   const [saving, setSaving] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  // Pontuar junto com outra igreja no placar
+  const [joining, setJoining] = useState<Congregation | null>(null);
+  const [joinTo, setJoinTo] = useState('');
 
   const loadCongregations = () =>
     api.getCongregations().then(res => setCongregations(res.data.congregations || [])).catch(() => { setCongregations([]); notify('Não foi possível carregar as igrejas'); });
@@ -71,6 +75,19 @@ const Congregations = () => {
     }
   };
 
+  const saveJoin = async () => {
+    if (!joining) return;
+    try {
+      await api.setCongregationScoreWith(joining.id, joinTo || null);
+      await loadCongregations();
+      notify(joinTo ? 'Agora pontuam juntas no placar' : 'Agora pontua sozinha', 'success');
+      setJoining(null);
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível mudar o placar');
+    }
+  };
+  const nameOf = (id?: string | null) => congregations?.find(x => x.id === id)?.name || '';
+
   const remove = async (c: Congregation) => {
     if (!confirm(`Apagar a igreja "${c.name}"? Os ${counts[c.id] || 0} jovens dela ficam sem igreja e o auxiliar dela perde o cargo. As chamadas não se apagam.`)) return;
     try {
@@ -117,10 +134,14 @@ const Congregations = () => {
               <span className="cong-icon" aria-hidden="true"><Icon name="home" size={18} /></span>
               <span className="list-row-body">
                 <span className="list-row-title"><span>{c.name}</span></span>
-                <span className="list-row-meta" style={{ display: 'block' }}>{counts[c.id] || 0} {(counts[c.id] || 0) === 1 ? 'jovem' : 'jovens'}</span>
+                <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>
+                  {counts[c.id] || 0} {(counts[c.id] || 0) === 1 ? 'jovem' : 'jovens'}
+                  {c.scoreWithId && nameOf(c.scoreWithId) && <> · pontua junto com <strong>{nameOf(c.scoreWithId)}</strong></>}
+                </span>
               </span>
               <MoreMenu label={`Opções da igreja ${c.name}`} actions={[
                 { label: 'Renomear', icon: 'pencil', onSelect: () => void rename(c) },
+                { label: 'Pontuar junto com…', icon: 'award', onSelect: () => { setJoining(c); setJoinTo(c.scoreWithId || ''); } },
                 { label: 'Apagar', icon: 'trash', danger: true, onSelect: () => void remove(c) },
               ]} />
             </div>
@@ -135,6 +156,19 @@ const Congregations = () => {
           </form>
         </div>
       </section>
+
+      {joining && (
+        <Modal title={`Placar de ${joining.name}`} onClose={() => setJoining(null)} width={420}
+          footer={<button type="button" className="uk-button uk-button-primary" onClick={() => void saveJoin()}>Salvar</button>}>
+          <p className="form-hint" style={{ marginTop: 0 }}>Os pontos dela somam com a outra igreja numa linha só do placar. Os jovens continuam nesta igreja.</p>
+          <div className="join-options" role="radiogroup" aria-label="Pontuar junto com">
+            <label className="join-option"><input type="radio" name="join" checked={!joinTo} onChange={() => setJoinTo('')} /> Pontua sozinha</label>
+            {congregations?.filter(x => x.id !== joining.id && !x.scoreWithId).map(x => (
+              <label key={x.id} className="join-option"><input type="radio" name="join" checked={joinTo === x.id} onChange={() => setJoinTo(x.id)} /> Junto com {x.name}</label>
+            ))}
+          </div>
+        </Modal>
+      )}
 
       {!!congregations?.length && (
         <section aria-labelledby="cong-members" className="section">

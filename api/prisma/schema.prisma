@@ -941,6 +941,8 @@ model Congregation {
   locationSetById String?
   // Endereço achado no mapa, quando o local foi salvo pelo endereço (e não pelo GPS de quem estava lá)
   address         String?
+  // Pontua junto com outra igreja no placar (ex.: Chicopee soma com a Sede). Os jovens continuam nesta igreja.
+  scoreWithId     String?
 
   churchId  String
   church    Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)

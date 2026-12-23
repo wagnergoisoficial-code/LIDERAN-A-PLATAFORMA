@@ -12,6 +12,7 @@ jest.mock('../src/config/database', () => {
     congregation: {
       findFirst: async ({ where }) => db.congregations.find((c) => match(c, where)) || null,
       count: async ({ where }) => db.congregations.filter((c) => match(c, where)).length,
+      updateMany: async ({ where, data }) => { db.congregations.filter((c) => match(c, where)).forEach((c) => Object.assign(c, data)); },
       create: async ({ data }) => {
         if (db.congregations.some((c) => c.churchId === data.churchId && c.name === data.name)) {
           const error = new Error('unique'); error.code = 'P2002'; throw error;
@@ -120,7 +121,7 @@ describe('o jovem escolhe a sua igreja', () => {
     const sede = await service.create(leader, { name: 'Sede' });
     db.users.push(member('ana', { congregationId: sede.id }), member('bia'), member('caio', { status: 'blocked' }));
     const data = await service.list(member('ana', { congregationId: sede.id }));
-    expect(data).toEqual({ congregations: [{ id: sede.id, name: 'Sede', members: 1 }], withoutCongregation: 1, mine: sede.id });
+    expect(data).toEqual({ congregations: [{ id: sede.id, name: 'Sede', members: 1, scoreWithId: null }], withoutCongregation: 1, mine: sede.id });
   });
 });
 

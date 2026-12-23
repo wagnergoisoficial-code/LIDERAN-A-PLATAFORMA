@@ -37,6 +37,11 @@ router.put('/members/:memberId', handle(async (req, res) => {
   res.json({ success: true, message: 'Igreja do membro atualizada', data: await service.assign(req.user, req.params.memberId, req.body?.congregationId) });
 }));
 
+// Pontuar junto com outra igreja no placar (targetId vazio: sozinha)
+router.put('/:id/score-with', handle(async (req, res) => {
+  res.json({ success: true, message: 'Placar atualizado', data: await service.scoreWith(req.user, req.params.id, req.body?.targetId || null) });
+}));
+
 router.put('/:id', handle(async (req, res) => {
   res.json({ success: true, message: 'Igreja atualizada', data: await service.rename(req.user, req.params.id, req.body) });
 }));

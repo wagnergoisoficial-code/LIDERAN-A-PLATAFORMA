@@ -163,3 +163,31 @@ test('Campeonato do ano: o mês zera, mas os pontos somam na temporada (dez/2026
   expect(board.season.months.map((m) => [m.month, m.winnerId])).toEqual([['2026-12', 'sede'], ['2027-01', 'wtb']]);
   expect(points.seasonOf('2028-03')).toEqual({ start: '2028-01', end: '2028-12' });
 });
+
+test('Chicopee pontua junto com a Sede: uma linha só, a soma das duas, e é a linha de quem é de Chicopee', async () => {
+  db.congregations.find((c) => c.id === 'chi').scoreWithId = 'sede';
+  try {
+    db.events.push(
+      { userId: 'ana', churchId: 'c1', congregationId: 'sede', action: 'presenca', refId: 'a', day: '2026-12-05', points: 30 },
+      { userId: 'caio', churchId: 'c1', congregationId: 'chi', action: 'presenca', refId: 'b', day: '2026-12-06', points: 25 },
+      { userId: 'bia', churchId: 'c1', congregationId: 'wtb', action: 'presenca', refId: 'c', day: '2026-12-06', points: 50 },
+    );
+    const board = await points.scoreboard({ id: 'caio', churchId: 'c1', congregationId: 'chi' }, { now: LATE });
+    expect(board.churches.map((c) => [c.name, c.points])).toEqual([['UMADBRÁS Sede + Chicopee', 55], ['UMADBRÁS Waterbury', 50]]);
+    expect(board.myCongregationId).toBe('sede');
+    expect(board.season.churches.map((c) => [c.id, c.points])).toEqual([['sede', 55], ['wtb', 50]]);
+    // ninguém some: o ponto continua guardado na igreja do jovem
+    expect(db.events.find((e) => e.userId === 'caio').congregationId).toBe('chi');
+  } finally {
+    delete db.congregations.find((c) => c.id === 'chi').scoreWithId;
+  }
+});
+
+test('sem corrente: A queria juntar com B, mas B já soma com C; então A fica sozinha', () => {
+  const { teams } = points.teamsOf([
+    { id: 'a', name: 'UMADBRÁS A', scoreWithId: 'b' },
+    { id: 'b', name: 'UMADBRÁS B', scoreWithId: 'c' },
+    { id: 'c', name: 'UMADBRÁS C' },
+  ]);
+  expect(teams.map((t) => t.name)).toEqual(['UMADBRÁS A', 'UMADBRÁS C + B']);
+});

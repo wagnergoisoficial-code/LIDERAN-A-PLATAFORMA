@@ -140,6 +140,34 @@ const totalsByCongregation = async (churchId, month) => {
   return Object.fromEntries(rows.map((r) => [r.congregationId, r._sum.points || 0]));
 };
 
+// Igrejas que pontuam juntas (ex.: Chicopee soma com a Sede): uma linha só no placar,
+// "UMADBRÁS Sede + Chicopee". Os jovens continuam na igreja deles.
+const shortName = (name, rootName) => {
+  const words = name.split(/\s+/);
+  const root = rootName.toLowerCase().split(/\s+/);
+  let i = 0;
+  while (i < words.length - 1 && i < root.length && words[i].toLowerCase() === root[i]) i += 1;
+  return words.slice(i).join(' ');
+};
+const teamsOf = (congregations) => {
+  const byId = Object.fromEntries(congregations.map((c) => [c.id, c]));
+  const rootOf = {};
+  for (const c of congregations) {
+    const target = c.scoreWithId && byId[c.scoreWithId];
+    rootOf[c.id] = target && target.id !== c.id && !target.scoreWithId ? target.id : c.id;
+  }
+  const teams = congregations.filter((c) => rootOf[c.id] === c.id).map((root) => {
+    const joined = congregations.filter((c) => c.id !== root.id && rootOf[c.id] === root.id);
+    return {
+      id: root.id,
+      name: joined.length ? `${root.name} + ${joined.map((c) => shortName(c.name, root.name)).join(' + ')}` : root.name,
+      ids: [root.id, ...joined.map((c) => c.id)],
+    };
+  });
+  return { teams, rootOf };
+};
+const sumOf = (totals, ids) => ids.reduce((s, id) => s + (totals?.[id] || 0), 0);
+
 const nextMonth = (month) => {
   const [y, m] = month.split('-').map(Number);
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
@@ -154,7 +182,7 @@ const seasonOf = (month) => {
 };
 
 /** Soma do ano por igreja e a campeã de cada mês que já terminou. */
-const season = async (churchId, congregations, current) => {
+const season = async (churchId, teams, current) => {
   const { start, end } = seasonOf(current);
   const rows = await prisma().pointEvent.groupBy({
     by: ['congregationId', 'day'],
@@ -172,13 +200,13 @@ const season = async (churchId, congregations, current) => {
   }
   const months = [];
   for (let m = start; m < current && m <= end; m = nextMonth(m)) {
-    const best = congregations
-      .map((c) => ({ id: c.id, name: c.name, points: byMonth[m]?.[c.id] || 0 }))
+    const best = teams
+      .map((t) => ({ id: t.id, name: t.name, points: sumOf(byMonth[m], t.ids) }))
       .sort((a, b) => b.points - a.points)[0];
     if (best && best.points > 0) months.push({ month: m, winnerId: best.id, winner: best.name, points: best.points });
   }
-  const churches = congregations
-    .map((c) => ({ id: c.id, name: c.name, points: total[c.id] || 0, monthsWon: months.filter((x) => x.winnerId === c.id).length }))
+  const churches = teams
+    .map((t) => ({ id: t.id, name: t.name, points: sumOf(total, t.ids), monthsWon: months.filter((x) => x.winnerId === t.id).length }))
     .sort((a, b) => b.points - a.points || b.monthsWon - a.monthsWon || a.name.localeCompare(b.name));
   return { start, end, churches, months };
 };
@@ -187,7 +215,8 @@ const season = async (churchId, congregations, current) => {
 const scoreboard = async (user, { month, now = new Date() } = {}) => {
   const churchId = requireChurch(user);
   const current = month && MONTH.test(month) ? month : monthOf(now);
-  const congregations = await prisma().congregation.findMany({ where: { churchId }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
+  const congregations = await prisma().congregation.findMany({ where: { churchId }, select: { id: true, name: true, scoreWithId: true }, orderBy: { name: 'asc' } });
+  const { teams, rootOf } = teamsOf(congregations);
   const [totals, lastTotals, mine, top, year] = await Promise.all([
     totalsByCongregation(churchId, current),
     totalsByCongregation(churchId, previousMonth(current)),
@@ -196,24 +225,25 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
       by: ['userId'], where: { churchId, day: monthBounds(current) }, _sum: { points: true },
       orderBy: { _sum: { points: 'desc' } }, take: 3,
     }),
-    season(churchId, congregations, current),
+    season(churchId, teams, current),
   ]);
 
-  const churches = congregations
-    .map((c) => ({ id: c.id, name: c.name, points: totals[c.id] || 0 }))
+  const churches = teams
+    .map((t) => ({ id: t.id, name: t.name, points: sumOf(totals, t.ids) }))
     .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
   const people = top.length
     ? await prisma().user.findMany({ where: { id: { in: top.map((t) => t.userId) } }, select: { id: true, name: true, profileImage: true } })
     : [];
-  const champ = congregations
-    .map((c) => ({ id: c.id, name: c.name, points: lastTotals[c.id] || 0 }))
+  const champ = teams
+    .map((t) => ({ id: t.id, name: t.name, points: sumOf(lastTotals, t.ids) }))
     .sort((a, b) => b.points - a.points)[0];
 
   return {
     month: current,
     churches,
     myPoints: mine._sum.points || 0,
-    myCongregationId: user.congregationId || null,
+    // Quem é de Chicopee vê a linha "Sede + Chicopee" como a sua
+    myCongregationId: user.congregationId ? rootOf[user.congregationId] || user.congregationId : null,
     top: top.map((t) => ({ ...people.find((p) => p.id === t.userId), points: t._sum.points || 0 })).filter((t) => t.id),
     lastChampion: champ && champ.points > 0 ? { name: champ.name, points: champ.points, month: previousMonth(current) } : null,
     rules: Object.values(RULES).map(({ label, points, cap, group }) => ({ label, points, cap, shared: group === 'interacao' })),
@@ -258,4 +288,4 @@ const me = async (user, { now = new Date() } = {}) => {
   };
 };
 
-module.exports = { RULES, MISSION, award, revoke, claimForCongregation, scoreboard, reset, me, dayOf, monthOf, monthBounds, seasonOf };
+module.exports = { RULES, MISSION, award, revoke, claimForCongregation, scoreboard, reset, me, dayOf, monthOf, monthBounds, seasonOf, teamsOf };
