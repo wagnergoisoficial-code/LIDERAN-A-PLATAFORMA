@@ -57,6 +57,7 @@ import VerticeIdeas from './pages/panel/VerticeIdeas';
 import VerticeDevotional from './pages/panel/VerticeDevotional';
 import VerticeHighlight from './pages/panel/VerticeHighlight';
 import VerticeQuestion from './pages/panel/VerticeQuestion';
+import VerticeChallenge from './pages/panel/VerticeChallenge';
 import VerticeLive from './pages/panel/VerticeLive';
 import SectorPost from './pages/panel/SectorPost';
 import Counselors from './pages/panel/Counselors';
@@ -727,6 +728,7 @@ export default function App() {
         <Route path="vertice/devocional" element={<PanelGuard area="vertice"><VerticeDevotional /></PanelGuard>} />
         <Route path="vertice/post-especial" element={<PanelGuard area="vertice"><VerticeHighlight /></PanelGuard>} />
         <Route path="vertice/pergunta" element={<PanelGuard area="vertice"><VerticeQuestion /></PanelGuard>} />
+        <Route path="vertice/desafio" element={<PanelGuard area="vertice"><VerticeChallenge /></PanelGuard>} />
         <Route path="vertice/live" element={<PanelGuard area="vertice"><VerticeLive /></PanelGuard>} />
         <Route path="vertice/postar" element={<PanelGuard area="vertice"><SectorPost sector="vertice" /></PanelGuard>} />
         <Route path="lideranca/postar" element={<PanelGuard area="lideranca"><SectorPost sector="lideranca" /></PanelGuard>} />

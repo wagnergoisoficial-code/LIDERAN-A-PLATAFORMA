@@ -681,6 +681,14 @@ export const api = {
   scheduleDailyQuestion: (data: { day: string; question: string; options: string[]; answerIndex?: number | null }) =>
     request('/engage/daily-question', { method: 'POST', body: JSON.stringify(data) }),
   deleteDailyQuestion: (id: string) => request(`/engage/daily-question/${id}`, { method: 'DELETE' }),
+  // Desafio do dia (6h às 21h)
+  getChallenge: () => request('/engage/challenge'),
+  startChallenge: () => request('/engage/challenge/start', { method: 'POST' }),
+  completeChallenge: (note?: string) => request('/engage/challenge/complete', { method: 'POST', body: JSON.stringify({ note }) }),
+  getScheduledChallenges: () => request('/engage/challenge/scheduled'),
+  scheduleChallenge: (data: { day: string; kind: string; title: string; text?: string; minutes?: number | null }) =>
+    request('/engage/challenge', { method: 'POST', body: JSON.stringify(data) }),
+  deleteChallenge: (id: string) => request(`/engage/challenge/${id}`, { method: 'DELETE' }),
   getLiveCode: () => request('/engage/live'),
   createLiveCode: (data: { code: string; title?: string; link?: string; hours: number }) =>
     request('/engage/live', { method: 'POST', body: JSON.stringify(data) }),

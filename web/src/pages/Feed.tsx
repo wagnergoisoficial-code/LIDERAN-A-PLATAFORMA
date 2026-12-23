@@ -18,6 +18,7 @@ import { FlameCard } from '../components/Flame';
 import { TreeFeedCard } from '../components/Tree';
 import StoriesBar from '../components/Stories';
 import { RadioStrip } from '../components/Radio';
+import ChallengeCard from '../components/Challenge';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -787,6 +788,9 @@ const Feed = () => {
 
         {/* Sem igreja: os pontos não contam para nenhuma. Pergunta logo no topo até a pessoa escolher. */}
         {!!user.churchId && !user.congregationId && user.role !== 'admin' && user.role !== 'guardian' && <ChurchAsk />}
+
+        {/* Desafio do dia (6h às 21h): o cartão em destaque, logo no topo */}
+        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <ChallengeCard />}
 
         {/* Stories de 24 horas (foto ou texto) */}
         {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <StoriesBar />}

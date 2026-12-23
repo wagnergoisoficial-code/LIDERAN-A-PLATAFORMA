@@ -35,6 +35,8 @@ class Server {
         require('./modules/flame/flame.service').startScheduler();
         // Stories: apaga os que passaram de 24 horas (e as fotos deles)
         require('./modules/stories/story.service').startScheduler();
+        // Desafio do dia: aviso às 7h e lembrete às 18h
+        require('./modules/engage/challenge.service').startScheduler();
       });
 
       // Graceful shutdown

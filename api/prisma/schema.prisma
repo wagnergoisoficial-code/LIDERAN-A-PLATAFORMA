@@ -49,6 +49,7 @@ model Church {
   pointEvents    PointEvent[]
   visitors       Visitor[]
   dailyQuestions DailyQuestion[]
+  dailyChallenges DailyChallenge[]
   liveCodes      LiveCode[]
   counselRequests CounselRequest[]
   flamePairs     FlamePair[]
@@ -150,6 +151,7 @@ model User {
   pointEvents        PointEvent[]
   visitorsInvited    Visitor[]          @relation("VisitorInviter")
   dailyAnswers       DailyAnswer[]
+  challengeEntries   DailyChallengeEntry[]
   liveCodeClaims     LiveCodeClaim[]
   counselAsked       CounselRequest[]   @relation("CounselYouth")
   pushSubscriptions  PushSubscription[]
@@ -1098,6 +1100,50 @@ model Visitor {
 
 // Pergunta do dia: uma por comunidade por dia (dia de Connecticut). Sem pergunta da liderança/Vértice,
 // o servidor usa uma do banco de perguntas. Responder com um toque dá pontos.
+// Desafio do dia: sai às 6h e vale até as 21h (dia de Connecticut). A liderança e o Vértice agendam;
+// sem desafio agendado, vem um do banco. kind: livre (o jovem diz que fez e conta como foi),
+// mensagem (manda mensagem pela Fourux para a pessoa sorteada), oracao (cronômetro na Fourux), biblia (lê um capítulo)
+model DailyChallenge {
+  id          String    @id @default(cuid())
+  day         String    // AAAA-MM-DD
+  kind        String    @default("livre")
+  title       String
+  text        String?
+  minutes     Int?      // oração: quantos minutos
+  createdById String?   // vazio = desafio automático do banco
+  pushedAt    DateTime? // aviso das 7h já foi
+  remindedAt  DateTime? // lembrete das 18h já foi
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  churchId    String
+  church      Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  entries     DailyChallengeEntry[]
+
+  @@unique([churchId, day])
+  @@map("daily_challenges")
+}
+
+// O desafio de cada jovem no dia: a pessoa sorteada (mensagem), o começo da oração e quando cumpriu
+model DailyChallengeEntry {
+  id             String    @id @default(cuid())
+  targetId       String?
+  startedAt      DateTime?
+  doneAt         DateTime?
+  note           String?   // "Como foi?"
+  congregationId String?
+  createdAt      DateTime  @default(now())
+
+  challengeId    String
+  challenge      DailyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, userId])
+  @@index([userId])
+  @@map("daily_challenge_entries")
+}
+
 model DailyQuestion {
   id          String   @id @default(cuid())
   day         String   // AAAA-MM-DD

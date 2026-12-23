@@ -25,6 +25,9 @@ const RULES = {
   story: { points: 2, cap: 1, group: 'story', label: 'Postar um story' },
   // Missão do dia: publicar, curtir, postar story e ler a Bíblia no mesmo dia
   missao: { points: 5, cap: 1, group: 'missao', label: 'Missão do dia: publicar, curtir, story e Bíblia no mesmo dia' },
+  // Desafio do dia (6h às 21h): a maior pontuação do dia; 7 dias seguidos dá bônus
+  desafio: { points: 30, cap: 1, group: 'desafio', label: 'Desafio do dia (das 6h às 21h)' },
+  desafio_7: { points: 20, cap: 1, group: 'desafio_marco', label: 'Desafio do dia: 7 dias seguidos' },
   chama: { points: 2, cap: 1, group: 'chama', label: 'Dia de Chama Viva acesa (dupla)' },
   chama_7: { points: 10, cap: 1, group: 'chama_marco', label: 'Chama Viva: 7 dias' },
   chama_21: { points: 25, cap: 1, group: 'chama_marco', label: 'Chama Viva: 21 dias' },

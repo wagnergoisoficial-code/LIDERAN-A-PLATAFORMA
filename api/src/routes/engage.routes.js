@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const dailyQuestion = require('../modules/engage/daily-question.service');
 const liveCode = require('../modules/engage/live-code.service');
+const challenge = require('../modules/engage/challenge.service');
 
 // Interação do dia a dia: pergunta do dia e palavra-código da live
 const router = express.Router();
@@ -52,6 +53,29 @@ router.post('/live/claim', claimLimiter, handle(async (req, res) => {
 router.post('/live/:id/end', handle(async (req, res) => {
   await liveCode.end(req.user, req.params.id);
   res.json({ success: true, message: 'Palavra-código encerrada' });
+}));
+
+// Desafio do dia (6h às 21h): o do jovem, o cronômetro da oração, cumprir; a liderança e o Vértice agendam
+const challengeLimiter = limiter('challenge', 60 * 1000, 20, 'Muitas tentativas seguidas. Espere um pouco.');
+router.get('/challenge', handle(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await challenge.today(req.user) });
+}));
+router.post('/challenge/start', challengeLimiter, handle(async (req, res) => {
+  res.json({ success: true, data: await challenge.start(req.user) });
+}));
+router.post('/challenge/complete', challengeLimiter, handle(async (req, res) => {
+  res.json({ success: true, data: await challenge.complete(req.user, req.body || {}) });
+}));
+router.get('/challenge/scheduled', handle(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await challenge.scheduled(req.user) });
+}));
+router.post('/challenge', handle(async (req, res) => {
+  res.json({ success: true, message: 'Desafio agendado', data: await challenge.schedule(req.user, req.body || {}) });
+}));
+router.delete('/challenge/:id', handle(async (req, res) => {
+  res.json({ success: true, message: 'Desafio apagado', data: await challenge.remove(req.user, req.params.id) });
 }));
 
 module.exports = router;
