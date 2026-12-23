@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import UIkit from 'uikit';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -124,10 +124,17 @@ const Videos: React.FC = () => {
       <PageHeader
         title="Vídeos"
         subtitle="Anúncios, cultos e louvores. Toca aqui mesmo, sem sair da Fourux."
-        actions={!!user.churchId && (
-          <button type="button" className="uk-button uk-button-primary" onClick={() => openComposer('video')}>
-            <Icon name="videos" size={18} /> {can.direct ? 'Postar vídeo' : 'Enviar vídeo'}
-          </button>
+        actions={(
+          <>
+            {!!data?.videos.some(v => v.format === 'short') && (
+              <Link to="/reels" className="uk-button uk-button-default"><Icon name="play-circle" size={18} /> Reels</Link>
+            )}
+            {!!user.churchId && (
+              <button type="button" className="uk-button uk-button-primary" onClick={() => openComposer('video')}>
+                <Icon name="videos" size={18} /> {can.direct ? 'Postar vídeo' : 'Enviar vídeo'}
+              </button>
+            )}
+          </>
         )}
       />
 

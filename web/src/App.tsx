@@ -23,6 +23,7 @@ import Feed from './pages/Feed';
 import Posts from './pages/Posts';
 import Community from './pages/Community';
 import Videos from './pages/Videos';
+import Reels from './pages/Reels';
 import Radio from './pages/Radio';
 import AdminRadio from './pages/admin/AdminRadio';
 import { RadioProvider } from './lib/radio';
@@ -740,6 +741,7 @@ export default function App() {
       <Route path="/chama" element={<PrivateRoute><Chama /></PrivateRoute>} />
       <Route path="/arvore" element={<PrivateRoute><Arvore /></PrivateRoute>} />
       <Route path="/videos" element={<PrivateRoute><Videos /></PrivateRoute>} />
+      <Route path="/reels" element={<PrivateRoute><Reels /></PrivateRoute>} />
       <Route path="/radio" element={<PrivateRoute><Radio /></PrivateRoute>} />
       <Route path="/chama/convidar" element={<PrivateRoute><ChamaConvidar /></PrivateRoute>} />
       <Route path="/events" element={<PrivateRoute><Events /></PrivateRoute>} />

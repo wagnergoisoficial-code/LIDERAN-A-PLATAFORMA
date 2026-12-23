@@ -731,6 +731,9 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
       )}
       {video.status === 'pending' && own && <p className="post-note">Esperando a aprovação do líder. Por enquanto, só você e os líderes veem este vídeo.</p>}
       {video.status === 'rejected' && <p className="post-note">Recusado pelo líder{video.reason ? `: ${video.reason}` : '.'} Só você vê este aviso.</p>}
+      {short && video.status === 'approved' && (
+        <p className="video-all"><Link to={`/reels?v=${encodeURIComponent(video.id)}`}><Icon name="play-circle" size={16} /> Assistir em Reels</Link></p>
+      )}
       {linkAll && video.status === 'approved' && (
         <p className="video-all"><Link to="/videos">Ver todos os vídeos <Icon name="chevron-right" size={16} /></Link></p>
       )}

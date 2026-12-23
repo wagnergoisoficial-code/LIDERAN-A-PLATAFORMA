@@ -328,6 +328,8 @@ class VideoService {
     } catch (error) {
       if (error?.code !== 'P2002') throw error;
     }
+    // Curtir o vídeo (ou reel) de alguém: o mesmo ponto de curtir no feed, uma vez por vídeo
+    if (before === 0 && video.userId !== user.id) await points.award({ userId: user.id, action: 'curtida', refId: `video:${video.id}` });
     // Só a primeira reação de cada pessoa avisa quem enviou, e só dentro da mesma comunidade
     if (before === 0 && video.userId !== user.id && video.churchId === user.churchId) {
       await notifyUser(video.userId, {
