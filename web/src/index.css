@@ -1276,6 +1276,10 @@ a.list-row:hover,
 
 /* Escolha entre opções (filtros, tipo de publicação, presença) */
 .segmented,
+.composer-camera { display: flex; gap: 8px; margin-bottom: 12px; }
+.composer-camera-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-elevated); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.composer-camera-btn:hover { border-color: var(--accent); }
+.story-modes.is-three { grid-template-columns: repeat(3, 1fr); }
 .guardian-mode {
   display: inline-flex;
   flex-wrap: wrap;

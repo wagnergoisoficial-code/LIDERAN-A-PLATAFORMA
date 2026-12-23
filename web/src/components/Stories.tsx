@@ -181,6 +181,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const pick = (f?: File | null) => {
@@ -238,10 +239,15 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
   return (
     <Modal title="Novo story" onClose={onClose} width={420}>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => pick(e.target.files?.[0])} />
+      {/* Câmera direto (sem passar pelo menu da galeria) */}
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} />
       {mode === 'escolher' && (
-        <div className="story-modes">
+        <div className="story-modes is-three">
+          <button type="button" className="story-mode" onClick={() => cameraRef.current?.click()}>
+            <Icon name="camera" size={26} /><span>Câmera</span>
+          </button>
           <button type="button" className="story-mode" onClick={() => fileRef.current?.click()}>
-            <Icon name="camera" size={26} /><span>Foto</span>
+            <Icon name="image" size={26} /><span>Galeria</span>
           </button>
           <button type="button" className="story-mode is-text" onClick={() => setMode('texto')}>
             <span className="story-mode-aa">Aa</span><span>Texto</span>

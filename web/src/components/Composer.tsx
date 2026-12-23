@@ -131,6 +131,9 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // Atalhos que abrem a câmera direto (o atributo capture pula o menu Fototeca/Arquivos)
+  const cameraPhoto = useRef<HTMLInputElement>(null);
+  const cameraVideo = useRef<HTMLInputElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
 
@@ -327,8 +330,31 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     </>
   );
 
+  const canVideo = kinds.some(k => k.value === 'video');
+  const shotPhoto = (file?: File | null) => {
+    if (!file) return;
+    if (kind !== 'post' && kind !== 'donation') set({ kind: 'post' });
+    pickImage(file);
+  };
+  const shotVideo = async (file?: File) => {
+    if (!file) return;
+    set({ kind: 'video' });
+    setVideoSource('phone');
+    await pickVideo(file);
+  };
+
   return (
     <form className="composer" onSubmit={submit} noValidate>
+      <div className="composer-camera">
+        <input ref={cameraPhoto} type="file" accept="image/*" capture="environment" hidden onChange={e => { shotPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+        <button type="button" className="composer-camera-btn" onClick={() => cameraPhoto.current?.click()}><Icon name="camera" size={20} /> Tirar foto</button>
+        {canVideo && (
+          <>
+            <input ref={cameraVideo} type="file" accept="video/*" capture="environment" hidden onChange={e => { shotVideo(e.target.files?.[0]); e.target.value = ''; }} />
+            <button type="button" className="composer-camera-btn" onClick={() => cameraVideo.current?.click()}><Icon name="videos" size={20} /> Gravar vídeo</button>
+          </>
+        )}
+      </div>
       {!sector && (
         <div className="guardian-mode" role="radiogroup" aria-label="O que quer publicar">
           {kinds.map(k => (
