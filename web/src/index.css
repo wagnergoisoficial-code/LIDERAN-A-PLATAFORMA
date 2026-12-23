@@ -5289,3 +5289,12 @@ span.story-music-credit { text-decoration: none; }
 .challenge-admin-done { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .challenge-admin-done li { display: flex; align-items: flex-start; gap: 10px; }
 .challenge-admin-note { display: block; font-style: italic; color: var(--text-muted); }
+
+/* Filtros de cor da foto (post e story) */
+.photo-filters { display: flex; gap: 10px; overflow-x: auto; padding: 10px 2px 4px; margin: 0 -2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.photo-filters::-webkit-scrollbar { display: none; }
+.photo-filter { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 68px; padding: 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.photo-filter-thumb { display: block; width: 64px; height: 64px; overflow: hidden; border-radius: 12px; background: var(--bg-elevated); border: 2px solid transparent; transition: border-color .15s, transform .15s; }
+.photo-filter-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo-filter.is-on { color: var(--text); }
+.photo-filter.is-on .photo-filter-thumb { border-color: var(--accent); transform: scale(1.06); }

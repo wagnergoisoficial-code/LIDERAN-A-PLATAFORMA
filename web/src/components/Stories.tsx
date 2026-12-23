@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import PhotoFilters, { useFilteredPreview } from './PhotoFilters';
+import { filterPhoto } from '../lib/photoFilters';
 import { createPortal } from 'react-dom';
 import UIkit from 'uikit';
 import { api } from '../services/api';
@@ -70,22 +72,6 @@ export const storyAgo = (iso: string, now = Date.now()) => {
 };
 const firstUnseen = (g: StoryGroup) => Math.max(0, g.items.findIndex(i => !i.seen));
 
-// A foto do celular fica leve antes de enviar (máx. 1600 px, JPEG): nada de "imagem muito grande"
-const shrinkPhoto = (file: File): Promise<Blob> => new Promise((resolve, reject) => {
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.naturalWidth * k);
-    canvas.height = Math.round(img.naturalHeight * k);
-    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    URL.revokeObjectURL(url);
-    canvas.toBlob(b => (b ? resolve(b) : reject(new Error('foto'))), 'image/jpeg', 0.85);
-  };
-  img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('foto')); };
-  img.src = url;
-});
 
 /* ─── Escolher música: biblioteca do culto ou busca (Openverse) ─ */
 export const MusicPicker: React.FC<{ onPick: (m: StoryMusic) => void; onBack: () => void }> = ({ onPick, onBack }) => {
@@ -175,6 +161,8 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
   const [mode, setMode] = useState<'escolher' | 'foto' | 'texto'>('escolher');
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
+  const [photoFilter, setPhotoFilter] = useState('original');
+  const filtered = useFilteredPreview(file, photoFilter);
   const [text, setText] = useState('');
   const [bg, setBg] = useState('roxo');
   const [music, setMusic] = useState<StoryMusic | null>(null);
@@ -188,6 +176,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
     if (!f) return;
     if (!f.type.startsWith('image/')) return notify('Escolha uma foto');
     setFile(f);
+    setPhotoFilter('original');
     setPreview(URL.createObjectURL(f));
     setMode('foto');
   };
@@ -199,7 +188,8 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
       let image: File | undefined;
       if (mode === 'foto' && file) {
         try {
-          image = new File([await shrinkPhoto(file)], 'story.jpg', { type: 'image/jpeg' });
+          // A foto fica leve (máx. 1600 px, JPEG) e já sai com o filtro escolhido
+          image = await filterPhoto(file, photoFilter, 1600, 0.85, 'story.jpg');
         } catch {
           notify('Não deu para abrir esta foto. Tente outra.');
           return;
@@ -257,9 +247,10 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
       {mode === 'foto' && (
         <>
           <div className="story-frame">
-            <img src={preview} alt="Foto do story" />
+            <img src={filtered || preview} alt="Foto do story" />
             {text.trim() && <p className="story-caption">{text}</p>}
           </div>
+          {file && <PhotoFilters file={file} value={photoFilter} onChange={setPhotoFilter} />}
           <label className="visually-hidden" htmlFor="story-caption">Legenda</label>
           <input id="story-caption" className="uk-input story-input" maxLength={MAX_TEXT} placeholder="Escreva uma legenda (opcional)" value={text} onChange={e => setText(e.target.value)} />
         </>

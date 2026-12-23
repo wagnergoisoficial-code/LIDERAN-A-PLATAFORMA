@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import PhotoFilters, { useFilteredPreview } from './PhotoFilters';
+import { filterPhoto, isOriginal } from '../lib/photoFilters';
 import { panelsOf } from '../lib/cargos';
 import UIkit from 'uikit';
 import { api } from '../services/api';
@@ -128,6 +130,10 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   });
   const [image, setImage] = useState<File | null>(() => (draftImage?.owner === userId ? draftImage.file : null));
   const [preview, setPreview] = useState<string | null>(null);
+  // Filtro de cor da foto: a prévia mostra na hora; a foto sai com o filtro ao publicar
+  const [photoFilter, setPhotoFilter] = useState('original');
+  const canFilter = !!image && image.type !== 'image/gif';
+  const filtered = useFilteredPreview(canFilter ? image : null, photoFilter);
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -181,6 +187,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
 
   useEffect(() => {
     draftImage = image ? { owner: userId, file: image } : null;
+    setPhotoFilter('original');
     if (!image) { setPreview(null); return; }
     const url = URL.createObjectURL(image);
     setPreview(url);
@@ -265,7 +272,11 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         const data = kind === 'donation'
           ? { content: draft.content, type: 'donation', location: draft.place.trim(), ...(draft.coords || {}) }
           : { content: draft.content, ...(image ? {} : { background: draft.background }), ...(sector && { sector }) };
-        const res = await api.createPost(data, image || undefined);
+        // Com filtro: a foto sai já pintada (JPEG, até 2048 px); sem filtro, vai a original
+        const photo = image && canFilter && !isOriginal(photoFilter)
+          ? await filterPhoto(image, photoFilter, 2048, 0.9, image.name.replace(/\.[^.]+$/, '') + '.jpg')
+          : image;
+        const res = await api.createPost(data, photo || undefined);
         announceFeedChange('post', res.data);
         finish(kind === 'donation' ? 'Doação publicada para todas as comunidades' : sectorInfo ? `Publicado no feed como ${sectorInfo.label}` : 'Publicado no feed');
       } else if (kind === 'video') {
@@ -578,12 +589,13 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
 
       {withPhoto && preview && (
         <div className="composer-preview">
-          <img src={preview} alt="Imagem escolhida" />
+          <img src={filtered || preview} alt="Imagem escolhida" />
           <button type="button" className="action-btn" aria-label="Remover imagem" onClick={() => setImage(null)}>
             <Icon name="close" size={18} />
           </button>
         </div>
       )}
+      {withPhoto && preview && canFilter && image && <PhotoFilters file={image} value={photoFilter} onChange={setPhotoFilter} />}
 
       {kind === 'donation' && (
         <div>
