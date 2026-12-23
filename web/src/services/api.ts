@@ -639,6 +639,12 @@ export const api = {
   viewStory: (id: string) => request(`/stories/${encodeURIComponent(id)}/view`, { method: 'POST' }),
   getStoryViews: (id: string) => request(`/stories/${encodeURIComponent(id)}/views`),
   deleteStory: (id: string) => request(`/stories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  reactStory: (id: string, type: string) => request(`/stories/${encodeURIComponent(id)}/reactions`, { method: 'POST', body: JSON.stringify({ type }) }),
+  unreactStory: (id: string, type: string) => request(`/stories/${encodeURIComponent(id)}/reactions/${encodeURIComponent(type)}`, { method: 'DELETE' }),
+  getStoryComments: (id: string) => request(`/stories/${encodeURIComponent(id)}/comments`),
+  commentStory: (id: string, text: string) => request(`/stories/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ text }) }),
+  deleteStoryComment: (commentId: string) => request(`/stories/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' }),
+  repostStory: (id: string) => request(`/stories/${encodeURIComponent(id)}/repost`, { method: 'POST' }),
   // Árvore da Mocidade
   getTree: () => request('/tree', withDevice()),
   getTreeProfile: (userId: string) => request(`/tree/user/${encodeURIComponent(userId)}`),

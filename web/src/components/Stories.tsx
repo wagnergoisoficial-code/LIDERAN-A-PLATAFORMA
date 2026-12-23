@@ -17,7 +17,17 @@ export interface StoryMusic {
 export interface StoryItem {
   id: string; imageUrl: string | null; text: string | null; bg: string | null;
   createdAt: string; expiresAt: string; seen: boolean; views?: number; music?: StoryMusic | null;
+  myReactions?: string[]; comments?: number; reactions?: number; sharedFrom?: { id: string; name: string } | null;
 }
+interface StoryComment { id: string; text: string; createdAt: string; user: Person; canDelete: boolean }
+// Curtir é o ❤️; as outras reações ficam na fileira de emojis. Só quem postou vê quem reagiu.
+const REACTIONS: { type: string; emoji: string; label: string }[] = [
+  { type: 'fire', emoji: '🔥', label: 'Fogo' },
+  { type: 'pray', emoji: '🙏', label: 'Amém' },
+  { type: 'clap', emoji: '👏', label: 'Palmas' },
+  { type: 'laugh', emoji: '😂', label: 'Risada' },
+];
+const EMOJI: Record<string, string> = { heart: '❤️', fire: '🔥', pray: '🙏', clap: '👏', laugh: '😂' };
 export interface StoryGroup { author: Person; items: StoryItem[]; mine: boolean; allSeen: boolean }
 
 const DURATION = 5000;
@@ -282,8 +292,12 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
   const [ii, setIi] = useState(() => firstUnseen(groups[start]));
   const [progress, setProgress] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const [sheet, setSheet] = useState<'none' | 'views' | 'delete'>('none');
-  const [viewers, setViewers] = useState<(Person & { viewedAt: string })[] | null>(null);
+  const [sheet, setSheet] = useState<'none' | 'views' | 'delete' | 'comments' | 'react' | 'repost'>('none');
+  const [viewers, setViewers] = useState<(Person & { viewedAt: string; reactions?: string[] })[] | null>(null);
+  const [comments, setComments] = useState<StoryComment[] | null>(null);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [pop, setPop] = useState<string | null>(null);
   const [, force] = useState(0);
   const [muted, setMuted] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -355,6 +369,9 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Escrevendo um comentário: as setas andam no texto, não trocam de story
+      const typing = (e.target as HTMLElement | null)?.closest?.('input, textarea');
+      if (typing && e.key !== 'Escape') return;
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') next();
       if (e.key === 'ArrowLeft') prev();
@@ -367,6 +384,65 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
     setSheet('views');
     setViewers(null);
     try { setViewers((await api.getStoryViews(item.id)).data || []); } catch (err: any) { notify(err.message || 'Não foi possível carregar'); setSheet('none'); }
+  };
+  // Curtir (❤️) e reagir: liga e desliga; o emoji sobe na tela
+  const toggleReaction = async (type: string) => {
+    const mine = item.myReactions || [];
+    const on = mine.includes(type);
+    item.myReactions = on ? mine.filter(t => t !== type) : [...mine, type];
+    if (!on) { setPop(EMOJI[type]); setTimeout(() => setPop(null), 900); }
+    if (sheet === 'react') setSheet('none');
+    force(n => n + 1);
+    try {
+      if (on) await api.unreactStory(item.id, type);
+      else { await api.reactStory(item.id, type); announcePoints(); }
+    } catch (err: any) {
+      item.myReactions = mine;
+      force(n => n + 1);
+      notify(err.message || 'Não foi possível reagir');
+    }
+  };
+  const openComments = async () => {
+    setSheet('comments');
+    setComments(null);
+    try { setComments((await api.getStoryComments(item.id)).data || []); } catch (err: any) { notify(err.message || 'Não foi possível carregar'); setSheet('none'); }
+  };
+  const sendComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text || sending) return;
+    setSending(true);
+    try {
+      const res = await api.commentStory(item.id, text);
+      setComments(list => [...(list || []), res.data]);
+      item.comments = (item.comments || 0) + 1;
+      setDraft('');
+      if (!group.mine) announcePoints();
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível comentar');
+    } finally {
+      setSending(false);
+    }
+  };
+  const deleteComment = async (c: StoryComment) => {
+    try {
+      await api.deleteStoryComment(c.id);
+      setComments(list => (list || []).filter(x => x.id !== c.id));
+      item.comments = Math.max(0, (item.comments || 1) - 1);
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível apagar');
+    }
+  };
+  const repost = async () => {
+    try {
+      const res = await api.repostStory(item.id);
+      notify(res.data?.points ? `Repostado no seu story · +${res.data.points} pontos` : 'Repostado no seu story', 'success');
+      if (res.data?.points) announcePoints();
+      window.dispatchEvent(new Event('fourux:stories'));
+      setSheet('none');
+    } catch (err: any) {
+      notify(err.message || 'Não foi possível repostar');
+    }
   };
   const remove = async () => {
     try {
@@ -399,7 +475,10 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
         </div>
         <div className="story-top">
           <Avatar name={group.author.name} profileImage={group.author.profileImage} size={34} />
-          <span className="story-who"><strong>{group.mine ? 'Seu story' : group.author.name}</strong><span>{storyAgo(item.createdAt)}</span></span>
+          <span className="story-who">
+            <strong>{group.mine ? 'Seu story' : group.author.name}</strong>
+            <span>{storyAgo(item.createdAt)}{item.sharedFrom ? ` · repostado de ${item.sharedFrom.name}` : ''}</span>
+          </span>
           {item.music && (
             <button type="button" className="story-icon-btn" aria-label={muted ? 'Ligar o som' : 'Tirar o som'} onClick={() => setMuted(m => !m)}>
               <Icon name={muted ? 'mute' : 'volume'} size={22} />
@@ -429,14 +508,68 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
             <Icon name="volume" size={18} /> Toque para ouvir
           </button>
         )}
-        {(group.mine || leader) && (
+        {pop && <span className="story-pop" aria-hidden="true">{pop}</span>}
+        {group.mine ? (
           <div className="story-bottom">
-            {group.mine && (
-              <button type="button" className="story-pill" onClick={openViews}>
-                <Icon name="users" size={18} /> Visto por {item.views ?? 0}
-              </button>
-            )}
+            <button type="button" className="story-pill" onClick={openViews}>
+              <Icon name="users" size={18} /> Visto por {item.views ?? 0}{item.reactions ? ` · ${item.reactions} ❤️` : ''}
+            </button>
+            <button type="button" className="story-pill" onClick={openComments} aria-label={`Comentários: ${item.comments || 0}`}>
+              <Icon name="comment" size={18} /> {item.comments || 0}
+            </button>
             <button type="button" className="story-icon-btn" aria-label="Apagar story" onClick={() => setSheet('delete')}><Icon name="trash" size={20} /></button>
+          </div>
+        ) : (
+          <div className="story-bottom story-interact">
+            <button type="button" className="story-comment-pill" onClick={openComments}>
+              <Icon name="comment" size={18} /> {item.comments ? `Comentários (${item.comments})` : 'Comentar…'}
+            </button>
+            <button type="button" className={`story-icon-btn story-heart${item.myReactions?.includes('heart') ? ' is-on' : ''}`}
+              aria-label={item.myReactions?.includes('heart') ? 'Descurtir' : 'Curtir'} aria-pressed={!!item.myReactions?.includes('heart')} onClick={() => toggleReaction('heart')}>
+              <Icon name="heart" size={24} />
+            </button>
+            <button type="button" className="story-icon-btn" aria-label="Reagir" onClick={() => setSheet(sheet === 'react' ? 'none' : 'react')}>
+              <span className="story-emoji-btn" aria-hidden="true">😊</span>
+            </button>
+            <button type="button" className="story-icon-btn" aria-label="Repostar no meu story" onClick={() => setSheet('repost')}><Icon name="share" size={22} /></button>
+            {leader && <button type="button" className="story-icon-btn" aria-label="Apagar story" onClick={() => setSheet('delete')}><Icon name="trash" size={20} /></button>}
+          </div>
+        )}
+        {sheet === 'react' && (
+          <div className="story-react-tray" role="group" aria-label="Reagir ao story">
+            {REACTIONS.map(r => (
+              <button key={r.type} type="button" className={`story-react${item.myReactions?.includes(r.type) ? ' is-on' : ''}`} aria-label={r.label} aria-pressed={!!item.myReactions?.includes(r.type)} onClick={() => toggleReaction(r.type)}>{r.emoji}</button>
+            ))}
+          </div>
+        )}
+        {sheet === 'comments' && (
+          <div className="story-sheet story-comments" role="region" aria-label="Comentários">
+            <div className="story-sheet-head"><strong>Comentários</strong><button type="button" className="story-icon-btn is-dark" aria-label="Fechar comentários" onClick={() => setSheet('none')}><Icon name="close" size={20} /></button></div>
+            {comments === null ? <span uk-spinner="ratio: 0.7"></span> : comments.length === 0 ? <p className="muted" style={{ margin: '0 0 8px' }}>Seja o primeiro a comentar.</p> : (
+              <ul className="story-comment-list">
+                {comments.map(c => (
+                  <li key={c.id}>
+                    <Avatar name={c.user.name} profileImage={c.user.profileImage} size={30} />
+                    <span className="story-comment-body"><strong>{firstName(c.user.name)}</strong> {c.text}<span className="muted"> · {storyAgo(c.createdAt)}</span></span>
+                    {c.canDelete && <button type="button" className="story-icon-btn is-dark" aria-label="Apagar comentário" onClick={() => deleteComment(c)}><Icon name="trash" size={16} /></button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form className="story-comment-form" onSubmit={sendComment}>
+              <input className="form-input" aria-label="Escreva um comentário" placeholder="Escreva um comentário…" maxLength={300} value={draft} onChange={e => setDraft(e.target.value)} />
+              <button type="submit" className="uk-button uk-button-primary" disabled={!draft.trim() || sending} aria-label="Enviar comentário"><Icon name="send" size={18} /></button>
+            </form>
+            <p className="form-hint" style={{ margin: '6px 0 0' }}>Todo mundo que vê o story lê os comentários. Somem junto com o story.</p>
+          </div>
+        )}
+        {sheet === 'repost' && (
+          <div className="story-sheet" role="alertdialog" aria-label="Repostar">
+            <p style={{ marginTop: 0 }}>Repostar no seu story? Ele aparece com o nome de {firstName(item.sharedFrom?.name || group.author.name)} e fica 24 horas.</p>
+            <div className="story-actions">
+              <button type="button" className="uk-button uk-button-primary" onClick={repost}>Repostar</button>
+              <button type="button" className="uk-button uk-button-default" onClick={() => setSheet('none')}>Cancelar</button>
+            </div>
           </div>
         )}
         {sheet === 'views' && (
@@ -445,7 +578,7 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
             {viewers === null ? <span uk-spinner="ratio: 0.7"></span> : viewers.length === 0 ? <p className="muted" style={{ margin: 0 }}>Ninguém viu ainda.</p> : (
               <ul className="story-viewers">
                 {viewers.map(v => (
-                  <li key={v.id}><Avatar name={v.name} profileImage={v.profileImage} size={32} /><span>{v.name}</span><span className="muted">{storyAgo(v.viewedAt)}</span></li>
+                  <li key={v.id}><Avatar name={v.name} profileImage={v.profileImage} size={32} /><span>{v.name}{v.reactions?.length ? <span className="story-viewer-reacts" aria-label="Reagiu"> {v.reactions.map(t => EMOJI[t] || '').join('')}</span> : null}</span><span className="muted">{storyAgo(v.viewedAt)}</span></li>
                 ))}
               </ul>
             )}
@@ -476,7 +609,9 @@ export const StoriesBar: React.FC = () => {
   useEffect(() => {
     load();
     const t = setInterval(load, 2 * 60 * 1000);
-    return () => clearInterval(t);
+    // Repostou um story: a barra atualiza na hora
+    window.addEventListener('fourux:stories', load);
+    return () => { clearInterval(t); window.removeEventListener('fourux:stories', load); };
   }, [load]);
   if (!user || groups === null) return null;
   const mine = groups.find(g => g.mine);

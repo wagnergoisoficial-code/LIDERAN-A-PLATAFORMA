@@ -135,6 +135,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   live: '/',
   flame: '/chama',
   tree: '/arvore',
+  story: '/',
 };
 
 // Para o administrador, os avisos de líderes e contas abrem a consola

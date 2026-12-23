@@ -5051,6 +5051,23 @@ button.year-event:hover { background: var(--bg-surface); }
 .story-bigtext { margin: 0; padding: 0 28px; font-size: 28px; font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
 .story-bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
 .story-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px; background: rgba(0, 0, 0, .35); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.story-interact { justify-content: flex-start; gap: 4px; }
+.story-comment-pill { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .6); border-radius: 999px; background: rgba(0, 0, 0, .25); color: #fff; font: inherit; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.story-heart.is-on { color: #ff3b5c; }
+.story-heart.is-on svg { fill: currentColor; }
+.story-emoji-btn { font-size: 22px; line-height: 1; }
+.story-react-tray { position: absolute; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 3; display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: rgba(0, 0, 0, .65); }
+.story-react { width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; font-size: 28px; line-height: 1; cursor: pointer; }
+.story-react.is-on { background: rgba(255, 255, 255, .25); }
+.story-pop { position: absolute; left: 50%; top: 45%; z-index: 4; font-size: 84px; transform: translate(-50%, -50%); animation: story-pop .9s ease-out forwards; pointer-events: none; }
+@keyframes story-pop { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 25% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -110%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .story-pop { animation: none; opacity: 0; } }
+.story-comment-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 10px; }
+.story-comment-list li { display: flex; align-items: flex-start; gap: 10px; }
+.story-comment-body { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.story-comment-form { display: flex; gap: 8px; }
+.story-comment-form .form-input { flex: 1; min-width: 0; margin: 0; }
+.story-viewer-reacts { margin-left: 4px; }
 .story-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; max-height: 60%; overflow-y: auto; padding: 14px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: var(--bg); color: var(--text); }
 .story-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .story-viewers { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }

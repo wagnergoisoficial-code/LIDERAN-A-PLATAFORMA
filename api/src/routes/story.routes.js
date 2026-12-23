@@ -55,6 +55,34 @@ router.get('/:id/views', handle(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ success: true, data: await stories.viewers(req.user, req.params.id) });
 }));
+// Curtir, reagir, comentar e repostar (com limite, para ninguém encher o story de alguém)
+const interactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 150,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => `story-interact:${req.user.id}`,
+  message: { success: false, message: 'Muitas interações seguidas. Espere um pouco.', statusCode: 429 },
+});
+router.post('/:id/reactions', interactLimiter, handle(async (req, res) => {
+  res.json({ success: true, data: await stories.react(req.user, req.params.id, req.body?.type) });
+}));
+router.delete('/:id/reactions/:type', handle(async (req, res) => {
+  res.json({ success: true, data: await stories.unreact(req.user, req.params.id, req.params.type) });
+}));
+router.get('/:id/comments', handle(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await stories.comments(req.user, req.params.id) });
+}));
+router.post('/:id/comments', interactLimiter, handle(async (req, res) => {
+  res.status(201).json({ success: true, data: await stories.comment(req.user, req.params.id, req.body?.text) });
+}));
+router.delete('/comments/:commentId', handle(async (req, res) => {
+  res.json({ success: true, data: await stories.removeComment(req.user, req.params.commentId) });
+}));
+router.post('/:id/repost', interactLimiter, handle(async (req, res) => {
+  res.status(201).json({ success: true, message: 'Repostado no seu story', data: await stories.repost(req.user, req.params.id) });
+}));
 router.delete('/:id', handle(async (req, res) => {
   res.json({ success: true, message: 'Story apagado', data: await stories.remove(req.user, req.params.id) });
 }));

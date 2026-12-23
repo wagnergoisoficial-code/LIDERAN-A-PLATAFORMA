@@ -163,6 +163,8 @@ model User {
   videoReactions     VideoReaction[]
   videoComments      VideoComment[]
   storyViews         StoryView[]
+  storyReactions     StoryReaction[]
+  storyComments      StoryComment[]
   radioRequests      RadioRequest[]
 
   @@index([churchId])
@@ -1338,10 +1340,45 @@ model Story {
   authorId String
   author   User        @relation("StoryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   views    StoryView[]
+  reactions StoryReaction[]
+  comments  StoryComment[]
+  // Repost: o story veio do story de outra pessoa (o nome dela aparece em cima)
+  sharedFromStoryId String?
+  sharedFromUserId  String?
+  sharedFromName    String?
 
   @@index([churchId, expiresAt])
   @@index([authorId, expiresAt])
   @@map("stories")
+}
+
+// Curtidas e reações no story (❤️ 🔥 🙏 👏 😂): só quem postou vê quem reagiu
+model StoryReaction {
+  createdAt DateTime @default(now())
+  type      String   // heart | fire | pray | clap | laugh
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId, type])
+  @@index([userId])
+  @@map("story_reactions")
+}
+
+// Comentários abertos no story: todo mundo que vê o story lê; somem junto com ele em 24 horas
+model StoryComment {
+  id        String   @id @default(cuid())
+  text      String
+  createdAt DateTime @default(now())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([storyId, createdAt])
+  @@index([userId])
+  @@map("story_comments")
 }
 
 // Quem viu cada story (só quem postou vê a lista)

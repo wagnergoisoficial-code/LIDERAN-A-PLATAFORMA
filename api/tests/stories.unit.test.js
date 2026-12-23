@@ -1,8 +1,13 @@
 // Stories de 24 horas: postar (foto ou texto), barra do feed, visto por (só quem postou),
 // apagar (quem postou ou a liderança), sumir em 24 horas com a foto, bloqueios e limites.
 jest.mock('../src/config/database', () => {
-  const tables = { story: [], storyView: [], upload: [], blockedUser: [], church: [], user: [] };
-  const RELATIONS = { story: { author: ['user', 'authorId'] }, storyView: { user: ['user', 'userId'] } };
+  const tables = { story: [], storyView: [], storyReaction: [], storyComment: [], upload: [], blockedUser: [], church: [], user: [] };
+  const RELATIONS = {
+    story: { author: ['user', 'authorId'] },
+    storyView: { user: ['user', 'userId'] },
+    storyReaction: { user: ['user', 'userId'] },
+    storyComment: { user: ['user', 'userId'], story: ['story', 'storyId'] },
+  };
   let seq = 0;
   const cmp = (value, cond) => {
     if (cond === null) return value === null || value === undefined;
@@ -20,8 +25,14 @@ jest.mock('../src/config/database', () => {
     if (!row || !select) return row ? { ...row } : null;
     const out = {};
     Object.entries(select).forEach(([k, v]) => {
-      if (k === '_count') out._count = { views: tables.storyView.filter((x) => x.storyId === row.id).length };
-      else if (k === 'views') out.views = tables.storyView.filter((x) => x.storyId === row.id && match(x, v.where)).map((x) => read('storyView', x, v.select));
+      if (k === '_count') {
+        out._count = {
+          views: tables.storyView.filter((x) => x.storyId === row.id).length,
+          comments: tables.storyComment.filter((x) => x.storyId === row.id).length,
+          reactions: tables.storyReaction.filter((x) => x.storyId === row.id).length,
+        };
+      } else if (k === 'views') out.views = tables.storyView.filter((x) => x.storyId === row.id && match(x, v.where)).map((x) => read('storyView', x, v.select));
+      else if (k === 'reactions') out.reactions = tables.storyReaction.filter((x) => x.storyId === row.id && match(x, v.where)).map((x) => read('storyReaction', x, v.select));
       else if (RELATIONS[name]?.[k]) {
         const [t, f] = RELATIONS[name][k];
         const r = tables[t].find((x) => x.id === row[f]);
@@ -44,6 +55,9 @@ jest.mock('../src/config/database', () => {
       if (name === 'storyView' && tables.storyView.some((v) => v.storyId === data.storyId && v.userId === data.userId)) {
         throw Object.assign(new Error('duplicado'), { code: 'P2002' });
       }
+      if (name === 'storyReaction' && tables.storyReaction.some((v) => v.storyId === data.storyId && v.userId === data.userId && v.type === data.type)) {
+        throw Object.assign(new Error('duplicado'), { code: 'P2002' });
+      }
       const row = { id: `${name}${++seq}`, createdAt: new Date(Date.now() + seq), viewedAt: new Date(Date.now() + seq), ...data };
       tables[name].push(row);
       return read(name, row, select);
@@ -61,8 +75,13 @@ jest.mock('../src/config/database', () => {
   return { getPrismaClient: () => prisma };
 });
 
+jest.mock('../src/shared/utils/notifier', () => ({ notifyUser: jest.fn(async () => {}) }));
+jest.mock('../src/modules/points/points.service', () => ({ award: jest.fn(async () => ({ points: 1 })), revoke: jest.fn(async () => {}) }));
+
 const { getPrismaClient } = require('../src/config/database');
 const stories = require('../src/modules/stories/story.service');
+const { notifyUser } = require('../src/shared/utils/notifier');
+const points = require('../src/modules/points/points.service');
 
 const { tables } = getPrismaClient();
 const member = (id, name, extra = {}) => ({ id, name, profileImage: null, churchId: 'c1', status: 'active', role: 'member', ...extra });
@@ -74,6 +93,7 @@ const pai = member('pai', 'Pai', { role: 'guardian' });
 const at = (h) => new Date(Date.UTC(2026, 11, 16, h));
 
 beforeEach(() => {
+  jest.clearAllMocks();
   Object.keys(tables).forEach((k) => { tables[k].length = 0; });
   tables.user.push(ana, bia, caio, lider, pai);
   tables.church.push({ id: 'c1', leaderID: 'lider' });
@@ -217,4 +237,84 @@ describe('Sugestões de busca de música', () => {
     });
     expect(await stories.musicSuggestions()).toEqual(['piano', 'guitar']);
   });
+});
+
+/* ─── Curtir, reagir, comentar e repostar ───────────────────── */
+
+test('curtir e reagir: só quem postou vê quem reagiu; a 1ª reação avisa e dá ponto (uma vez)', async () => {
+  const s1 = await stories.create(ana, { text: 'Culto 🔥' }, null, at(10));
+  jest.clearAllMocks();
+  await stories.react(bia, s1.id, 'heart', at(11));
+  await stories.react(bia, s1.id, 'fire', at(11));
+  await stories.react(bia, s1.id, 'heart', at(11)); // de novo: não duplica
+  expect(tables.storyReaction).toHaveLength(2);
+  expect(notifyUser).toHaveBeenCalledTimes(1);
+  expect(notifyUser.mock.calls[0][0]).toBe('ana');
+  expect(points.award).toHaveBeenCalledWith(expect.objectContaining({ userId: 'bia', action: 'curtida', refId: `story:${s1.id}` }));
+  expect(points.award).toHaveBeenCalledTimes(1);
+  await expect(stories.react(ana, s1.id, 'heart', at(11))).rejects.toThrow('próprio story');
+  await expect(stories.react(bia, s1.id, 'beijo', at(11))).rejects.toThrow('Reação inválida');
+
+  const [mine] = (await stories.list(ana, at(12))).filter((g) => g.mine);
+  expect(mine.items[0]).toMatchObject({ reactions: 2 });
+  const forBia = (await stories.list(bia, at(12))).find((g) => g.author.id === 'ana');
+  expect(forBia.items[0].myReactions.sort()).toEqual(['fire', 'heart']);
+  expect(forBia.items[0].reactions).toBeUndefined(); // o total é só para quem postou
+
+  const who = await stories.viewers(ana, s1.id, at(12));
+  expect(who.find((p) => p.id === 'bia').reactions.sort()).toEqual(['fire', 'heart']);
+  await expect(stories.viewers(bia, s1.id, at(12))).rejects.toThrow('Só quem postou');
+
+  await stories.unreact(bia, s1.id, 'fire', at(12));
+  expect(tables.storyReaction.map((r) => r.type)).toEqual(['heart']);
+});
+
+test('comentários abertos: todos leem; quem comentou, quem postou e a liderança apagam', async () => {
+  const s1 = await stories.create(ana, { text: 'Bom dia' }, null, at(10));
+  jest.clearAllMocks();
+  const c1 = await stories.comment(bia, s1.id, '  Amém   🙏 ', at(11));
+  expect(c1.text).toBe('Amém 🙏');
+  expect(notifyUser).toHaveBeenCalledWith('ana', expect.objectContaining({ title: 'Bia Lima comentou no seu story' }));
+  expect(points.award).toHaveBeenCalledWith(expect.objectContaining({ userId: 'bia', action: 'comentario' }));
+  await stories.comment(ana, s1.id, 'Obrigada!', at(11)); // quem postou responde: sem ponto e sem aviso
+  expect(points.award).toHaveBeenCalledTimes(1);
+
+  const forCaio = await stories.comments(caio, s1.id, at(12));
+  expect(forCaio.map((c) => c.text)).toEqual(['Amém 🙏', 'Obrigada!']);
+  expect(forCaio.every((c) => c.canDelete === false)).toBe(true);
+  expect((await stories.comments(ana, s1.id, at(12))).every((c) => c.canDelete)).toBe(true);
+
+  await expect(stories.removeComment(caio, c1.id)).rejects.toThrow('Só quem comentou');
+  await stories.removeComment(lider, c1.id);
+  expect(tables.storyComment).toHaveLength(1);
+  expect(points.revoke).toHaveBeenCalledWith(expect.objectContaining({ userId: 'bia', action: 'comentario' }));
+
+  await expect(stories.comment(bia, s1.id, '   ', at(12))).rejects.toThrow('Escreva o comentário');
+  await expect(stories.comment(bia, s1.id, 'x'.repeat(301), at(12))).rejects.toThrow('no máximo 300');
+  await expect(stories.comment(pai, s1.id, 'oi', at(12))).rejects.toThrow('para os jovens');
+});
+
+test('repostar: vai para o meu story com o nome de quem postou; a foto é copiada', async () => {
+  const s1 = await stories.create(ana, { text: 'Louvor' }, photo(), at(10));
+  jest.clearAllMocks();
+  const r = await stories.repost(bia, s1.id, at(11));
+  const copy = tables.story.find((x) => x.id === r.id);
+  expect(copy).toMatchObject({ authorId: 'bia', text: 'Louvor', sharedFromStoryId: s1.id, sharedFromUserId: 'ana', sharedFromName: 'Ana Souza' });
+  expect(copy.imageUrl).not.toBe(s1.imageUrl);
+  expect(tables.upload).toHaveLength(2);
+  expect(notifyUser).toHaveBeenCalledWith('ana', expect.objectContaining({ title: 'Bia repostou o seu story' }));
+  await expect(stories.repost(bia, s1.id, at(11))).rejects.toThrow('já repostou');
+  await expect(stories.repost(ana, s1.id, at(11))).rejects.toThrow('já é seu');
+  // repost do repost: o crédito continua com quem postou primeiro
+  await stories.repost(caio, r.id, at(12));
+  expect(tables.story.find((x) => x.authorId === 'caio')).toMatchObject({ sharedFromUserId: 'ana', sharedFromName: 'Ana Souza' });
+  await expect(stories.repost(ana, r.id, at(12))).rejects.toThrow('já é seu');
+
+  const bar = (await stories.list(caio, at(12))).find((g) => g.author.id === 'bia');
+  expect(bar.items[0].sharedFrom).toEqual({ id: 'ana', name: 'Ana Souza' });
+
+  // quem postou apagou o original: os reposts saem junto (com as fotos copiadas)
+  await stories.remove(ana, s1.id, at(13));
+  expect(tables.story).toHaveLength(0); // os reposts da Bia e do Caio apontam para o original: saem os dois
+  expect(tables.upload).toHaveLength(0);
 });
