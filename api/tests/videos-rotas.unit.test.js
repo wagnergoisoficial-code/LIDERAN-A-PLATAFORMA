@@ -54,19 +54,19 @@ test('líder posta vídeo e Shorts direto pelo celular; a mocidade recebe aviso'
   expect(notifyChurch).toHaveBeenCalledTimes(2);
 });
 
-test('jovem sem permissão: anúncio recusado, vídeo vai para aprovação, não fixa nem libera', async () => {
+test('jovem: anúncio recusado, vídeo entra direto (sem aprovação e sem avisar a mocidade), não fixa nem libera', async () => {
   const anuncio = await request(app).post('/api/videos').set(as('joao')).send({ url: NORMAL, title: 'Meu anúncio', category: 'anuncio' });
   expect(anuncio.status).toBe(403);
   const louvor = await request(app).post('/api/videos').set(as('joao')).send({ url: NORMAL, title: 'Louvor', category: 'louvor', pin: true });
   expect(louvor.status).toBe(201);
-  expect(louvor.body.data).toMatchObject({ status: 'pending', pinnedAt: null });
+  expect(louvor.body.data).toMatchObject({ status: 'approved', pinnedAt: null });
   expect(notifyChurch).not.toHaveBeenCalled();
 
   const lider = await request(app).post('/api/videos').set(as('pastor')).send({ url: SHORT, title: 'Do pastor', category: 'culto' });
   expect((await request(app).post(`/api/videos/${lider.body.data.id}/pin`).set(as('joao'))).status).toBe(403);
   expect((await request(app).delete(`/api/videos/${lider.body.data.id}`).set(as('joao'))).status).toBe(403);
   expect((await request(app).put('/api/videos/posters/ana').set(as('joao')).send({ allowed: true })).status).toBe(403);
-  expect((await request(app).get('/api/videos/rights').set(as('joao'))).body.data).toMatchObject({ direct: false, announce: false, pin: false });
+  expect((await request(app).get('/api/videos/rights').set(as('joao'))).body.data).toMatchObject({ direct: true, announce: false, pin: false });
 });
 
 test('líder fixa, desfixa, libera alguém e apaga', async () => {

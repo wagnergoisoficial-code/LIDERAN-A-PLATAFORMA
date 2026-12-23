@@ -61,18 +61,18 @@ test('Shorts: reconhece o link e guarda como vídeo em pé', async () => {
   expect(v).toMatchObject({ sourceId: 'aqz-KE-bpKQ', format: 'short', status: 'approved' });
 });
 
-test('jovem sem permissão não posta direto: vai para aprovação e não avisa a mocidade', async () => {
+test('jovem posta vídeo direto (sem aprovação), mas não avisa a mocidade; a liderança fica sabendo', async () => {
   const v = await videos.create(ana, { url: NORMAL, title: 'Louvor de sábado', category: 'louvor' });
-  expect(v.status).toBe('pending');
+  expect(v.status).toBe('approved');
   expect(notifyChurch).not.toHaveBeenCalled();
-  expect(notifyUsers).toHaveBeenCalledWith(['pastor'], expect.objectContaining({ type: 'video_pending' }));
+  expect(notifyUsers).toHaveBeenCalledWith(['pastor'], expect.objectContaining({ type: 'video_new' }));
 });
 
 test('jovem sem permissão não posta anúncio nem fixa', async () => {
   await expect(videos.create(ana, { url: NORMAL, title: 'Meu anúncio', category: 'anuncio' })).rejects.toThrow('Só a liderança posta anúncio');
   const v = await videos.create(ana, { url: NORMAL, title: 'Louvor', category: 'louvor', pin: true });
   expect(v.pinnedAt).toBeNull();
-  expect(await videos.rights(ana)).toMatchObject({ direct: false, announce: false, pin: false });
+  expect(await videos.rights(ana)).toMatchObject({ direct: true, announce: false, pin: false });
 });
 
 test('categoria antiga ou errada é recusada', async () => {
@@ -90,7 +90,7 @@ test('a liderança libera uma pessoa: ela posta direto e anúncio, mas não fixa
   await expect(videos.pin(ana, v.id, true)).rejects.toThrow('Só os líderes');
 
   await videos.setPoster(pastor, 'ana', false);
-  expect(await videos.rights(ana)).toMatchObject({ direct: false });
+  expect(await videos.rights(ana)).toMatchObject({ direct: true, announce: false });
 });
 
 test('só a liderança da comunidade libera; menor e líder não entram na lista', async () => {
@@ -120,5 +120,5 @@ test('a liderança apaga o vídeo a qualquer hora; jovem não apaga o dos outros
 
 test('a lista diz o que cada um pode fazer', async () => {
   expect((await videos.list(pastor)).can).toMatchObject({ direct: true, pin: true });
-  expect((await videos.list(joao)).can).toMatchObject({ direct: false, pin: false });
+  expect((await videos.list(joao)).can).toMatchObject({ direct: true, announce: false, pin: false });
 });

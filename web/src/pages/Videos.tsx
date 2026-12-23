@@ -161,7 +161,7 @@ const Videos: React.FC = () => {
           {shown.length === 0 ? (
             <div className="card">
               <EmptyState icon="videos" title={`Ainda não há vídeos de ${tab ? VIDEO_CATEGORIES[tab] : ''}`}
-                text={can.direct ? 'Cole o link do YouTube em "Postar vídeo". A mocidade recebe aviso no celular.' : undefined} />
+                text={can.direct ? 'Toque em "Postar vídeo": do celular ou com o link do YouTube.' : undefined} />
             </div>
           ) : (
             <div className="video-list" role="tabpanel">{shown.map(card)}</div>
@@ -174,7 +174,7 @@ const Videos: React.FC = () => {
   );
 };
 
-/** Liderança: quem pode postar vídeo direto, sem esperar aprovação (só adultos ativos). */
+/** Liderança: quem pode postar Anúncio e avisar a mocidade no celular (só adultos ativos). Vídeo comum todos postam direto. */
 const VideoPosters: React.FC<{ churchId: string }> = ({ churchId }) => {
   const [posters, setPosters] = useState<{ id: string; name: string; profileImage?: string | null }[] | null>(null);
   const [members, setMembers] = useState<any[]>([]);
@@ -211,9 +211,9 @@ const VideoPosters: React.FC<{ churchId: string }> = ({ churchId }) => {
 
   return (
     <section className="section video-posters" aria-labelledby="video-posters">
-      <h2 id="video-posters" className="list-label">Quem posta vídeo direto</h2>
+      <h2 id="video-posters" className="list-label">Quem posta anúncio e avisa a mocidade</h2>
       <div className="card">
-        <p className="form-hint video-posters-note">Os líderes já postam. Aqui você libera mais alguém: o vídeo dessa pessoa aparece sem esperar aprovação e a mocidade recebe aviso.</p>
+        <p className="form-hint video-posters-note">Todos já postam vídeo direto. Os líderes também postam Anúncio e a mocidade recebe aviso no celular. Aqui você libera mais alguém para isso.</p>
         {posters === null ? (
           <div className="loading-block"><span uk-spinner="ratio: 0.8"></span></div>
         ) : (

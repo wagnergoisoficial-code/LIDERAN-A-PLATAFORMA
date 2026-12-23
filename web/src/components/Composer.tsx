@@ -151,7 +151,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     setDraft(prev => ({ ...prev, ...patch }));
   };
 
-  // Vídeo: a liderança e quem ela liberou postam direto (e anúncio); os outros enviam para aprovar
+  // Vídeo: todos postam direto; anúncio e o aviso no celular são da liderança e de quem ela liberou
   const [videoRights, setVideoRights] = useState<VideoRights | null>(isLeader && user?.churchId ? LEADER_VIDEO_RIGHTS : null);
   useEffect(() => {
     if (draft.kind !== 'video' || (videoRights && videoRights.upload !== undefined)) return;
@@ -284,7 +284,8 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         }
         const res = await api.createVideo(upload ? { ...common, upload } : { ...common, url: draft.url.trim() });
         announceFeedChange('video', res.data);
-        finish(res.data?.status === 'approved' ? 'Vídeo publicado. A mocidade recebe aviso no celular.' : 'Vídeo enviado: aparece no feed depois da aprovação do líder');
+        finish(res.data?.status !== 'approved' ? 'Vídeo enviado: aparece no feed depois da aprovação do líder'
+          : rights.announce ? 'Vídeo publicado. A mocidade recebe aviso no celular.' : 'Vídeo publicado');
       } else if (kind === 'prayer') {
         const res = await api.createPrayerRequest({ title: draft.title.trim(), content: draft.content.trim(), background: draft.background, anonymous: !!draft.anonymous });
         announceFeedChange('prayer', res.data);
@@ -317,7 +318,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
 
   const everyone = kind === 'donation' || kind === 'video';
   const visibility = kind === 'video' && rights.direct
-    ? 'Todas as comunidades veem. A mocidade recebe aviso no celular.'
+    ? (rights.announce ? 'Todas as comunidades veem. A mocidade recebe aviso no celular.' : 'Todas as comunidades veem, na hora.')
     : kind === 'video'
     ? 'Depois da aprovação do líder, todas as comunidades veem'
     : everyone ? 'Todas as comunidades veem' : `Visível para ${community?.name || 'sua comunidade'}`;

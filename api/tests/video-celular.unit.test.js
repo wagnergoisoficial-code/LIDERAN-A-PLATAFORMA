@@ -83,12 +83,12 @@ test('o líder pede o link, envia o vídeo do celular e ele sai publicado com ca
   expect(notifyChurch).toHaveBeenCalled();
 });
 
-test('jovem sem liberação envia do celular e espera a aprovação, como no link', async () => {
+test('jovem envia do celular e o vídeo entra direto, como no link', async () => {
   const slot = await videos.uploadSlot(ana, { contentType: 'video/mp4', size: 10 * MB });
   enviar(slot, 10);
   const v = await videos.create(ana, { title: 'Ensaio do louvor', category: 'culto', upload: { key: slot.video.key } });
-  expect(v).toMatchObject({ status: 'pending', provider: 'upload', format: 'video', thumbnailUrl: null });
-  expect(notifyUsers).toHaveBeenCalledWith(['pastor'], expect.objectContaining({ type: 'video_pending' }));
+  expect(v).toMatchObject({ status: 'approved', provider: 'upload', format: 'video', thumbnailUrl: null });
+  expect(notifyUsers).toHaveBeenCalledWith(['pastor'], expect.objectContaining({ type: 'video_new' }));
 });
 
 test('tipo errado, arquivo grande demais ou envio desligado: avisa antes de enviar', async () => {

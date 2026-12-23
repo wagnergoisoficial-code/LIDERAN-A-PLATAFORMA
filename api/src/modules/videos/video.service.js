@@ -92,7 +92,10 @@ class VideoService {
       const me = await this.prisma.user.findUnique({ where: { id: user.id }, select: { canPostVideo: true } });
       liberated = !!me?.canPostVideo;
     }
-    return { direct: leader || liberated, announce: leader || liberated, pin: leader, manage: leader, upload: spaces.configured() };
+    // Todos da comunidade postam vídeo direto (sem aprovação). Anúncio e o aviso no celular da mocidade
+    // continuam só para a liderança e para quem ela liberou.
+    const member = !!user.churchId && ['member', 'leader', 'admin'].includes(user.role);
+    return { direct: member || leader || liberated, announce: leader || liberated, pin: leader, manage: leader, upload: spaces.configured() };
   }
 
   async list(user) {
@@ -203,7 +206,7 @@ class VideoService {
       include: INCLUDE,
     });
 
-    if (leader) {
+    if (can.announce) {
       // Aviso no celular para a mocidade da comunidade de quem postou
       await notifyChurch(churchId, user.id, {
         type: 'video_new',
@@ -215,14 +218,15 @@ class VideoService {
         tag: `video-${video.id}`,
       });
     } else {
+      // O vídeo do jovem já está no ar: a liderança só fica sabendo (e pode apagar se precisar)
       const leaders = await this.prisma.user.findMany({
         where: { OR: [{ id: video.church.leaderID || undefined }, { churchId, role: 'leader' }] },
         select: { id: true },
       });
       await notifyUsers(leaders.map((l) => l.id).filter((id) => id !== user.id), {
-        type: 'video_pending',
-        title: 'Vídeo para aprovar',
-        body: `${user.name}: ${name}`,
+        type: video.status === 'approved' ? 'video_new' : 'video_pending',
+        title: video.status === 'approved' ? `${user.name} postou um vídeo` : 'Vídeo para aprovar',
+        body: name,
         linkId: video.id,
         linkType: 'video',
       });
