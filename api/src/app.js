@@ -46,6 +46,7 @@ const pushRoutes = require('./routes/push.routes');
 const flameRoutes = require('./routes/flame.routes');
 const treeRoutes = require('./routes/tree.routes');
 const storyRoutes = require('./routes/story.routes');
+const tagRoutes = require('./routes/tag.routes');
 const radioRoutes = require('./routes/radio.routes');
 
 class App {
@@ -177,6 +178,7 @@ class App {
     this.app.use('/api/flame', flameRoutes);
     this.app.use('/api/tree', treeRoutes);
     this.app.use('/api/stories', storyRoutes);
+    this.app.use('/api/tags', tagRoutes);
     this.app.use('/api/radio', radioRoutes);
 
     // 404 handler

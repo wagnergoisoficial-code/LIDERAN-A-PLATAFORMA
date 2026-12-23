@@ -9,6 +9,7 @@ import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
 import { announcePoints } from './Scoreboard';
+import { MentionInput, MentionText, TagField, TagItem, TagLine, TagPerson, useMentions } from './Tags';
 
 /* ─── Tipos (o que o servidor devolve) ──────────────────────── */
 interface Person { id: string; name: string; profileImage?: string | null }
@@ -20,6 +21,7 @@ export interface StoryItem {
   id: string; imageUrl: string | null; text: string | null; bg: string | null;
   createdAt: string; expiresAt: string; seen: boolean; views?: number; music?: StoryMusic | null;
   myReactions?: string[]; comments?: number; reactions?: number; sharedFrom?: { id: string; name: string } | null;
+  tags?: TagItem[];
 }
 interface StoryComment { id: string; text: string; createdAt: string; user: Person; canDelete: boolean }
 // Curtir é o ❤️; as outras reações ficam na fileira de emojis. Só quem postou vê quem reagiu.
@@ -166,6 +168,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
   const [text, setText] = useState('');
   const [bg, setBg] = useState('roxo');
   const [music, setMusic] = useState<StoryMusic | null>(null);
+  const [tagged, setTagged] = useState<TagPerson[]>([]);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -195,7 +198,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
           return;
         }
       }
-      const res = await api.createStory({ text: text.trim(), bg, ...(music?.id && { musicSource: music.source, musicId: music.id }) }, image);
+      const res = await api.createStory({ text: text.trim(), bg, ...(music?.id && { musicSource: music.source, musicId: music.id }), ...(tagged.length && { tags: tagged.map(p => p.id) }) }, image);
       const got = res?.data?.points || 0;
       notify(got ? `Story publicado · +${got} pontos` : 'Story publicado', 'success');
       if (got) announcePoints();
@@ -269,6 +272,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
         </>
       )}
       {mode !== 'escolher' && musicChip}
+      {mode !== 'escolher' && <TagField value={tagged} onChange={setTagged} />}
       {mode !== 'escolher' && (
         <div className="story-actions">
           <button type="button" className="uk-button uk-button-primary" disabled={saving} onClick={publish}>{saving ? 'Publicando…' : 'Publicar'}</button>
@@ -293,6 +297,7 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
   const [viewers, setViewers] = useState<(Person & { viewedAt: string; reactions?: string[] })[] | null>(null);
   const [comments, setComments] = useState<StoryComment[] | null>(null);
   const [draft, setDraft] = useState('');
+  const mentions = useMentions();
   const [sending, setSending] = useState(false);
   const [pop, setPop] = useState<string | null>(null);
   const [, force] = useState(0);
@@ -410,10 +415,11 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
     if (!text || sending) return;
     setSending(true);
     try {
-      const res = await api.commentStory(item.id, text);
+      const res = await api.commentStory(item.id, mentions.encode(text));
       setComments(list => [...(list || []), res.data]);
       item.comments = (item.comments || 0) + 1;
       setDraft('');
+      mentions.reset();
       if (!group.mine) announcePoints();
     } catch (err: any) {
       notify(err.message || 'Não foi possível comentar');
@@ -490,6 +496,7 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
               {item.text && <p className="story-caption">{item.text}</p>}
             </>
           ) : <p className="story-bigtext">{item.text}</p>}
+          {!!item.tags?.length && <TagLine tags={item.tags} className="story-tags" onOpen={onClose} />}
         </div>
         {item.music && (
           <div className="story-music">
@@ -547,14 +554,14 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
                 {comments.map(c => (
                   <li key={c.id}>
                     <Avatar name={c.user.name} profileImage={c.user.profileImage} size={30} />
-                    <span className="story-comment-body"><strong>{firstName(c.user.name)}</strong> {c.text}<span className="muted"> · {storyAgo(c.createdAt)}</span></span>
+                    <span className="story-comment-body"><strong>{firstName(c.user.name)}</strong> <MentionText text={c.text} onOpen={onClose} /><span className="muted"> · {storyAgo(c.createdAt)}</span></span>
                     {c.canDelete && <button type="button" className="story-icon-btn is-dark" aria-label="Apagar comentário" onClick={() => deleteComment(c)}><Icon name="trash" size={16} /></button>}
                   </li>
                 ))}
               </ul>
             )}
             <form className="story-comment-form" onSubmit={sendComment}>
-              <input className="form-input" aria-label="Escreva um comentário" placeholder="Escreva um comentário…" maxLength={300} value={draft} onChange={e => setDraft(e.target.value)} />
+              <MentionInput className="form-input" mentions={mentions} dark aria-label="Escreva um comentário" placeholder="Comentar… (@ para marcar)" maxLength={300} value={draft} onChange={setDraft} />
               <button type="submit" className="uk-button uk-button-primary" disabled={!draft.trim() || sending} aria-label="Enviar comentário"><Icon name="send" size={18} /></button>
             </form>
             <p className="form-hint" style={{ margin: '6px 0 0' }}>Todo mundo que vê o story lê os comentários. Somem junto com o story.</p>

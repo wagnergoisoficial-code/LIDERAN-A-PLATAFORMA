@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import PhotoFilters, { useFilteredPreview } from './PhotoFilters';
 import { filterPhoto, isOriginal } from '../lib/photoFilters';
+import { TagField, TagPerson } from './Tags';
 import { panelsOf } from '../lib/cargos';
 import UIkit from 'uikit';
 import { api } from '../services/api';
@@ -132,6 +133,9 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   const [preview, setPreview] = useState<string | null>(null);
   // Filtro de cor da foto: a prévia mostra na hora; a foto sai com o filtro ao publicar
   const [photoFilter, setPhotoFilter] = useState('original');
+  // Pessoas marcadas (publicação e vídeo): cada uma recebe aviso
+  const [tagged, setTagged] = useState<TagPerson[]>([]);
+  const tagIds = tagged.length ? JSON.stringify(tagged.map(p => p.id)) : undefined;
   const canFilter = !!image && image.type !== 'image/gif';
   const filtered = useFilteredPreview(canFilter ? image : null, photoFilter);
   const [locating, setLocating] = useState(false);
@@ -259,6 +263,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     setDraft({ ...EMPTY_DRAFT, kind });
     setImage(null);
     setLocalVideo(null);
+    setTagged([]);
     onPublished?.();
   };
 
@@ -271,7 +276,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
       if (kind === 'post' || kind === 'donation') {
         const data = kind === 'donation'
           ? { content: draft.content, type: 'donation', location: draft.place.trim(), ...(draft.coords || {}) }
-          : { content: draft.content, ...(image ? {} : { background: draft.background }), ...(sector && { sector }) };
+          : { content: draft.content, ...(image ? {} : { background: draft.background }), ...(sector && { sector }), ...(tagIds && { tags: tagIds }) };
         // Com filtro: a foto sai já pintada (JPEG, até 2048 px); sem filtro, vai a original
         const photo = image && canFilter && !isOriginal(photoFilter)
           ? await filterPhoto(image, photoFilter, 2048, 0.9, image.name.replace(/\.[^.]+$/, '') + '.jpg')
@@ -280,7 +285,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         announceFeedChange('post', res.data);
         finish(kind === 'donation' ? 'Doação publicada para todas as comunidades' : sectorInfo ? `Publicado no feed como ${sectorInfo.label}` : 'Publicado no feed');
       } else if (kind === 'video') {
-        const common = { title: draft.title.trim(), category: videoCategory, description: draft.content.trim(), pin: rights.pin && draft.pin };
+        const common = { title: draft.title.trim(), category: videoCategory, description: draft.content.trim(), pin: rights.pin && draft.pin, ...(tagged.length && { tags: tagged.map(p => p.id) }) };
         let upload: { key: string; thumbnailKey: string | null; portrait: boolean } | undefined;
         if (fromPhone && localVideo) {
           // O arquivo vai direto do celular para o armazenamento; depois a Fourux confere e publica
@@ -618,6 +623,8 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
           <p className="form-hint">A doação e o local ficam visíveis para todas as comunidades. Compartilhe só o que se sentir confortável.</p>
         </div>
       )}
+
+      {(kind === 'post' || kind === 'video') && <TagField value={tagged} onChange={setTagged} />}
 
       {error && (
         <div className="error-note" role="alert">

@@ -6,6 +6,8 @@ const points = require('../points/points.service');
 const { notifyUser } = require('../../shared/utils/notifier');
 const { requireChurch, canManageChurch } = require('../../shared/utils/church.util');
 const { ValidationError, ForbiddenError, NotFoundError } = require('../../shared/errors/AppError');
+const tags = require('../tags/tag.service');
+const { plainText } = require('../../shared/utils/mentions');
 
 const prisma = () => getPrismaClient();
 
@@ -146,6 +148,7 @@ const list = async (user, now = new Date()) => {
       musicSource: true, musicTitle: true, musicArtist: true, musicUrl: true, musicLicense: true, musicLicenseUrl: true, musicSourceUrl: true,
       author: { select: PERSON },
       sharedFromName: true, sharedFromUserId: true,
+      tags: tags.TAGS_INCLUDE,
       views: { where: { userId: user.id }, select: { userId: true } },
       reactions: { where: { userId: user.id }, select: { type: true } },
       _count: { select: { views: true, comments: true, reactions: true } },
@@ -163,6 +166,7 @@ const list = async (user, now = new Date()) => {
       myReactions: s.reactions.map((r) => r.type),
       comments: s._count.comments,
       sharedFrom: s.sharedFromName ? { id: s.sharedFromUserId, name: s.sharedFromName } : null,
+      tags: tags.formatTags(s.tags),
       ...(mine && { views: s._count.views, reactions: s._count.reactions }),
     });
   });
@@ -173,7 +177,7 @@ const list = async (user, now = new Date()) => {
 };
 
 /** Novo story: foto (já guardada pelo envio de imagens) e/ou texto. */
-const create = async (user, { text, bg, musicSource, musicId } = {}, imageUrl = null, now = new Date()) => {
+const create = async (user, { text, bg, musicSource, musicId, tags: tagIds } = {}, imageUrl = null, now = new Date()) => {
   try {
     const churchId = requireChurch(user);
     if (!canPost(user)) throw new ForbiddenError('Os stories são para os jovens da comunidade');
@@ -200,7 +204,9 @@ const create = async (user, { text, bg, musicSource, musicId } = {}, imageUrl = 
     });
     const { musicSource: _s, musicTitle: _t, musicArtist: _a, musicUrl: _u, musicLicense: _l, musicLicenseUrl: _lu, musicSourceUrl: _su, ...story } = created;
     const got = await points.award({ userId: user.id, action: 'story', refId: created.id, now });
-    return { ...story, music: musicOf(created), points: got?.points || 0 };
+    // Marcar pessoas no story: cada uma recebe aviso e pode repostar
+    const made = tagIds ? await tags.tagOn(user, 'story', created.id, tagIds, { label: clean }) : [];
+    return { ...story, music: musicOf(created), tags: made.map((t) => ({ id: t.id, userId: t.userId, name: t.name })), points: got?.points || 0 };
   } catch (error) {
     // Story recusado: a foto que já tinha sido guardada não fica perdida no banco
     if (imageUrl) await dropImage(imageUrl);
@@ -327,11 +333,14 @@ const comments = async (user, id, now = new Date()) => {
 };
 
 const comment = async (user, id, text, now = new Date()) => {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!clean) throw new ValidationError('Escreva o comentário');
-  if (clean.length > MAX_COMMENT) throw new ValidationError(`O comentário pode ter no máximo ${MAX_COMMENT} caracteres`);
+  const typed = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!typed) throw new ValidationError('Escreva o comentário');
+  if (plainText(typed).length > MAX_COMMENT || typed.length > MAX_COMMENT * 3) throw new ValidationError(`O comentário pode ter no máximo ${MAX_COMMENT} caracteres`);
   const story = await findLive(user, id, now);
   if (!canPost(user)) throw new ForbiddenError('Os comentários são para os jovens da comunidade');
+  // @menções: só gente da comunidade (as outras viram texto simples)
+  const mention = await tags.prepareMentions(user, typed);
+  const clean = mention.text;
   const created = await prisma().storyComment.create({
     data: { storyId: story.id, userId: user.id, text: clean },
     select: { id: true, text: true, createdAt: true, user: { select: PERSON } },
@@ -339,9 +348,10 @@ const comment = async (user, id, text, now = new Date()) => {
   if (story.authorId !== user.id) {
     await points.award({ userId: user.id, action: 'comentario', refId: `story-comment:${created.id}`, now });
     await notifyUser(story.authorId, {
-      type: 'story', title: `${user.name} comentou no seu story`, body: clean.slice(0, 120), linkId: story.id, linkType: 'story',
+      type: 'story', title: `${user.name} comentou no seu story`, body: plainText(clean).slice(0, 120), linkId: story.id, linkType: 'story',
     });
   }
+  await tags.notifyMentions(user, mention.ids, { skip: [story.authorId], text: clean, linkId: story.id, linkType: 'story', where: 'num story' });
   return { ...created, canDelete: true };
 };
 

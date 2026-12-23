@@ -558,6 +558,10 @@ export const api = {
   },
 
   getPost: (id: string) => request(`/posts/${id}`),
+  // Marcar pessoas
+  getTagPeople: () => request('/tags/people'),
+  getUserTags: (userId: string) => request(`/tags/user/${encodeURIComponent(userId)}`),
+  untag: (id: string) => request(`/tags/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   // Painéis por cargo (sempre na comunidade ativa)
   setCargo: (memberId: string, cargo: string | null) =>
@@ -628,10 +632,11 @@ export const api = {
   getStoryMusic: () => request('/stories/music'),
   getStoryMusicSuggestions: () => request('/stories/music/suggestions'),
   searchStoryMusic: (q: string) => request(`/stories/music/search?q=${encodeURIComponent(q)}`),
-  createStory: (data: { text?: string; bg?: string; musicSource?: string; musicId?: string }, image?: File) => {
+  createStory: (data: { text?: string; bg?: string; musicSource?: string; musicId?: string; tags?: string[] }, image?: File) => {
     if (image) {
       const form = new FormData();
       if (data.text) form.append('text', data.text);
+      if (data.tags?.length) form.append('tags', JSON.stringify(data.tags));
       if (data.musicSource && data.musicId) { form.append('musicSource', data.musicSource); form.append('musicId', data.musicId); }
       form.append('image', image);
       return request('/stories', { method: 'POST', headers: getHeadersWithoutContentType(), body: form });
@@ -727,7 +732,7 @@ export const api = {
 
   // Vídeos (links do YouTube), aprovados pelo líder
   getVideos: () => request(`/videos`),
-  createVideo: (data: { url?: string; title: string; category: string; description?: string; pin?: boolean; upload?: { key: string; thumbnailKey?: string | null; portrait?: boolean } }) =>
+  createVideo: (data: { url?: string; title: string; category: string; description?: string; pin?: boolean; upload?: { key: string; thumbnailKey?: string | null; portrait?: boolean }; tags?: string[] }) =>
     request(`/videos`, { method: 'POST', body: JSON.stringify(data) }),
   reviewVideo: (id: string, status: 'approved' | 'rejected', reason?: string) =>
     request(`/videos/${id}`, { method: 'PATCH', body: JSON.stringify({ status, reason }) }),

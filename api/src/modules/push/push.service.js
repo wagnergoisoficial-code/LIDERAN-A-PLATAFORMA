@@ -62,6 +62,9 @@ const urlFor = (linkType, linkId) => {
   if (linkType === 'flame') return '/chama';
   if (linkType === 'tree') return '/arvore';
   if (linkType === 'video') return linkId ? `/videos?v=${encodeURIComponent(linkId)}` : '/videos';
+  // Marcação e @menção: abre direto a publicação ou o vídeo
+  if (linkType === 'tag_post' && linkId) return `/post/${encodeURIComponent(linkId)}`;
+  if (linkType === 'tag_video' && linkId) return `/videos?v=${encodeURIComponent(linkId)}`;
   return '/';
 };
 

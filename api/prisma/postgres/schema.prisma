@@ -153,6 +153,8 @@ model User {
   visitorsInvited    Visitor[]          @relation("VisitorInviter")
   dailyAnswers       DailyAnswer[]
   challengeEntries   DailyChallengeEntry[]
+  tagsOfMe           Tag[]              @relation("TagUser")
+  tagsByMe           Tag[]              @relation("TagBy")
   liveCodeClaims     LiveCodeClaim[]
   counselAsked       CounselRequest[]   @relation("CounselYouth")
   pushSubscriptions  PushSubscription[]
@@ -251,6 +253,7 @@ model Post {
   // Relations
   comments  Comment[]
   reactions PostReaction[]
+  tags      Tag[]
 
   @@index([userId])
   @@index([churchId])
@@ -744,6 +747,7 @@ model Video {
   church       Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
   reactions    VideoReaction[]
   comments     VideoComment[]
+  tags         Tag[]
 
   @@index([status])
   @@index([churchId])
@@ -1390,6 +1394,7 @@ model Story {
   views    StoryView[]
   reactions StoryReaction[]
   comments  StoryComment[]
+  tags      Tag[]
   // Repost: o story veio do story de outra pessoa (o nome dela aparece em cima)
   sharedFromStoryId String?
   sharedFromUserId  String?
@@ -1470,4 +1475,28 @@ model RadioRequest {
   @@index([status, createdAt])
   @@index([userId, createdAt])
   @@map("radio_requests")
+}
+
+// Marcações: alguém marca uma pessoa da mesma comunidade numa publicação, num vídeo ou num story.
+// A pessoa marcada recebe aviso e pode tirar a marcação. Some junto com o que foi marcado.
+model Tag {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation("TagUser", fields: [userId], references: [id], onDelete: Cascade)
+  byId      String
+  by        User     @relation("TagBy", fields: [byId], references: [id], onDelete: Cascade)
+  postId    String?
+  post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  videoId   String?
+  video     Video?   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  storyId   String?
+  story     Story?   @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@unique([videoId, userId])
+  @@unique([storyId, userId])
+  @@index([userId, createdAt])
+  @@index([byId])
+  @@map("tags")
 }

@@ -5298,3 +5298,47 @@ span.story-music-credit { text-decoration: none; }
 .photo-filter-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .photo-filter.is-on { color: var(--text); }
 .photo-filter.is-on .photo-filter-thumb { border-color: var(--accent); transform: scale(1.06); }
+
+/* Marcar pessoas e @menções */
+.mention { font-weight: 700; color: var(--accent); text-decoration: none; }
+.mention:hover { text-decoration: underline; }
+.mention-field { position: relative; display: block; flex: 1; min-width: 0; }
+.mention-field > input { width: 100%; }
+.mention-list { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 30; max-height: 252px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.mention-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.mention-list button:hover, .mention-list button:focus-visible { background: var(--bg-elevated); }
+.mention-list strong { display: block; font-size: .92rem; }
+.mention-meta { display: block; font-size: .78rem; color: var(--text-muted); }
+.mention-field.is-dark .mention-list { background: #1d1f27; border-color: rgba(255, 255, 255, .12); }
+.mention-field.is-dark .mention-list button { color: #fff; }
+.mention-field.is-dark .mention-list button:hover { background: rgba(255, 255, 255, .08); }
+
+.tag-line { display: block; margin: -4px 16px 8px; font-size: .88rem; line-height: 1.45; color: var(--text-muted); }
+.tag-line > svg { vertical-align: -3px; margin-right: 3px; }
+.tag-line a { font-weight: 700; color: var(--text); text-decoration: none; }
+.tag-line a:hover { text-decoration: underline; }
+.tag-line .link-btn { padding: 0; font-weight: 700; }
+.tag-line.is-dark, .tag-line.is-dark a, .tag-line.is-dark .link-btn { color: #fff; }
+.tag-line.is-dark { margin: 6px 0 0; opacity: .95; }
+.tag-line.story-tags { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 62px); left: 12px; right: 12px; margin: 0; z-index: 2; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.tag-line.story-tags a, .tag-line.story-tags .link-btn { color: #fff; }
+
+.tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+.tag-field-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px dashed var(--control-border); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.tag-chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.tag-search { margin-bottom: 4px; }
+.tag-people { list-style: none; margin: 10px 0 0; padding: 0; max-height: 52vh; overflow-y: auto; }
+.tag-person { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 6px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.tag-person:hover { background: var(--bg-elevated); }
+.tag-person:disabled { opacity: .45; cursor: default; }
+.tag-person-name { flex: 1; min-width: 0; }
+.tag-person-name strong { display: block; }
+.tag-check { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--control-border); color: #fff; flex: 0 0 auto; }
+.tag-person.is-on .tag-check { background: var(--accent); border-color: var(--accent); }
+
+.tag-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.tag-tile { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: var(--bg-elevated); color: var(--text); text-decoration: none; }
+.tag-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tag-tile-text { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; padding: 10px; font-size: .8rem; line-height: 1.3; }
+.tag-tile-badge { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; }

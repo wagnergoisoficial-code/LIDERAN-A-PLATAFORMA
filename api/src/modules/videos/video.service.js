@@ -6,6 +6,8 @@ const { isMinor } = require('../../shared/utils/minor.util');
 const points = require('../points/points.service');
 const spaces = require('../../shared/utils/spaces.util');
 const crypto = require('crypto');
+const tags = require('../tags/tag.service');
+const { plainText } = require('../../shared/utils/mentions');
 
 // As mesmas reações das publicações
 const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
@@ -19,6 +21,7 @@ const VIDEO_ID = /^[\w-]{11}$/;
 const INCLUDE = {
   user: { select: { id: true, name: true, profileImage: true } },
   church: { select: { id: true, name: true, leaderID: true } },
+  tags: tags.TAGS_INCLUDE,
 };
 
 // Identificador do vídeo a partir dos formatos de link do YouTube (watch, youtu.be, shorts, embed, live)
@@ -51,7 +54,8 @@ const engagement = (churchId) => (churchId ? {
   comments: { where: { churchId }, orderBy: { createdAt: 'asc' }, take: 200, include: { user: { select: { id: true, name: true, profileImage: true } } } },
 } : {});
 
-const format = (video, viewerId = null) => ({
+// As marcações só aparecem para a comunidade de quem postou (é lá que estão as pessoas marcadas)
+const format = (video, viewerId = null, viewerChurchId = null) => ({
   id: video.id,
   title: video.title,
   description: video.description,
@@ -75,6 +79,7 @@ const format = (video, viewerId = null) => ({
     id: c.id, content: c.content, createdAt: c.createdAt, userId: c.userId,
     userName: c.user?.name || 'Alguém', userProfileImage: c.user?.profileImage || null,
   })),
+  tags: viewerChurchId && video.churchId === viewerChurchId ? tags.formatTags(video.tags) : [],
 });
 
 // Vídeos: a liderança (e quem ela liberou) posta direto e a mocidade recebe aviso no celular;
@@ -114,8 +119,8 @@ class VideoService {
       orderBy: { createdAt: 'asc' },
     });
     return {
-      videos: approved.map((v) => format(v, user.id)),
-      waiting: waiting.map((v) => format(v, user.id)),
+      videos: approved.map((v) => format(v, user.id, user.churchId)),
+      waiting: waiting.map((v) => format(v, user.id, user.churchId)),
       can: await this.rights(user),
     };
   }
@@ -168,7 +173,7 @@ class VideoService {
     return { key, thumbnailKey, size: file.size };
   }
 
-  async create(user, { url, title, description, category, pin, upload }) {
+  async create(user, { url, title, description, category, pin, upload, tags: tagIds }) {
     const churchId = requireChurch(user);
     const uploaded = upload ? await this.checkUpload(user, upload) : null;
     const sourceId = uploaded ? uploaded.key : youtubeId(url);
@@ -231,7 +236,12 @@ class VideoService {
         linkType: 'video',
       });
     }
-    return format(video);
+    // Marcar pessoas: o aviso só vale para vídeo que já está no ar
+    if (tagIds && video.status === 'approved') {
+      const made = await tags.tagOn(user, 'video', video.id, tagIds, { label: name });
+      if (made.length) video.tags = made.map((t) => ({ id: t.id, user: { id: t.userId, name: t.name } }));
+    }
+    return format(video, user.id, churchId);
   }
 
   async findManageable(user, id) {
@@ -260,7 +270,7 @@ class VideoService {
         ? { type: 'video_approved', title: 'Vídeo aprovado', body: `${video.title} já aparece para todas as comunidades`, linkId: id, linkType: 'video' }
         : { type: 'video_rejected', title: 'Vídeo recusado', body: note || video.title, linkId: id, linkType: 'video' });
     }
-    return format(updated);
+    return format(updated, user.id, user.churchId);
   }
 
   // Fixar no topo (até a liderança tirar): só a liderança da comunidade de quem postou
@@ -272,7 +282,7 @@ class VideoService {
       data: pinned ? { pinnedAt: new Date(), pinnedById: user.id } : { pinnedAt: null, pinnedById: null },
       include: { ...INCLUDE, ...engagement(user.churchId) },
     });
-    return format(updated, user.id);
+    return format(updated, user.id, user.churchId);
   }
 
   /* ─── Quem a liderança liberou para postar direto ───────── */
@@ -351,10 +361,13 @@ class VideoService {
   }
 
   async comment(user, id, content) {
-    const text = typeof content === 'string' ? content.trim() : '';
-    if (!text) throw new ValidationError('Escreva um comentário');
-    if (text.length > MAX_COMMENT) throw new ValidationError(`O comentário pode ter no máximo ${MAX_COMMENT} caracteres`);
+    const typed = typeof content === 'string' ? content.trim() : '';
+    if (!typed) throw new ValidationError('Escreva um comentário');
+    if (plainText(typed).length > MAX_COMMENT || typed.length > MAX_COMMENT * 2) throw new ValidationError(`O comentário pode ter no máximo ${MAX_COMMENT} caracteres`);
     const video = await this.findApproved(user, id);
+    // @menções: só gente da comunidade de quem comenta
+    const mention = await tags.prepareMentions(user, typed);
+    const text = mention.text;
     const c = await this.prisma.videoComment.create({
       data: { videoId: video.id, userId: user.id, churchId: user.churchId, content: text },
       include: { user: { select: { id: true, name: true, profileImage: true } } },
@@ -364,10 +377,11 @@ class VideoService {
       await points.award({ userId: user.id, action: 'comentario', refId: c.id });
       if (video.churchId === user.churchId) {
         await notifyUser(video.userId, {
-          type: 'new_comment', title: `${user.name} comentou seu vídeo`, body: preview(text), linkId: video.id, linkType: 'video',
+          type: 'new_comment', title: `${user.name} comentou seu vídeo`, body: preview(plainText(text)), linkId: video.id, linkType: 'video',
         });
       }
     }
+    await tags.notifyMentions(user, mention.ids, { skip: video.churchId === user.churchId ? [video.userId] : [], text, linkId: video.id, linkType: 'tag_video' });
     return { id: c.id, content: c.content, createdAt: c.createdAt, userId: c.userId, userName: c.user?.name, userProfileImage: c.user?.profileImage || null };
   }
 

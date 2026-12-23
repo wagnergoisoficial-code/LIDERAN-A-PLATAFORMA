@@ -1,4 +1,5 @@
 const CreatePostDto = require('../dtos/CreatePostDto');
+const { formatTags } = require('../../tags/tag.service');
 
 class PostController {
   constructor(postService) {
@@ -34,6 +35,8 @@ class PostController {
       reactions: reactionCounts,
       myReactions: post.reactions?.filter((r) => r.userId === userId).map((r) => r.type) || [],
       comments: post.comments?.map((comment) => this.formatComment(comment)) || [],
+      // Quem foi marcado na publicação
+      tags: formatTags(post.tags),
     };
   }
 
@@ -65,7 +68,7 @@ class PostController {
 
       dto.validate();
 
-      const post = await this.postService.createPost(dto, req.user);
+      const post = await this.postService.createPost(dto, req.user, req.body.tags);
 
       res.status(201).json({
         success: true,

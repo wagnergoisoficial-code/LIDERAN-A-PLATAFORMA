@@ -1,4 +1,5 @@
 const { getPrismaClient } = require('../../../config/database');
+const { TAGS_INCLUDE } = require('../../tags/tag.service');
 
 class PostRepository {
   constructor() {
@@ -16,6 +17,7 @@ class PostRepository {
       },
       reactions: { select: { id: true, type: true, userId: true } },
       church: { select: { id: true, name: true } },
+      tags: TAGS_INCLUDE,
     };
   }
 

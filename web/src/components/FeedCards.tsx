@@ -14,6 +14,7 @@ import DateChip from './DateChip';
 import { sendReport } from './ReportButton';
 import Chips from './Chips';
 import { api } from '../services/api';
+import { MentionInput, MentionText, TagItem, TagLine, useMentions } from './Tags';
 
 // Respostas rápidas por baixo do campo de comentário (como nas redes sociais)
 const QUICK_COMMENTS = ['Amém 🙏', 'Glória a Deus!', 'Que bênção!', 'Adorei!', 'Ficou top!', 'Ficou lindo!', 'Deus abençoe!', 'Estou orando por você'];
@@ -34,6 +35,8 @@ export interface Post {
   reactions?: PostReactions; myReactions?: string[];
   // Postado em nome de um setor (Liderança, Secretaria, Vértice, Projeto Ester)
   sector?: string | null;
+  // Pessoas marcadas
+  tags?: TagItem[];
 }
 export interface Prayer {
   id: string; title: string; content: string; isAnswered: boolean; background?: string | null;
@@ -62,6 +65,8 @@ export interface Video {
   // Reações e comentários da comunidade de quem vê
   reactions?: PostReactions; myReactions?: string[];
   comments?: { id: string; content: string; createdAt: string; userId: string; userName: string; userProfileImage?: string | null }[];
+  // Pessoas marcadas (só a comunidade de quem postou vê)
+  tags?: TagItem[];
 }
 export interface PollOption { id: string; text: string; votes: number; percentage: number; hasVoted: boolean }
 export interface Poll {
@@ -202,6 +207,8 @@ interface PostCardProps {
   onDelete: (postId: string) => void;
   onDeleteComment: (postId: string, commentId: string) => void;
   onOpenImage: (src: string) => void;
+  // Página da publicação (aberta pelo aviso de marcação): os comentários já abertos
+  openComments?: boolean;
   // Guardar (só no feed)
   saved?: boolean;
   onSave?: (postId: string) => void;
@@ -244,16 +251,37 @@ const ReactionBar: React.FC<{ mine: string[]; onReact: (type: keyof PostReaction
   );
 };
 
-export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact, onPin, onDelete, onDeleteComment, onDonated, onOpenImage, saved, onSave }) => {
+/** As marcações do cartão, com "Tirar minha marcação" para quem foi marcado. */
+const useTags = (initial: TagItem[] | undefined, me: Me) => {
+  const [tags, setTags] = useState<TagItem[]>(initial || []);
+  useEffect(() => { setTags(initial || []); }, [initial]);
+  const mine = tags.find(t => t.userId === me.id);
+  const untag: MenuAction | null = mine ? {
+    label: 'Tirar minha marcação', icon: 'user', onSelect: async () => {
+      try {
+        await api.untag(mine.id);
+        setTags(list => list.filter(t => t.id !== mine.id));
+        UIkit.notification({ message: 'Marcação tirada', status: 'success', pos: 'top-right' });
+      } catch (err: any) {
+        UIkit.notification({ message: err.message || 'Não foi possível tirar a marcação', status: 'danger', pos: 'top-right' });
+      }
+    },
+  } : null;
+  return { tags, untag };
+};
+
+export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact, onPin, onDelete, onDeleteComment, onDonated, onOpenImage, saved, onSave, openComments }) => {
   const [commentText, setCommentText] = useState('');
   const [sending, setSending] = useState(false);
-  const [showComments, setShowComments] = useState(false);
+  const [showComments, setShowComments] = useState(!!openComments);
   // Foto que já não existe no servidor: some, em vez de deixar uma caixa vazia
   const [imageFailed, setImageFailed] = useState(false);
   const commentInput = useRef<HTMLInputElement>(null);
   const [commentFocus, setCommentFocus] = useState(false);
   const focusComment = useRef(false);
   const report = useReport('post', post.id);
+  const { tags, untag } = useTags(post.tags, me);
+  const mentions = useMentions();
 
   const manager = isManager(me);
   const own = post.userId === me.id;
@@ -306,12 +334,13 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
     if (!text || sending) return;
     setSending(true);
     // O texto só sai do campo se o comentário ficar gravado
-    if (await onComment(post.id, text)) setCommentText('');
+    if (await onComment(post.id, mentions.encode(text))) { setCommentText(''); mentions.reset(); }
     setSending(false);
   };
 
   const actions: MenuAction[] = [];
   if (canPin) actions.push({ label: post.isPinned ? 'Desafixar' : 'Fixar no topo', icon: post.isPinned ? 'unpin' : 'pin', onSelect: () => onPin(post.id, !!post.isPinned) });
+  if (untag) actions.push(untag);
   if (!own) actions.push(report);
   if (canDelete) actions.push({ label: 'Excluir publicação', icon: 'trash', danger: true, onSelect: () => onDelete(post.id) });
 
@@ -329,6 +358,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
         actions={actions}
         menuLabel="Opções da publicação"
       />
+      <TagLine tags={tags} />
 
       {color ? <TextCard color={color} text={post.content.trim()} /> : <ItemText text={post.content} />}
 
@@ -404,7 +434,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
                           <Link to={`/profile/${comment.userId}`} className="comment-author">{comment.userName}</Link>
                           <time className="comment-time" dateTime={comment.createdAt} title={fullDate(comment.createdAt)}>{timeAgo(comment.createdAt)}</time>
                         </div>
-                        <p className="comment-text">{comment.content}</p>
+                        <p className="comment-text"><MentionText text={comment.content} /></p>
                       </div>
                       {(comment.userId === me.id || canPin) && (
                         <button type="button" className="action-btn" aria-label={`Excluir o comentário de ${comment.userName}`} title="Excluir comentário"
@@ -419,8 +449,8 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
               <form className="comment-form" onSubmit={submitComment}>
                 <Avatar name={me.name} profileImage={me.profileImage} size={32} />
                 <div className="comment-form-field">
-                  <input ref={commentInput} type="text" aria-label="Escreva um comentário" placeholder="Escreva um comentário…"
-                    value={commentText} onChange={e => setCommentText(e.target.value)}
+                  <MentionInput inputRef={commentInput} mentions={mentions} type="text" aria-label="Escreva um comentário" placeholder="Escreva um comentário… (@ para marcar)"
+                    value={commentText} onChange={setCommentText}
                     onFocus={() => setCommentFocus(true)}
                     // Pausa curta: no telemóvel o toque num chip tira o foco antes do clique
                     onBlur={() => window.setTimeout(() => setCommentFocus(document.activeElement === commentInput.current), 200)} />
@@ -551,6 +581,7 @@ const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
   const [sending, setSending] = useState(false);
   const [focus, setFocus] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const mentions = useMentions();
   const manager = isManager(me);
   const reacted = REACTIONS.filter(r => reactions[r.type] > 0);
   const fail = (err: any, fallback: string) => UIkit.notification({ message: err?.message || fallback, status: 'danger', pos: 'top-right' });
@@ -573,9 +604,10 @@ const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
     if (!t || sending) return;
     setSending(true);
     try {
-      const res = await api.commentVideo(video.id, t);
+      const res = await api.commentVideo(video.id, mentions.encode(t));
       setComments(c => [...c, res.data]);
       setText('');
+      mentions.reset();
     } catch (err) { fail(err, 'Não foi possível comentar'); } finally { setSending(false); }
   };
   const remove = async (id: string) => {
@@ -626,7 +658,7 @@ const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
                       <Link to={`/profile/${c.userId}`} className="comment-author">{c.userName}</Link>
                       <time className="comment-time" dateTime={c.createdAt} title={fullDate(c.createdAt)}>{timeAgo(c.createdAt)}</time>
                     </div>
-                    <p className="comment-text">{c.content}</p>
+                    <p className="comment-text"><MentionText text={c.content} /></p>
                   </div>
                   {(c.userId === me.id || manager) && (
                     <button type="button" className="action-btn" aria-label={`Excluir o comentário de ${c.userName}`} title="Excluir comentário" onClick={() => remove(c.id)}>
@@ -640,8 +672,8 @@ const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
           <form className="comment-form" onSubmit={send}>
             <Avatar name={me.name} profileImage={me.profileImage} size={32} />
             <div className="comment-form-field">
-              <input ref={input} type="text" aria-label="Escreva um comentário" placeholder="Escreva um comentário…" maxLength={1000}
-                value={text} onChange={e => setText(e.target.value)} onFocus={() => setFocus(true)}
+              <MentionInput inputRef={input} mentions={mentions} type="text" aria-label="Escreva um comentário" placeholder="Escreva um comentário… (@ para marcar)" maxLength={1000}
+                value={text} onChange={setText} onFocus={() => setFocus(true)}
                 onBlur={() => window.setTimeout(() => setFocus(document.activeElement === input.current), 200)} />
               <button type="submit" className="action-btn comment-send" aria-label="Enviar comentário" disabled={!text.trim() || sending}>
                 <Icon name="send" size={18} />
@@ -675,6 +707,7 @@ export const isPinnedVideo = (video: Video, me: Me) => !!video.pinnedAt && video
 export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDelete, onPin, linkAll }) => {
   const [playing, setPlaying] = useState(false);
   const report = useReport('video', video.id);
+  const { tags, untag } = useTags(video.tags, me);
   const own = video.author?.id === me.id;
   const sameChurch = !!video.church && video.church.id === me.churchId;
   const leaderHere = isManager(me) && (sameChurch || me.role === 'admin');
@@ -685,6 +718,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
   if (onPin && leaderHere && video.status === 'approved') {
     actions.push({ label: video.pinnedAt ? 'Desafixar' : 'Fixar no topo', icon: video.pinnedAt ? 'unpin' : 'pin', onSelect: () => onPin(video, !video.pinnedAt) });
   }
+  if (untag) actions.push(untag);
   if (video.status === 'approved' && !own) actions.push(report);
   if (canDelete) actions.push({ label: 'Apagar vídeo', icon: 'trash', danger: true, onSelect: () => onDelete(video) });
   const category = VIDEO_CATEGORIES[video.category] || 'Vídeo';
@@ -701,6 +735,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
         actions={actions}
         menuLabel="Opções do vídeo"
       />
+      <TagLine tags={tags} />
       <h3 className="post-title">{video.title}</h3>
       <ItemText text={video.description} />
       <div className={`post-video${short ? ' is-short' : ''}`}>

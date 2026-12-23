@@ -12,6 +12,8 @@ const { dueBirthdays } = require('../../../shared/utils/birthday.util');
 const points = require('../../points/points.service');
 const { getPrismaClient } = require('../../../config/database');
 const { SECTORS, canPostAs } = require('../../../shared/utils/sector.util');
+const tags = require('../../tags/tag.service');
+const { plainText } = require('../../../shared/utils/mentions');
 
 
 const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
@@ -22,7 +24,7 @@ class PostService {
     this.commentRepository = commentRepository;
   }
 
-  async createPost(createPostDto, user) {
+  async createPost(createPostDto, user, tagIds = null) {
     const churchId = requireChurch(user);
     const donation = createPostDto.isDonation;
 
@@ -64,6 +66,11 @@ class PostService {
     // Post do setor é oficial: não conta para o campeonato
     if (!sector) await points.award({ userId: user.id, action: 'publicacao', refId: post.id });
 
+    // Marcar pessoas: cada uma recebe aviso no celular; a publicação volta já com as marcações
+    if (!donation && tagIds) {
+      const made = await tags.tagOn(user, 'post', post.id, tagIds, { photo: !!post.imageUrl, label: post.content });
+      if (made.length) return (await this.postRepository.findById(post.id)) || post;
+    }
     return post;
   }
 
@@ -107,8 +114,10 @@ class PostService {
   async addComment(createCommentDto, user) {
     const post = await this.getPostById(createCommentDto.postId, user);
 
+    // @menções: só valem as pessoas da comunidade (as outras viram texto simples)
+    const mention = await tags.prepareMentions(user, createCommentDto.content);
     const comment = await this.commentRepository.create({
-      content: createCommentDto.content,
+      content: mention.text,
       postId: post.id,
       userId: user.id,
     });
@@ -119,11 +128,12 @@ class PostService {
       await notifyUser(post.userId, {
         type: 'new_comment',
         title: `${user.name} comentou sua publicação`,
-        body: preview(comment.content),
+        body: preview(plainText(comment.content)),
         linkId: post.id,
         linkType: 'post',
       });
     }
+    await tags.notifyMentions(user, mention.ids, { skip: [post.userId], text: comment.content, linkId: post.id, linkType: 'tag_post' });
 
     return comment;
   }

@@ -21,6 +21,7 @@ import AdminLogin from './pages/admin/AdminLogin';
 import { AdminLayout, AdminOverview, AdminLeaders, AdminChurches, AdminPeople } from './pages/admin/Admin';
 import Feed from './pages/Feed';
 import Posts from './pages/Posts';
+import PostPage from './pages/PostPage';
 import Community from './pages/Community';
 import Videos from './pages/Videos';
 import Reels from './pages/Reels';
@@ -370,6 +371,9 @@ export const Notifications: React.FC = () => {
       setUnreadCount(prev => Math.max(0, prev - 1));
     }
     const to = n.linkType === 'conversation' && n.linkId ? `/messages?c=${n.linkId}`
+      // Marcação e @menção: abre a publicação ou o vídeo certo
+      : n.linkType === 'tag_post' && n.linkId ? `/post/${n.linkId}`
+      : n.linkType === 'tag_video' && n.linkId ? `/videos?v=${encodeURIComponent(n.linkId)}`
       : n.linkType ? (user?.role === 'admin' && ADMIN_NOTIFICATION_ROUTES[n.linkType]) || NOTIFICATION_ROUTES[n.linkType] : undefined;
     if (to) {
       setOpen(false);
@@ -740,6 +744,7 @@ export default function App() {
       <Route path="/dashboard" element={<Navigate to="/painel/lideranca" replace />} />
       <Route path="/" element={<PrivateRoute><Feed /></PrivateRoute>} />
       <Route path="/posts" element={<PrivateRoute><Posts /></PrivateRoute>} />
+      <Route path="/post/:id" element={<PrivateRoute><PostPage /></PrivateRoute>} />
       <Route path="/comunidade" element={<PrivateRoute><Community /></PrivateRoute>} />
       <Route path="/ideias" element={<PrivateRoute><Ideas /></PrivateRoute>} />
       <Route path="/chama" element={<PrivateRoute><Chama /></PrivateRoute>} />

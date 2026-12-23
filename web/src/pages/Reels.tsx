@@ -7,6 +7,7 @@ import Icon from '../components/Icon';
 import type { Video } from '../components/FeedCards';
 import { VIDEO_CATEGORIES } from '../lib/youtube';
 import { announcePoints } from '../components/Scoreboard';
+import { MentionInput, MentionText, TagLine, useMentions } from '../components/Tags';
 
 // Reels: os vídeos em pé (curtos), um por tela. Arrasta para cima para o próximo; toca sozinho.
 type Comment = NonNullable<Video['comments']>[number];
@@ -81,6 +82,7 @@ const Reel: React.FC<{
           <span className="reel-chip">{VIDEO_CATEGORIES[video.category] || 'Vídeo'}</span>
         </span>
         <p className="reel-title">{video.title}</p>
+        <TagLine tags={video.tags} className="is-dark" />
         {video.description && <p className="reel-desc">{video.description}</p>}
       </div>
 
@@ -109,6 +111,7 @@ const Reels: React.FC = () => {
   const [muted, setMuted] = useState(false);
   const [open, setOpen] = useState<Video | null>(null);
   const [text, setText] = useState('');
+  const mentions = useMentions();
   const [sending, setSending] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -169,12 +172,13 @@ const Reels: React.FC = () => {
     if (!t || sending || !open) return;
     setSending(true);
     try {
-      const res = await api.commentVideo(open.id, t);
+      const res = await api.commentVideo(open.id, mentions.encode(t));
       const c = res.data as Comment;
       open.comments = [...(open.comments || []), c];
       setOpen({ ...open });
       setList(l => (l || []).map(v => (v.id === open.id ? { ...v, comments: open.comments } : v)));
       setText('');
+      mentions.reset();
       announcePoints();
     } catch { /* aviso abaixo */ } finally { setSending(false); }
   };
@@ -218,14 +222,14 @@ const Reels: React.FC = () => {
               {(open.comments || []).map(c => (
                 <li key={c.id}>
                   <Avatar name={c.userName} profileImage={c.userProfileImage} size={30} />
-                  <span className="story-comment-body"><strong>{firstName(c.userName)}</strong> {c.content}</span>
+                  <span className="story-comment-body"><strong>{firstName(c.userName)}</strong> <MentionText text={c.content} /></span>
                 </li>
               ))}
             </ul>
           )}
           {user?.churchId && (
             <form className="story-comment-form" onSubmit={send}>
-              <input className="form-input" aria-label="Escreva um comentário" placeholder="Escreva um comentário…" maxLength={1000} value={text} onChange={e => setText(e.target.value)} />
+              <MentionInput className="form-input" mentions={mentions} aria-label="Escreva um comentário" placeholder="Comentar… (@ para marcar)" maxLength={1000} value={text} onChange={setText} />
               <button type="submit" className="uk-button uk-button-primary" disabled={!text.trim() || sending} aria-label="Enviar comentário"><Icon name="send" size={18} /></button>
             </form>
           )}

@@ -16,6 +16,7 @@ import { cargoTitleLabel, titlesOf, MAX_TITLES } from '../lib/cargoTitles';
 import CargoTitleOptions from '../components/CargoTitleOptions';
 import { FlameProfile } from '../components/Flame';
 import { TreeProfile } from '../components/Tree';
+import { ProfileTags } from '../components/Tags';
 
 /** No meu perfil: pedir mais um cargo (até 3). A liderança aprova em Painel → Cargos. */
 const AskAnotherCargo: React.FC<{ titles: string[] }> = ({ titles }) => {
@@ -430,6 +431,9 @@ const Profile = () => {
           </div>
         </form>
       )}
+
+      {/* Marcações: fotos e vídeos em que a pessoa foi marcada */}
+      {!isEditing && <ProfileTags userId={profile.id} own={isOwnProfile} />}
 
       {/* Distintivos */}
       {profile.achievements?.length > 0 && (
