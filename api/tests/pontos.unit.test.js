@@ -27,10 +27,20 @@ jest.mock('../src/config/database', () => {
       updateMany: async ({ where, data }) => { db.events.filter((e) => match(e, where)).forEach((e) => Object.assign(e, data)); },
       aggregate: async ({ where }) => ({ _sum: { points: db.events.filter((e) => match(e, where)).reduce((n, e) => n + e.points, 0) || null } }),
       groupBy: async ({ by, where, take }) => {
-        const key = by[0]; const sums = {};
-        db.events.filter((e) => match(e, where)).forEach((e) => { sums[e[key]] = (sums[e[key]] || 0) + e.points; });
-        const rows = Object.entries(sums).map(([k, v]) => ({ [key]: k, _sum: { points: v } })).sort((a, b) => b._sum.points - a._sum.points);
+        const sums = {};
+        db.events.filter((e) => match(e, where)).forEach((e) => { const k = JSON.stringify(by.map((b) => e[b])); sums[k] = (sums[k] || 0) + e.points; });
+        const rows = Object.entries(sums).map(([k, v]) => {
+          const row = { _sum: { points: v } };
+          JSON.parse(k).forEach((val, i) => { row[by[i]] = val; });
+          return row;
+        }).sort((a, b) => b._sum.points - a._sum.points);
         return take ? rows.slice(0, take) : rows;
+      },
+      findMany: async ({ where, distinct }) => {
+        const rows = db.events.filter((e) => match(e, where));
+        if (!distinct) return rows;
+        const seen = new Set();
+        return rows.filter((e) => { const k = distinct.map((d) => e[d]).join('|'); if (seen.has(k)) return false; seen.add(k); return true; });
       },
     },
   };
@@ -108,4 +118,48 @@ test('conta suspensa ou de responsável não pontua', async () => {
   db.users.push({ id: 'pai', churchId: 'c1', role: 'guardian', status: 'active' }, { id: 'sus', churchId: 'c1', role: 'member', status: 'suspended' });
   expect(await points.award({ userId: 'pai', action: 'voto', refId: 'x', now: LATE })).toBeNull();
   expect(await points.award({ userId: 'sus', action: 'voto', refId: 'x', now: LATE })).toBeNull();
+});
+
+// Curtir, story e Missão do dia (publicar + curtir + story + Bíblia no mesmo dia)
+const DAY = new Date(Date.UTC(2026, 11, 20, 17, 0)); // 20/12/2026 meio-dia em Connecticut
+
+test('curtir dá 1 ponto, uma vez por publicação, até 5 por dia', async () => {
+  for (let i = 1; i <= 6; i++) await points.award({ userId: 'ana', action: 'curtida', refId: `post${i}`, now: DAY });
+  await points.award({ userId: 'ana', action: 'curtida', refId: 'post1', now: DAY }); // descurtiu e curtiu de novo
+  expect(db.events.filter((e) => e.action === 'curtida')).toHaveLength(5);
+});
+
+test('story dá 2 pontos, 1 por dia', async () => {
+  expect(await points.award({ userId: 'ana', action: 'story', refId: 's1', now: DAY })).toMatchObject({ points: 2 });
+  expect(await points.award({ userId: 'ana', action: 'story', refId: 's2', now: DAY })).toBeNull();
+});
+
+test('Missão do dia: +5 quando fecha as quatro ações no mesmo dia (uma vez)', async () => {
+  await points.award({ userId: 'bia', action: 'publicacao', refId: 'p1', now: DAY });
+  await points.award({ userId: 'bia', action: 'curtida', refId: 'p9', now: DAY });
+  await points.award({ userId: 'bia', action: 'story', refId: 's1', now: DAY });
+  expect(db.events.some((e) => e.action === 'missao')).toBe(false);
+  const last = await points.award({ userId: 'bia', action: 'biblia', refId: 'gn:1:2026-12-20', day: '2026-12-20', now: DAY });
+  expect(last).toMatchObject({ points: 2 + 5, mission: true });
+  await points.award({ userId: 'bia', action: 'curtida', refId: 'p8', now: DAY });
+  expect(db.events.filter((e) => e.action === 'missao')).toHaveLength(1);
+  // apagou o story que fechava a missão: a missão sai junto
+  await points.revoke({ userId: 'bia', action: 'story', refId: 's1' });
+  expect(db.events.some((e) => e.action === 'missao')).toBe(false);
+});
+
+test('Campeonato do ano: o mês zera, mas os pontos somam na temporada (dez/2026 a dez/2027)', async () => {
+  db.events.push(
+    { userId: 'ana', churchId: 'c1', congregationId: 'sede', action: 'presenca', refId: 'a', day: '2026-12-05', points: 30 },
+    { userId: 'bia', churchId: 'c1', congregationId: 'wtb', action: 'presenca', refId: 'b', day: '2026-12-06', points: 20 },
+    { userId: 'bia', churchId: 'c1', congregationId: 'wtb', action: 'presenca', refId: 'c', day: '2027-01-10', points: 25 },
+  );
+  const board = await points.scoreboard({ id: 'bia', churchId: 'c1', congregationId: 'wtb' }, { now: new Date(Date.UTC(2027, 1, 3, 17)) });
+  expect(board.churches.find((c) => c.id === 'wtb').points).toBe(0); // fevereiro começou do zero
+  expect(board.season.start).toBe('2026-12');
+  expect(board.season.end).toBe('2027-12');
+  expect(board.season.churches.find((c) => c.id === 'wtb')).toMatchObject({ points: 45, monthsWon: 1 });
+  expect(board.season.churches.find((c) => c.id === 'sede')).toMatchObject({ points: 30, monthsWon: 1 });
+  expect(board.season.months.map((m) => [m.month, m.winnerId])).toEqual([['2026-12', 'sede'], ['2027-01', 'wtb']]);
+  expect(points.seasonOf('2028-03')).toEqual({ start: '2028-01', end: '2028-12' });
 });

@@ -535,7 +535,7 @@ const Feed = () => {
     patchPost(postId, p => apply(p, !hasReacted));
     try {
       if (hasReacted) await api.removeReaction(postId, type);
-      else await api.reactToPost(postId, type);
+      else { await api.reactToPost(postId, type); announcePoints(); }
     } catch (err: any) {
       patchPost(postId, p => apply(p, hasReacted));
       notify(err.message || 'Não foi possível reagir');

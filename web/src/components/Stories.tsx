@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
+import { announcePoints } from './Scoreboard';
 
 /* ─── Tipos (o que o servidor devolve) ──────────────────────── */
 interface Person { id: string; name: string; profileImage?: string | null }
@@ -193,8 +194,10 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
           return;
         }
       }
-      await api.createStory({ text: text.trim(), bg, ...(music?.id && { musicSource: music.source, musicId: music.id }) }, image);
-      notify('Story publicado', 'success');
+      const res = await api.createStory({ text: text.trim(), bg, ...(music?.id && { musicSource: music.source, musicId: music.id }) }, image);
+      const got = res?.data?.points || 0;
+      notify(got ? `Story publicado · +${got} pontos` : 'Story publicado', 'success');
+      if (got) announcePoints();
       onDone();
       onClose();
     } catch (err: any) {

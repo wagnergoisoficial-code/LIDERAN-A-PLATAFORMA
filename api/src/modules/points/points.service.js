@@ -21,6 +21,10 @@ const RULES = {
   pergunta: { points: 3, cap: 1, group: 'pergunta', label: 'Responder a pergunta do dia' },
   live: { points: 10, cap: 2, group: 'live', label: 'Digitar a palavra-código da live' },
   // Chama Viva: cada dia aceso da dupla e os marcos (7, 21, 40 e 100 dias)
+  curtida: { points: 1, cap: 5, group: 'curtida', label: 'Curtir a publicação de alguém' },
+  story: { points: 2, cap: 1, group: 'story', label: 'Postar um story' },
+  // Missão do dia: publicar, curtir, postar story e ler a Bíblia no mesmo dia
+  missao: { points: 5, cap: 1, group: 'missao', label: 'Missão do dia: publicar, curtir, story e Bíblia no mesmo dia' },
   chama: { points: 2, cap: 1, group: 'chama', label: 'Dia de Chama Viva acesa (dupla)' },
   chama_7: { points: 10, cap: 1, group: 'chama_marco', label: 'Chama Viva: 7 dias' },
   chama_21: { points: 25, cap: 1, group: 'chama_marco', label: 'Chama Viva: 21 dias' },
@@ -52,6 +56,13 @@ const previousMonth = (month) => {
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
 };
 
+// As quatro ações da Missão do dia
+const MISSION = ['publicacao', 'curtida', 'story', 'biblia'];
+const missionDone = async (userId, day) => {
+  const done = await prisma().pointEvent.findMany({ where: { userId, day, action: { in: MISSION } }, select: { action: true }, distinct: ['action'] });
+  return done.length === MISSION.length;
+};
+
 /**
  * Dá os pontos de uma ação (uma vez por refId). day: o dia a que o ponto pertence (ex.: o dia do culto).
  * Devolve { points, congregation } ou null se não deu (limite do dia, repetido, sem comunidade…).
@@ -75,7 +86,13 @@ const award = async ({ userId, action, refId, day = null, now = new Date() }) =>
         userId, churchId: user.churchId, congregationId: user.congregationId || null,
       },
     });
-    return { points: rule.points, congregation: user.congregation?.name || null };
+    const result = { points: rule.points, congregation: user.congregation?.name || null };
+    // Fechou as quatro ações do dia: ganha a Missão do dia (uma vez por dia)
+    if (MISSION.includes(action) && await missionDone(userId, when)) {
+      const bonus = await award({ userId, action: 'missao', refId: `missao:${when}`, day: when, now });
+      if (bonus) { result.points += bonus.points; result.mission = true; }
+    }
+    return result;
   } catch (error) {
     if (error?.code !== 'P2002') console.error('Não foi possível dar os pontos:', action, error.message);
     return null;
@@ -86,7 +103,14 @@ const award = async ({ userId, action, refId, day = null, now = new Date() }) =>
 const revoke = async ({ userId, action, refId }) => {
   if (!userId || !refId) return;
   try {
+    const gone = await prisma().pointEvent.findMany({ where: { userId, action, refId: String(refId) }, select: { day: true } });
     await prisma().pointEvent.deleteMany({ where: { userId, action, refId: String(refId) } });
+    // Apagou a publicação (ou o story) que fechava a Missão do dia: a missão sai junto
+    if (MISSION.includes(action)) {
+      for (const { day } of gone) {
+        if (!(await missionDone(userId, day))) await prisma().pointEvent.deleteMany({ where: { userId, action: 'missao', refId: `missao:${day}` } });
+      }
+    }
   } catch (error) {
     console.error('Não foi possível tirar os pontos:', action, error.message);
   }
@@ -113,12 +137,55 @@ const totalsByCongregation = async (churchId, month) => {
   return Object.fromEntries(rows.map((r) => [r.congregationId, r._sum.points || 0]));
 };
 
+const nextMonth = (month) => {
+  const [y, m] = month.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+};
+
+// Campeonato do ano: o placar zera todo mês, mas os pontos ficam guardados e somam até dezembro.
+// A 1ª temporada começou no lançamento (dezembro de 2026) e vai até dezembro de 2027; depois, de janeiro a dezembro.
+const seasonOf = (month) => {
+  if (month <= '2027-12') return { start: '2026-12', end: '2027-12' };
+  const y = month.slice(0, 4);
+  return { start: `${y}-01`, end: `${y}-12` };
+};
+
+/** Soma do ano por igreja e a campeã de cada mês que já terminou. */
+const season = async (churchId, congregations, current) => {
+  const { start, end } = seasonOf(current);
+  const rows = await prisma().pointEvent.groupBy({
+    by: ['congregationId', 'day'],
+    where: { churchId, day: { gte: `${start}-01`, lt: `${nextMonth(end)}-01` }, congregationId: { not: null } },
+    _sum: { points: true },
+  });
+  const total = {};
+  const byMonth = {};
+  for (const r of rows) {
+    const pts = r._sum.points || 0;
+    const m = r.day.slice(0, 7);
+    total[r.congregationId] = (total[r.congregationId] || 0) + pts;
+    byMonth[m] = byMonth[m] || {};
+    byMonth[m][r.congregationId] = (byMonth[m][r.congregationId] || 0) + pts;
+  }
+  const months = [];
+  for (let m = start; m < current && m <= end; m = nextMonth(m)) {
+    const best = congregations
+      .map((c) => ({ id: c.id, name: c.name, points: byMonth[m]?.[c.id] || 0 }))
+      .sort((a, b) => b.points - a.points)[0];
+    if (best && best.points > 0) months.push({ month: m, winnerId: best.id, winner: best.name, points: best.points });
+  }
+  const churches = congregations
+    .map((c) => ({ id: c.id, name: c.name, points: total[c.id] || 0, monthsWon: months.filter((x) => x.winnerId === c.id).length }))
+    .sort((a, b) => b.points - a.points || b.monthsWon - a.monthsWon || a.name.localeCompare(b.name));
+  return { start, end, churches, months };
+};
+
 /** Placar do mês: as igrejas, os pontos de quem vê, os 3 jovens com mais pontos e a campeã do mês passado. */
 const scoreboard = async (user, { month, now = new Date() } = {}) => {
   const churchId = requireChurch(user);
   const current = month && MONTH.test(month) ? month : monthOf(now);
   const congregations = await prisma().congregation.findMany({ where: { churchId }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
-  const [totals, lastTotals, mine, top] = await Promise.all([
+  const [totals, lastTotals, mine, top, year] = await Promise.all([
     totalsByCongregation(churchId, current),
     totalsByCongregation(churchId, previousMonth(current)),
     prisma().pointEvent.aggregate({ where: { userId: user.id, day: monthBounds(current) }, _sum: { points: true } }),
@@ -126,6 +193,7 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
       by: ['userId'], where: { churchId, day: monthBounds(current) }, _sum: { points: true },
       orderBy: { _sum: { points: 'desc' } }, take: 3,
     }),
+    season(churchId, congregations, current),
   ]);
 
   const churches = congregations
@@ -146,6 +214,7 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
     top: top.map((t) => ({ ...people.find((p) => p.id === t.userId), points: t._sum.points || 0 })).filter((t) => t.id),
     lastChampion: champ && champ.points > 0 ? { name: champ.name, points: champ.points, month: previousMonth(current) } : null,
     rules: Object.values(RULES).map(({ label, points, cap, group }) => ({ label, points, cap, shared: group === 'interacao' })),
+    season: year,
   };
 };
 
@@ -186,4 +255,4 @@ const me = async (user, { now = new Date() } = {}) => {
   };
 };
 
-module.exports = { RULES, award, revoke, claimForCongregation, scoreboard, reset, me, dayOf, monthOf, monthBounds };
+module.exports = { RULES, MISSION, award, revoke, claimForCongregation, scoreboard, reset, me, dayOf, monthOf, monthBounds, seasonOf };

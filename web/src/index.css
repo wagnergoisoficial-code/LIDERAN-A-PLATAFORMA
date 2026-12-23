@@ -4639,6 +4639,7 @@ button.year-event:hover { background: var(--bg-surface); }
 .prophetic-person:hover { background: var(--bg-surface); }
 .prophetic-to { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px; border-radius: 12px; background: var(--bg-surface); }
 .prophetic-to > span { flex: 1; display: flex; flex-direction: column; }
+.score-trophies { display: block; font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
 .church-ask { border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 .church-ask-options { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
 .church-ask-options .uk-button { flex: 1 1 auto; text-transform: none; }

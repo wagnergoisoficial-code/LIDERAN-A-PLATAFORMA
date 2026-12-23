@@ -174,6 +174,9 @@ class PostService {
     const previous = await this.postRepository.countUserReactions(postId, user.id);
     const reaction = await this.postRepository.upsertReaction(postId, user.id, type);
 
+    // Curtir a publicação de alguém: 1 ponto, uma vez por publicação (descurtir e curtir de novo não soma)
+    if (previous === 0 && post.userId !== user.id) await points.award({ userId: user.id, action: 'curtida', refId: post.id });
+
     // Só a primeira reação de cada pessoa gera notificação
     if (previous === 0 && post.userId !== user.id) {
       await notifyUser(post.userId, {

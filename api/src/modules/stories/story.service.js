@@ -2,6 +2,7 @@
 // Todos os jovens da comunidade postam; quem postou vê quem viu. Passadas 24 horas, o story e a
 // foto são apagados do banco. Quem postou e a liderança podem apagar antes.
 const { getPrismaClient } = require('../../config/database');
+const points = require('../points/points.service');
 const { requireChurch, canManageChurch } = require('../../shared/utils/church.util');
 const { ValidationError, ForbiddenError, NotFoundError } = require('../../shared/errors/AppError');
 
@@ -188,7 +189,8 @@ const create = async (user, { text, bg, musicSource, musicId } = {}, imageUrl = 
       },
     });
     const { musicSource: _s, musicTitle: _t, musicArtist: _a, musicUrl: _u, musicLicense: _l, musicLicenseUrl: _lu, musicSourceUrl: _su, ...story } = created;
-    return { ...story, music: musicOf(created) };
+    const got = await points.award({ userId: user.id, action: 'story', refId: created.id, now });
+    return { ...story, music: musicOf(created), points: got?.points || 0 };
   } catch (error) {
     // Story recusado: a foto que já tinha sido guardada não fica perdida no banco
     if (imageUrl) await dropImage(imageUrl);
@@ -239,6 +241,8 @@ const remove = async (user, id, now = new Date()) => {
   }
   await prisma().story.deleteMany({ where: { id: story.id } });
   await dropImage(story.imageUrl);
+  // Quem postou apagou: os pontos do story saem (o story que sai sozinho em 24 horas continua valendo)
+  await points.revoke({ userId: story.authorId, action: 'story', refId: story.id });
   return { removed: true };
 };
 

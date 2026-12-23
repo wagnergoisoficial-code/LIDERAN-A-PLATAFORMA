@@ -18,6 +18,12 @@ interface Board {
   top: { id: string; name: string; profileImage?: string | null; points: number }[];
   lastChampion: { name: string; points: number; month: string } | null;
   rules: { label: string; points: number; cap: number; shared?: boolean }[];
+  season?: {
+    start: string;
+    end: string;
+    churches: { id: string; name: string; points: number; monthsWon: number }[];
+    months: { month: string; winnerId: string; winner: string; points: number }[];
+  };
 }
 
 const MEDALS = ['🥇', '🥈', '🥉'];
@@ -50,7 +56,7 @@ const ResetPoints: React.FC = () => {
   };
   return (
     <form className="score-reset" onSubmit={reset}>
-      <p><strong>Zerar todos os pontos?</strong> O placar das igrejas e os pontos de cada jovem voltam a zero. Não dá para desfazer.</p>
+      <p><strong>Zerar todos os pontos?</strong> O placar das igrejas, o Campeonato do ano e os pontos de cada jovem voltam a zero. Não dá para desfazer.</p>
       <label className="anon-toggle" style={{ marginBottom: '10px' }}>
         <input type="checkbox" checked={flame} onChange={e => setFlame(e.target.checked)} />
         <span><strong>Apagar também os testes da Chama Viva</strong><span className="form-hint">Duplas, convites e chamas: todos começam do zero.</span></span>
@@ -65,6 +71,8 @@ const ResetPoints: React.FC = () => {
   );
 };
 const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'long' });
+// "2026-12" → "dez/2026"
+const monthShort = (month: string) => `${new Date(`${month}-15T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}/${month.slice(0, 4)}`;
 
 // "UMADBRÁS Sede", "UMADBRÁS Waterbury"… → "Sede", "Waterbury" (o que todas têm em comum sai, para caber)
 const shortNames = (names: string[]) => {
@@ -147,6 +155,25 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
         </div>
       )}
 
+      {board.season && (
+        <>
+          <h3 className="score-h">Campeonato do ano · {monthShort(board.season.start)} a {monthShort(board.season.end)}</h3>
+          <ol className="score-list score-season">
+            {board.season.churches.map((c, i) => (
+              <li key={c.id} className={`score-row${c.id === mine ? ' is-mine' : ''}`}>
+                <span className="score-pos" aria-hidden="true">{`${i + 1}º`}</span>
+                <span className="score-body">
+                  <span className="score-name">{c.name}</span>
+                  {c.monthsWon > 0 && <span className="score-trophies">{'🏆'.repeat(Math.min(c.monthsWon, 12))} {c.monthsWon === 1 ? 'campeã de 1 mês' : `campeã de ${c.monthsWon} meses`}</span>}
+                </span>
+                <span className="score-points">{c.points}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="form-hint">Os pontos de cada mês ficam guardados e somam aqui. Em {monthShort(board.season.end)} sai a campeã do ano.</p>
+        </>
+      )}
+
       {board.top.length > 0 && (
         <>
           <h3 className="score-h">Destaques do mês</h3>
@@ -164,7 +191,7 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
           <li key={r.label}><span>{r.label}</span><strong>+{r.points}</strong><span className="faint">{r.shared ? `até ${r.cap}× por dia, somando comentários e orações` : `até ${r.cap}× por dia`}</span></li>
         ))}
       </ul>
-      <p className="form-hint">O placar zera todo dia 1. {board.lastChampion ? `Campeã de ${monthName(board.lastChampion.month)}: ${board.lastChampion.name} (${board.lastChampion.points} pontos).` : ''}</p>
+      <p className="form-hint">O placar do mês zera todo dia 1; os pontos continuam no Campeonato do ano. {board.lastChampion ? `Campeã de ${monthName(board.lastChampion.month)}: ${board.lastChampion.name} (${board.lastChampion.points} pontos).` : ''}</p>
       {(user?.role === 'leader' || user?.role === 'admin') && <ResetPoints />}
     </div>
   );
