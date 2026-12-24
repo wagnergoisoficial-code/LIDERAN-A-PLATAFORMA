@@ -29,11 +29,11 @@ const MoreButton: React.FC = () => {
   return (
     <>
       <button type="button" className={`icon-btn more-btn${open === 'menu' ? ' is-active' : ''}`} aria-label="Mais" title="Mais" aria-haspopup="dialog" onClick={() => setOpen('menu')}>
-        {/* Três pontos cheios e grandes (o ícone de linha ficava fino e pequeno demais) */}
-        <svg className="more-dots" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
-          <circle cx="5" cy="13" r="2.8" fill="currentColor" />
-          <circle cx="13" cy="13" r="2.8" fill="currentColor" />
-          <circle cx="21" cy="13" r="2.8" fill="currentColor" />
+        {/* Três risquinhos grossos (☰): bem visível no topo */}
+        <svg className="more-bars" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+          <rect x="3" y="5" width="20" height="3.4" rx="1.7" fill="currentColor" />
+          <rect x="3" y="11.3" width="20" height="3.4" rx="1.7" fill="currentColor" />
+          <rect x="3" y="17.6" width="20" height="3.4" rx="1.7" fill="currentColor" />
         </svg>
       </button>
 
