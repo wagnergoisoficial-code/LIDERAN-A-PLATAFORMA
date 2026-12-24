@@ -18,6 +18,7 @@ import { FlameCard } from '../components/Flame';
 import { TreeFeedCard } from '../components/Tree';
 import StoriesBar from '../components/Stories';
 import { RadioStrip } from '../components/Radio';
+import VideoStrip from '../components/VideoStrip';
 import ChallengeCard from '../components/Challenge';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
@@ -794,6 +795,9 @@ const Feed = () => {
 
         {/* Stories de 24 horas (foto ou texto) */}
         {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <StoriesBar />}
+
+        {/* Vídeos mais novos lado a lado: nenhum some no meio das publicações */}
+        {user.role !== 'guardian' && <VideoStrip videos={extras.videos} />}
 
         {/* Rádio Fourux: "Ouvir agora" (só aparece com o link da rádio posto pela administração) */}
         {user.role !== 'guardian' && <RadioStrip />}
