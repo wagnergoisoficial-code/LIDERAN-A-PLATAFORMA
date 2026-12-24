@@ -562,6 +562,9 @@ export const api = {
   getPost: (id: string) => request(`/posts/${id}`),
   // Marcar pessoas
   getTagPeople: () => request('/tags/people'),
+  // Pontos de cada jovem (liderança e secretaria)
+  getMemberPoints: () => request('/points/members'),
+  getMemberPointsDetail: (id: string) => request(`/points/members/${encodeURIComponent(id)}`),
   getUserTags: (userId: string) => request(`/tags/user/${encodeURIComponent(userId)}`),
   untag: (id: string) => request(`/tags/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 

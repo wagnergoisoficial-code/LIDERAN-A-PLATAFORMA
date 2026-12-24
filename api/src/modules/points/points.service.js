@@ -2,7 +2,7 @@
 // para a igreja dele. Limites por dia impedem trapaça; o placar é do mês (zera no dia 1).
 // Dar ponto nunca pode estragar a ação principal: erros aqui ficam só no registo.
 const { getPrismaClient } = require('../../config/database');
-const { requireChurch, canManageChurch } = require('../../shared/utils/church.util');
+const { requireChurch, canManageChurch, hasCargo } = require('../../shared/utils/church.util');
 const { ValidationError, ForbiddenError } = require('../../shared/errors/AppError');
 
 const TIME_ZONE = 'America/New_York';
@@ -288,4 +288,61 @@ const me = async (user, { now = new Date() } = {}) => {
   };
 };
 
-module.exports = { RULES, MISSION, award, revoke, claimForCongregation, scoreboard, reset, me, dayOf, monthOf, monthBounds, seasonOf, teamsOf };
+/* ─── Pontos de cada jovem (liderança e secretaria) ──────────── */
+const staffChurch = async (user) => {
+  const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
+  if (!church || !hasCargo(user, church, 'secretario')) throw new ForbiddenError('Só a liderança e a secretaria veem os pontos de cada jovem');
+  return church;
+};
+
+/** A lista: cada jovem com os pontos do mês, de hoje e a igreja (sem igreja: não entra no placar). */
+const members = async (user, { now = new Date() } = {}) => {
+  const church = await staffChurch(user);
+  const month = monthOf(now);
+  const today = dayOf(now);
+  const [people, byMonth, byToday, lastAt] = await Promise.all([
+    prisma().user.findMany({
+      where: { churchId: church.id, status: 'active', role: { in: ['member', 'leader'] } },
+      select: { id: true, name: true, profileImage: true, congregation: { select: { name: true } } },
+      orderBy: { name: 'asc' },
+    }),
+    prisma().pointEvent.groupBy({ by: ['userId'], where: { churchId: church.id, day: monthBounds(month) }, _sum: { points: true } }),
+    prisma().pointEvent.groupBy({ by: ['userId'], where: { churchId: church.id, day: today }, _sum: { points: true } }),
+    prisma().pointEvent.groupBy({ by: ['userId'], where: { churchId: church.id, day: monthBounds(month) }, _max: { createdAt: true } }),
+  ]);
+  const sum = (rows, id) => rows.find((r) => r.userId === id)?._sum?.points || 0;
+  const list = people.map((p) => ({
+    id: p.id, name: p.name, profileImage: p.profileImage || null,
+    congregation: p.congregation?.name || null,
+    month: sum(byMonth, p.id), today: sum(byToday, p.id),
+    lastAt: lastAt.find((r) => r.userId === p.id)?._max?.createdAt || null,
+  })).sort((a, b) => b.month - a.month || a.name.localeCompare(b.name));
+  return { month, today, members: list };
+};
+
+/** Um jovem: de onde vieram os pontos do mês (por ação) e as últimas 30 ações. */
+const memberDetail = async (user, memberId, { now = new Date() } = {}) => {
+  const church = await staffChurch(user);
+  const person = await prisma().user.findFirst({
+    where: { id: String(memberId), churchId: church.id },
+    select: { id: true, name: true, profileImage: true, congregation: { select: { name: true } } },
+  });
+  if (!person) throw new ValidationError('Jovem não encontrado');
+  const month = monthOf(now);
+  const where = { userId: person.id, churchId: church.id, day: monthBounds(month) };
+  const [byAction, recent] = await Promise.all([
+    prisma().pointEvent.groupBy({ by: ['action'], where, _sum: { points: true }, _count: { _all: true } }),
+    prisma().pointEvent.findMany({ where, orderBy: { createdAt: 'desc' }, take: 30, select: { action: true, points: true, createdAt: true, congregationId: true } }),
+  ]);
+  return {
+    month,
+    person: { id: person.id, name: person.name, profileImage: person.profileImage || null, congregation: person.congregation?.name || null },
+    total: byAction.reduce((s, r) => s + (r._sum?.points || 0), 0),
+    byAction: byAction
+      .map((r) => ({ action: r.action, label: RULES[r.action]?.label || 'Pontos', points: r._sum?.points || 0, times: r._count?._all || 0 }))
+      .sort((a, b) => b.points - a.points),
+    recent: recent.map((e) => ({ label: RULES[e.action]?.label || 'Pontos', points: e.points, at: e.createdAt, counted: !!e.congregationId })),
+  };
+};
+
+module.exports = { RULES, MISSION, award, revoke, claimForCongregation, scoreboard, reset, me, members, memberDetail, dayOf, monthOf, monthBounds, seasonOf, teamsOf };

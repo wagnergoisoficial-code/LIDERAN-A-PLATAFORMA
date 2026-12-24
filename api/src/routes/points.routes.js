@@ -41,6 +41,14 @@ router.post('/bible', readLimiter, handle(async (req, res) => {
   res.json({ success: true, data: { points: award?.points || 0, congregation: award?.congregation || null } });
 }));
 
+// Pontos de cada jovem (liderança e secretaria)
+router.get('/members', handle(async (req, res) => {
+  res.json({ success: true, data: await points.members(req.user) });
+}));
+router.get('/members/:id', handle(async (req, res) => {
+  res.json({ success: true, data: await points.memberDetail(req.user, req.params.id) });
+}));
+
 // Zerar o campeonato (só o líder, escrevendo ZERAR)
 router.post('/reset', handle(async (req, res) => {
   const flame = req.body?.flame === true;

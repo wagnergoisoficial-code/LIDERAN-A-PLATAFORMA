@@ -44,6 +44,7 @@ import Cargos from './pages/panel/Cargos';
 import Cadastro from './pages/panel/Cadastro';
 import Attendance from './pages/panel/Attendance';
 import Congregations from './pages/panel/Congregations';
+import MemberPoints from './pages/panel/MemberPoints';
 import AnnualCalendar from './pages/panel/AnnualCalendar';
 import Minutes from './pages/panel/Minutes';
 import Finance from './pages/panel/Finance';
@@ -719,6 +720,7 @@ export default function App() {
         <Route path="membros/aniversarios" element={<PanelGuard area="secretario"><Cadastro view="aniversarios" /></PanelGuard>} />
         <Route path="presenca" element={<PanelGuard area={['secretario', 'auxiliar']}><Attendance /></PanelGuard>} />
         <Route path="igrejas" element={<PanelGuard area="secretario"><Congregations /></PanelGuard>} />
+        <Route path="pontos" element={<PanelGuard area="secretario"><MemberPoints /></PanelGuard>} />
         <Route path="calendario" element={<PanelGuard area="secretario"><AnnualCalendar /></PanelGuard>} />
         <Route path="atas" element={<PanelGuard area="secretario"><Minutes /></PanelGuard>} />
         <Route path="aniversarios" element={<Navigate to="/painel/membros/aniversarios" replace />} />

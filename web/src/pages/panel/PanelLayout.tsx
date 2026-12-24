@@ -29,9 +29,10 @@ const GROUPS: Group[] = [
     { to: '/painel/lideranca/postar', label: 'Postar no feed', icon: 'send' },
   ] },
   // Só quatro documentos, para evitar burocracia
-  { area: 'secretario', title: 'Secretaria', icon: 'file-text', about: 'Jovens, igrejas, presença, calendário e atas', links: [
+  { area: 'secretario', title: 'Secretaria', icon: 'file-text', about: 'Jovens, igrejas, pontos, presença, calendário e atas', links: [
     { to: '/painel/membros', label: 'Cadastro dos jovens', icon: 'users' },
     { to: '/painel/igrejas', label: 'Igrejas', icon: 'home' },
+    { to: '/painel/pontos', label: 'Pontos dos jovens', icon: 'award' },
     { to: '/painel/presenca', label: 'Controle de presença', icon: 'list' },
     { to: '/painel/calendario', label: 'Calendário anual', icon: 'calendar' },
     { to: '/painel/atas', label: 'Livro de atas', icon: 'file-text' },
