@@ -258,7 +258,11 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   }[kind];
 
   const finish = (message: string) => {
-    celebrate(submitRef.current);
+    // Publicou: o rascunho e a foto guardados somem já (a janela fecha antes dos efeitos rodarem,
+    // e sem isto a mesma publicação voltava pronta para publicar de novo)
+    draftImage = null;
+    writeDraft(userId, { ...EMPTY_DRAFT, kind });
+    try { celebrate(submitRef.current); } catch { /* sem festa, segue */ }
     UIkit.notification({ message, status: 'success', pos: 'top-right' });
     setDraft({ ...EMPTY_DRAFT, kind });
     setImage(null);
