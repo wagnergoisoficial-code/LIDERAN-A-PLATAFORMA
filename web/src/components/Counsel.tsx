@@ -7,7 +7,7 @@ import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
 
-interface Counselor { id: string; name: string; profileImage?: string | null; title?: string | null }
+export interface Counselor { id: string; name: string; profileImage?: string | null; title?: string | null }
 
 // Emergência: 911. Crise: 988 (ligação ou mensagem, grátis, 24 horas; na ligação há intérprete de português)
 const CrisisNote = () => (
@@ -18,7 +18,7 @@ const CrisisNote = () => (
 );
 
 /** "Precisa conversar?": escolher a pessoa e mandar a primeira mensagem no PV dela. */
-const CounselDialog: React.FC<{ counselors: Counselor[]; onClose: () => void }> = ({ counselors, onClose }) => {
+export const CounselDialog: React.FC<{ counselors: Counselor[]; onClose: () => void }> = ({ counselors, onClose }) => {
   const navigate = useNavigate();
   const [to, setTo] = useState<Counselor | null>(null);
   const [content, setContent] = useState('');

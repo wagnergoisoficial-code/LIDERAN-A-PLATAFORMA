@@ -14,7 +14,7 @@ interface Member { id: string; name: string; profileImage?: string | null; statu
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Janela da Palavra profética: escolher a pessoa, escrever, juntar um versículo (opcional) e mandar no PV. */
-const PropheticDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const PropheticDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [members, setMembers] = useState<Member[] | null>(null);

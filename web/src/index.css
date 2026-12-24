@@ -4353,6 +4353,12 @@ button.year-event:hover { background: var(--bg-surface); }
 }
 /* Telas bem estreitas: só o F, como o ícone do app */
 @media (max-width: 384px) { .app-header .brand-name { display: none; } }
+/* Com o botão "⋯ Mais", os ícones do topo ficam mais juntos no celular para caber tudo */
+@media (max-width: 440px) { .app-header .header-actions { gap: 4px; } }
+@media (max-width: 400px) {
+  .app-header .header-actions .icon-btn { width: 34px; }
+  .app-header .uk-button.header-donate { padding: 0 11px; gap: 5px; }
+}
 
 .donate-lead { margin: 0 0 16px; color: var(--text-muted); font-size: 15px; line-height: 1.5; }
 .donate-amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; }
@@ -5396,3 +5402,13 @@ span.story-music-credit { text-decoration: none; }
 .my-day-check.is-done { border-color: #38b26a; background: #38b26a; color: #fff; }
 .my-day-what { flex: 1; min-width: 0; }
 .my-day-pts { white-space: nowrap; }
+
+/* "⋯ Mais" no topo */
+.more-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.more-tile { display: grid; justify-items: start; gap: 4px; width: 100%; height: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-elevated); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.more-tile:disabled { opacity: .6; cursor: default; }
+.more-tile strong { font-size: .95rem; }
+.more-tile > span:last-child { font-size: .8rem; color: var(--text-muted); line-height: 1.3; }
+.more-tile-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 4px; border-radius: 12px; color: #fff; }
+.more-tile.is-prophetic .more-tile-icon { background: linear-gradient(135deg, #7b2ff7, #ee0979); }
+.more-tile.is-counsel .more-tile-icon { background: linear-gradient(135deg, #11998e, #38b26a); }

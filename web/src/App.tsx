@@ -23,6 +23,7 @@ import Feed from './pages/Feed';
 import Posts from './pages/Posts';
 import PostPage from './pages/PostPage';
 import MyDay from './pages/MyDay';
+import MoreButton from './components/MoreButton';
 import Community from './pages/Community';
 import Videos from './pages/Videos';
 import Reels from './pages/Reels';
@@ -542,6 +543,8 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
             </Link>
           )}
           {!guardian && <AppsButton />}
+          {/* "⋯ Mais": o que for novo entra aqui, em vez de lotar o feed */}
+          {!guardian && <MoreButton />}
           <Notifications />
           <AccountMenu />
         </div>
