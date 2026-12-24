@@ -1120,6 +1120,7 @@ model DailyChallenge {
   createdById String?   // vazio = desafio automático do banco
   pushedAt    DateTime? // aviso das 7h já foi
   remindedAt  DateTime? // lembrete das 18h já foi
+  summaryAt   DateTime? // resumo do dia de cada jovem (21h30) já foi
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

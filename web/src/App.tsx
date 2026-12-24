@@ -22,6 +22,7 @@ import { AdminLayout, AdminOverview, AdminLeaders, AdminChurches, AdminPeople } 
 import Feed from './pages/Feed';
 import Posts from './pages/Posts';
 import PostPage from './pages/PostPage';
+import MyDay from './pages/MyDay';
 import Community from './pages/Community';
 import Videos from './pages/Videos';
 import Reels from './pages/Reels';
@@ -375,6 +376,8 @@ export const Notifications: React.FC = () => {
       // Marcação e @menção: abre a publicação ou o vídeo certo
       : n.linkType === 'tag_post' && n.linkId ? `/post/${n.linkId}`
       : n.linkType === 'tag_video' && n.linkId ? `/videos?v=${encodeURIComponent(n.linkId)}`
+      // Resumo do dia: o "Meu dia" daquele dia
+      : n.linkType === 'meu_dia' ? `/meu-dia${n.linkId ? `?d=${encodeURIComponent(n.linkId)}` : ''}`
       : n.linkType ? (user?.role === 'admin' && ADMIN_NOTIFICATION_ROUTES[n.linkType]) || NOTIFICATION_ROUTES[n.linkType] : undefined;
     if (to) {
       setOpen(false);
@@ -747,6 +750,7 @@ export default function App() {
       <Route path="/" element={<PrivateRoute><Feed /></PrivateRoute>} />
       <Route path="/posts" element={<PrivateRoute><Posts /></PrivateRoute>} />
       <Route path="/post/:id" element={<PrivateRoute><PostPage /></PrivateRoute>} />
+      <Route path="/meu-dia" element={<PrivateRoute><MyDay /></PrivateRoute>} />
       <Route path="/comunidade" element={<PrivateRoute><Community /></PrivateRoute>} />
       <Route path="/ideias" element={<PrivateRoute><Ideas /></PrivateRoute>} />
       <Route path="/chama" element={<PrivateRoute><Chama /></PrivateRoute>} />

@@ -64,6 +64,8 @@ const urlFor = (linkType, linkId) => {
   if (linkType === 'video') return linkId ? `/videos?v=${encodeURIComponent(linkId)}` : '/videos';
   // Marcação e @menção: abre direto a publicação ou o vídeo
   if (linkType === 'tag_post' && linkId) return `/post/${encodeURIComponent(linkId)}`;
+  // Resumo do dia: abre o "Meu dia" daquele dia
+  if (linkType === 'meu_dia') return linkId ? `/meu-dia?d=${encodeURIComponent(linkId)}` : '/meu-dia';
   if (linkType === 'tag_video' && linkId) return `/videos?v=${encodeURIComponent(linkId)}`;
   return '/';
 };

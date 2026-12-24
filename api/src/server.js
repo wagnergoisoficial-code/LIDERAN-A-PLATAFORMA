@@ -37,6 +37,8 @@ class Server {
         require('./modules/stories/story.service').startScheduler();
         // Desafio do dia: aviso às 7h e lembrete às 18h
         require('./modules/engage/challenge.service').startScheduler();
+        // Meu dia: o resumo de cada jovem às 21h30
+        require('./modules/points/day.service').startScheduler();
       });
 
       // Graceful shutdown

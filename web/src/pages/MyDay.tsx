@@ -1,0 +1,94 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../services/api';
+import Icon from '../components/Icon';
+
+// Meu dia: o que eu fiz e o que faltou (só a própria pessoa vê)
+interface Item { key: string; label: string; times?: number; points?: number; max: number | null }
+interface Day { day: string; total: number; done: Item[]; missing: Item[]; today: string; isToday: boolean; oldest: string; monthTotal: number }
+
+const WEEK = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const shift = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const label = (d: Day) => {
+  if (d.isToday) return 'Hoje';
+  if (d.day === shift(d.today, -1)) return 'Ontem';
+  const date = new Date(`${d.day}T12:00:00Z`);
+  return `${WEEK[date.getUTCDay()]}, ${date.getUTCDate()} de ${MONTHS[date.getUTCMonth()]}`;
+};
+
+const MyDay = () => {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const asked = params.get('d') || undefined;
+  const [data, setData] = useState<Day | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setData(null); setError(null);
+    api.getMyDay(asked).then(res => setData(res.data)).catch((err: any) => setError(err.message || 'Não foi possível carregar o seu dia'));
+  }, [asked]);
+
+  const go = (day: string) => navigate(day === data?.today ? '/meu-dia' : `/meu-dia?d=${day}`, { replace: true });
+
+  return (
+    <div className="page is-narrow my-day">
+      <button type="button" className="ghost-btn" style={{ paddingLeft: 0, marginBottom: '8px' }} onClick={() => navigate('/')}>
+        <Icon name="arrow-left" size={18} /> Voltar ao feed
+      </button>
+      <h1 className="page-title">Meu dia</h1>
+      {error ? (
+        <div className="card empty-state"><p>{error}</p><Link to="/meu-dia">Ver hoje</Link></div>
+      ) : !data ? (
+        <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>
+      ) : (
+        <>
+          <div className="my-day-nav">
+            <button type="button" className="icon-btn" aria-label="Dia anterior" disabled={data.day <= data.oldest} onClick={() => go(shift(data.day, -1))}><Icon name="chevron-left" size={20} /></button>
+            <span>{label(data)}</span>
+            <button type="button" className="icon-btn" aria-label="Próximo dia" disabled={data.isToday} onClick={() => go(shift(data.day, 1))}><Icon name="chevron-right" size={20} /></button>
+          </div>
+
+          <section className="card my-day-total" aria-label="Pontos do dia">
+            <strong>+{data.total}</strong>
+            <span>{data.total ? (data.isToday ? 'pontos hoje' : 'pontos neste dia') : data.isToday ? 'nenhum ponto ainda hoje' : 'nenhum ponto neste dia'}</span>
+            <span className="muted">No mês: {data.monthTotal} pontos</span>
+          </section>
+
+          {data.done.length > 0 && (
+            <section className="card my-day-list" aria-labelledby="done-title">
+              <h2 id="done-title" className="list-label">O que você fez</h2>
+              <ul>
+                {data.done.map(i => (
+                  <li key={i.key}>
+                    <span className="my-day-check is-done" aria-hidden="true"><Icon name="check" size={16} /></span>
+                    <span className="my-day-what">{i.label}{(i.times || 0) > 1 && <span className="muted"> · {i.times} vezes</span>}</span>
+                    <strong className="my-day-pts">+{i.points}</strong>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {data.missing.length > 0 && (
+            <section className="card my-day-list" aria-labelledby="miss-title">
+              <h2 id="miss-title" className="list-label">{data.isToday ? 'Ainda dá para fazer hoje' : 'O que faltou'}</h2>
+              <ul>
+                {data.missing.map(i => (
+                  <li key={i.key}>
+                    <span className="my-day-check" aria-hidden="true" />
+                    <span className="my-day-what">{i.label}</span>
+                    <span className="my-day-pts muted">até +{i.max}</span>
+                  </li>
+                ))}
+              </ul>
+              {data.isToday && <p className="form-hint" style={{ margin: '10px 0 0' }}>O Desafio do dia vale até as 21h. O resto vale até a meia-noite.</p>}
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+export default MyDay;

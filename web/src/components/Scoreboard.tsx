@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import UIkit from 'uikit';
+import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Avatar from './Avatar';
@@ -143,7 +144,7 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
       </ol>
 
       {mine ? (
-        <p className="score-mine">Os seus pontos em {monthName(board.month)}: <strong>{board.myPoints}</strong></p>
+        <p className="score-mine">Os seus pontos em {monthName(board.month)}: <strong>{board.myPoints}</strong> · <Link to="/meu-dia" onClick={() => setOpen(false)}>Ver o meu dia</Link></p>
       ) : (
         <div className="score-choose">
           <p><strong>Qual é a sua igreja?</strong> Escolha para os seus pontos contarem para ela{board.myPoints ? ` (você já tem ${board.myPoints})` : ''}.</p>

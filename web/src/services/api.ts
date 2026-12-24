@@ -564,6 +564,8 @@ export const api = {
   getTagPeople: () => request('/tags/people'),
   // Pontos de cada jovem (liderança e secretaria)
   getMemberPoints: () => request('/points/members'),
+  // Meu dia: o que a própria pessoa fez e o que faltou (últimos 7 dias)
+  getMyDay: (day?: string) => request(`/points/day${day ? `?d=${encodeURIComponent(day)}` : ''}`),
   getMemberPointsDetail: (id: string) => request(`/points/members/${encodeURIComponent(id)}`),
   getUserTags: (userId: string) => request(`/tags/user/${encodeURIComponent(userId)}`),
   untag: (id: string) => request(`/tags/${encodeURIComponent(id)}`, { method: 'DELETE' }),

@@ -41,6 +41,11 @@ router.post('/bible', readLimiter, handle(async (req, res) => {
   res.json({ success: true, data: { points: award?.points || 0, congregation: award?.congregation || null } });
 }));
 
+// Meu dia: o que a própria pessoa fez e o que faltou (?d=AAAA-MM-DD, últimos 7 dias)
+router.get('/day', handle(async (req, res) => {
+  res.json({ success: true, data: await require('../modules/points/day.service').myDay(req.user, req.query.d) });
+}));
+
 // Pontos de cada jovem (liderança e secretaria)
 router.get('/members', handle(async (req, res) => {
   res.json({ success: true, data: await points.members(req.user) });

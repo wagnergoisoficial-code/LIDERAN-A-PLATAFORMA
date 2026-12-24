@@ -363,5 +363,5 @@ const startScheduler = () => {
 
 module.exports = {
   OPENS, CLOSES, KINDS, today, start, complete, scheduled, schedule, remove, tick, startScheduler,
-  clockOf, atHour, phaseOf, fromBank, drawTarget, streakOf,
+  clockOf, atHour, phaseOf, fromBank, drawTarget, streakOf, ensureChallenge,
 };
