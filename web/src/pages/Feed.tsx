@@ -10,9 +10,7 @@ import { NO_TITLE } from '../lib/cargoTitles';
 import CargoTitleOptions from '../components/CargoTitleOptions';
 import { HighlightTop, IdeasPeek } from '../components/Ideas';
 import Scoreboard, { announcePoints } from '../components/Scoreboard';
-import { PropheticButton } from '../components/Prophetic';
 import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
-import { CounselButton } from '../components/Counsel';
 import PushPrompt from '../components/PushPrompt';
 import { FlameCard } from '../components/Flame';
 import { TreeFeedCard } from '../components/Tree';
@@ -847,10 +845,7 @@ const Feed = () => {
           </div>
         </section>
 
-        {/* Palavra profética: bem à vista, logo depois de publicar */}
-        {user.role !== 'admin' && <PropheticButton />}
-        {/* Precisa conversar? Fala no privado com alguém da liderança */}
-        {!!user.churchId && user.role !== 'admin' && <CounselButton />}
+        {/* Palavra profética e "Precisa conversar?" ficam no botão ⋯ Mais, no topo */}
         {!!user.churchId && <DailyQuestionCard />}
 
         {!user.birthDate && user.role !== 'admin' && <BirthDateAsk />}
