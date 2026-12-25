@@ -57,6 +57,7 @@ model Church {
   stories        Story[]
   songs          Song[]
   rollCalls      RollCall[]
+  duels          Duel[]
 
   @@map("churches")
 }
@@ -156,6 +157,8 @@ model User {
   tagsByMe           Tag[]              @relation("TagBy")
   quizRounds         QuizRound[]
   quizAnswers        QuizAnswer[]
+  duelPlayers        DuelPlayer[]
+  duelAnswers        DuelAnswer[]
   liveCodeClaims     LiveCodeClaim[]
   counselAsked       CounselRequest[]   @relation("CounselYouth")
   pushSubscriptions  PushSubscription[]
@@ -1541,4 +1544,68 @@ model QuizAnswer {
 
   @@id([userId, questionId])
   @@map("quiz_answers")
+}
+
+// Duelo de igrejas ao vivo (Jogos): cada jovem no seu celular, somando para a igreja dele.
+// A fase (contagem, pergunta, resposta) não fica guardada: sai do relógio, a partir de startedAt e de cuts.
+model Duel {
+  id         String    @id @default(cuid())
+  level      Int                          // 0: sobe os 10 montes; 1 a 10: um monte só
+  items      String                       // JSON: [{ lv, id, order }] (order = as opções na ordem em que aparecem)
+  cuts       String    @default("{}")     // JSON: { índice: ms } (perguntas que fecharam antes, porque todos responderam)
+  teamA      String                       // igreja que desafiou (a raiz, quando duas pontuam juntas)
+  teamAName  String
+  teamB      String?                      // null: aberto para a primeira igreja que entrar
+  teamBName  String?
+  startedAt  DateTime?
+  finishedAt DateTime?
+  scoreA     Int       @default(0)
+  scoreB     Int       @default(0)
+  winner     String?                      // a, b ou empate
+  createdAt  DateTime  @default(now())
+
+  hostId     String
+  churchId   String
+  church     Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  players    DuelPlayer[]
+  answers    DuelAnswer[]
+
+  @@index([churchId, createdAt])
+  @@map("duels")
+}
+
+model DuelPlayer {
+  side      String                        // a ou b
+  score     Int      @default(0)
+  right     Int      @default(0)
+  answered  Int      @default(0)
+  seenAt    DateTime @default(now())      // a última vez que o celular dele perguntou ao servidor
+  createdAt DateTime @default(now())
+
+  duelId    String
+  duel      Duel     @relation(fields: [duelId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([duelId, userId])
+  @@index([userId])
+  @@map("duel_players")
+}
+
+model DuelAnswer {
+  index     Int
+  choice    String                        // JSON: a opção (ou a ordem, na linha do tempo)
+  ok        Boolean
+  ms        Int
+  points    Int                           // pontos na partida (não no campeonato)
+  createdAt DateTime @default(now())
+
+  duelId    String
+  duel      Duel     @relation(fields: [duelId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([duelId, index, userId])
+  @@index([userId])
+  @@map("duel_answers")
 }

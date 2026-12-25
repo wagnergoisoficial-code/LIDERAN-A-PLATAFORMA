@@ -40,6 +40,9 @@ const RULES = {
   fruto_10: { points: 100, cap: 3, group: 'fruto_marco', label: 'Árvore: 10 frutos dourados' },
   // Quiz da Bíblia (Jogos): cada acerto vale o número do nível (1 no fácil a 5 no ultra difícil), até 20 pontos por dia
   quiz: { points: 5, minPoints: 1, variable: true, maxPoints: 20, cap: 20, group: 'quiz', label: 'Quiz da Bíblia: cada acerto vale o nível (1 a 5 pontos)' },
+  // Duelo de igrejas ao vivo (Jogos): quem respondeu pelo menos metade das perguntas ganha por jogar; a igreja vencedora ganha mais
+  duelo: { points: 5, cap: 2, group: 'duelo', label: 'Duelo de igrejas: jogar até o fim' },
+  duelo_vitoria: { points: 10, cap: 1, group: 'duelo_vitoria', label: 'Duelo de igrejas: a sua igreja venceu' },
 };
 
 const prisma = () => getPrismaClient();

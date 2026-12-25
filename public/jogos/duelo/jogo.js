@@ -46,7 +46,7 @@ const TELAS = {
       <div class="topo">${naFourux ? `<a class="redondo volta" href="/jogos" aria-label="Voltar para os jogos">${ico('volta')}</a>` : '<claude-share></claude-share>'}${btSom()}</div>
       <h1 class="titulo">Duelo <small>de igrejas</small></h1>
       <div style="flex:1"></div>
-      <div class="fundo">${seg ? '<button class="bt" data-a="continua">Continuar o duelo</button><button class="bt claro" data-a="preparo">Começar outro</button>' : '<button class="bt" data-a="preparo">Jogar</button>'}</div></section>`;
+      <div class="fundo">${naFourux ? '<button class="bt" data-a="aovivo">Duelo ao vivo</button>' : ''}${seg ? `<button class="bt ${naFourux ? 'claro' : ''}" data-a="continua">Continuar o duelo</button><button class="bt claro" data-a="preparo">Começar outro</button>` : `<button class="bt ${naFourux ? 'claro' : ''}" data-a="preparo">${naFourux ? 'Jogar neste celular, sem pontos' : 'Jogar'}</button>`}</div></section>`;
   },
   preparo() {
     app.innerHTML = `<section class="tela painel"><div class="dentro">
@@ -258,6 +258,7 @@ const pausa = () => {
   app.append(d);
 };
 const A = {
+  aovivo: () => { limpa(); AoVivo.abre(); },
   inicio: () => vai('inicio'), preparo: () => vai('preparo'), montes: () => vai('montes'),
   continua: () => vai(S.i > 0 && S.plano[S.i].lv === S.plano[S.i - 1].lv ? 'jogo' : 'entrada'),
   subida: () => inicia('subida'), um: (b) => inicia('monte', +b.dataset.lv), revanche: () => inicia(S.tipo, S.lv),
@@ -291,5 +292,8 @@ const abre = (d) => {
 };
 window.claude?.hot?.snapshot?.(() => ({ S }));
 window.claude?.hot?.ready ? window.claude.hot.ready(abre) : abre(window.claude?.hot?.data);
-window.__duelo = { get S() { return S; }, get Q() { return Q; }, inicia, vai, cabe }; // usado nos testes
+window.__duelo = { get S() { return S; }, get Q() { return Q; }, inicia, vai, cabe, btSom }; // usado pelo ao vivo e nos testes
+// Veio pelo link de um desafio (…/jogos/duelo/?d=…): abre direto no ao vivo
+const desafio = naFourux && new URLSearchParams(location.search).get('d');
+if (desafio) AoVivo.abre(desafio);
 }
