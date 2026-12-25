@@ -10,4 +10,5 @@ export interface GameEntry {
 
 export const GAMES: GameEntry[] = [
   { id: 'quiz', title: 'Quiz da Bíblia', description: '5 níveis, do fácil ao ultra difícil', icon: 'book', points: 'Até 20 pontos por dia' },
+  { id: 'duelo', title: 'Duelo bíblico', description: 'Desafie alguém de qualquer igreja', icon: 'users', points: 'Vitória +10, derrota +2' },
 ];

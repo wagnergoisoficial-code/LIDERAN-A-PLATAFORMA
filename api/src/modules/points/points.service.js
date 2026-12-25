@@ -40,6 +40,9 @@ const RULES = {
   fruto_10: { points: 100, cap: 3, group: 'fruto_marco', label: 'Árvore: 10 frutos dourados' },
   // Quiz da Bíblia (Jogos): cada acerto vale o número do nível (1 no fácil a 5 no ultra difícil), até 20 pontos por dia
   quiz: { points: 5, minPoints: 1, variable: true, maxPoints: 20, cap: 20, group: 'quiz', label: 'Quiz da Bíblia: cada acerto vale o nível (1 a 5 pontos)' },
+  // Duelo bíblico (Jogos): valem até 5 duelos por dia, vitórias e derrotas somadas (e até 2 contra a mesma pessoa)
+  duelo_vitoria: { points: 10, cap: 5, group: 'duelo', label: 'Duelo bíblico: vitória', note: 'até 5 duelos por dia, somando vitórias e derrotas' },
+  duelo_jogou: { points: 2, cap: 5, group: 'duelo', label: 'Duelo bíblico: jogou e perdeu', note: 'até 5 duelos por dia, somando vitórias e derrotas' },
 };
 
 const prisma = () => getPrismaClient();
@@ -257,7 +260,7 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
     myCongregationId: user.congregationId ? rootOf[user.congregationId] || user.congregationId : null,
     top: top.map((t) => ({ ...people.find((p) => p.id === t.userId), points: t._sum.points || 0 })).filter((t) => t.id),
     lastChampion: champ && champ.points > 0 ? { name: champ.name, points: champ.points, month: previousMonth(current) } : null,
-    rules: Object.values(RULES).map(({ label, points, cap, group, minPoints, maxPoints }) => ({ label, points, cap, shared: group === 'interacao', ...(maxPoints ? { minPoints, maxPoints } : {}) })),
+    rules: Object.values(RULES).map(({ label, points, cap, group, minPoints, maxPoints, note }) => ({ label, points, cap, shared: group === 'interacao', ...(maxPoints ? { minPoints, maxPoints } : {}), ...(note ? { note } : {}) })),
     season: year,
   };
 };

@@ -39,6 +39,8 @@ class Server {
         require('./modules/engage/challenge.service').startScheduler();
         // Meu dia: o resumo de cada jovem às 21h30
         require('./modules/points/day.service').startScheduler();
+        // Duelo bíblico: fecha os duelos com prazo vencido
+        require('./modules/games/duel.service').startScheduler();
       });
 
       // Graceful shutdown

@@ -5424,8 +5424,7 @@ span.story-music-credit { text-decoration: none; }
 .games-tile-points { font-size: .78rem; font-weight: 700; color: var(--accent); }
 
 /* Quiz da Bíblia */
-.quiz-page { --quiz-1: #16a34a; --quiz-2: #0891b2; --quiz-3: #2563eb; --quiz-4: #7c3aed; --quiz-5: #e11d48; }
-.is-l1 { --lv: var(--quiz-1); } .is-l2 { --lv: var(--quiz-2); } .is-l3 { --lv: var(--quiz-3); } .is-l4 { --lv: var(--quiz-4); } .is-l5 { --lv: var(--quiz-5); }
+.is-l1 { --lv: #16a34a; } .is-l2 { --lv: #0891b2; } .is-l3 { --lv: #2563eb; } .is-l4 { --lv: #7c3aed; } .is-l5 { --lv: #e11d48; }
 .quiz-today { display: grid; gap: 6px; padding: 14px 16px; margin-bottom: 12px; }
 .quiz-today strong { font-size: 1.3rem; }
 .quiz-today-bar { height: 8px; border-radius: 99px; background: var(--bg-elevated); overflow: hidden; }
@@ -5489,3 +5488,39 @@ span.story-music-credit { text-decoration: none; }
 .quiz-result-msg { margin: 4px 0; font-weight: 600; }
 .quiz-result-points { font-size: .85rem; color: var(--text-muted); }
 .quiz-result-actions { display: grid; gap: 8px; width: 100%; margin-top: 10px; }
+
+/* Duelo bíblico */
+.duel-cta { display: grid; gap: 8px; padding: 14px 16px; margin-bottom: 14px; }
+.duel-cta .muted { font-size: .8rem; text-align: center; }
+.duel-cta-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.duel-section { margin-bottom: 16px; }
+.duel-title { margin: 0 0 8px; font-size: .95rem; font-weight: 700; }
+.duel-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.duel-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-left: 4px solid transparent; }
+.duel-card.is-won { border-left-color: var(--success); }
+.duel-card.is-lost { border-left-color: var(--danger); }
+.duel-card.is-focus { box-shadow: 0 0 0 2px var(--accent); }
+.duel-body { display: grid; gap: 3px; min-width: 0; }
+.duel-body strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-line { font-size: .85rem; color: var(--text-muted); }
+.duel-meta { display: flex; align-items: center; gap: 8px; }
+.duel-meta .quiz-level-chip { padding: 2px 8px; font-size: .7rem; }
+.duel-points { font-size: .78rem; font-weight: 700; color: var(--success); }
+.duel-actions { display: grid; gap: 4px; justify-items: center; }
+.duel-decline { padding: 2px 6px; font-size: .8rem; }
+.duel-people { display: grid; gap: 10px; }
+.duel-people-list { list-style: none; margin: 0; padding: 0; max-height: 52vh; overflow-y: auto; display: grid; gap: 2px; }
+.duel-person { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.duel-person:hover, .duel-person:focus-visible { background: var(--bg-surface); }
+.duel-person > span { display: grid; }
+.duel-person .muted { font-size: .8rem; }
+.duel-none { padding: 12px; text-align: center; }
+.duel-chosen { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.duel-chosen > div { flex: 1; min-width: 0; }
+.duel-levels { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.duel-level { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--bg-surface); color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.duel-level:disabled { opacity: .5; cursor: not-allowed; }
+.duel-level.is-on { border-color: var(--lv); box-shadow: 0 0 0 1px var(--lv); }
+.duel-level-num { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; font-size: .8rem; font-weight: 800; color: #fff; background: var(--lv); }
+.duel-level:disabled .duel-level-num { background: var(--bg-elevated); color: var(--text-muted); }
+.duel-sent p { margin: 0 0 8px; }

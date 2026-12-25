@@ -157,6 +157,8 @@ model User {
   tagsByMe           Tag[]              @relation("TagBy")
   quizRounds         QuizRound[]
   quizAnswers        QuizAnswer[]
+  duelsSent          QuizDuel[]         @relation("DuelChallenger")
+  duelsReceived      QuizDuel[]         @relation("DuelOpponent")
   liveCodeClaims     LiveCodeClaim[]
   counselAsked       CounselRequest[]   @relation("CounselYouth")
   pushSubscriptions  PushSubscription[]
@@ -1523,7 +1525,11 @@ model QuizRound {
 
   userId     String
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Rodada de duelo (vazio = rodada normal do quiz). Não libera nível nem dá ponto por acerto.
+  duelId     String?
+  duel       QuizDuel? @relation(fields: [duelId], references: [id], onDelete: Cascade)
 
+  @@unique([duelId, userId])
   @@index([userId, createdAt])
   @@index([userId, passed, level])
   @@map("quiz_rounds")
@@ -1542,4 +1548,29 @@ model QuizAnswer {
 
   @@id([userId, questionId])
   @@map("quiz_answers")
+}
+
+// Duelo bíblico: um jovem desafia outro; os dois respondem as mesmas 10 perguntas, cada um quando puder.
+// Vence quem acertar mais (empate: quem respondeu mais rápido). Prazos de 24 horas.
+model QuizDuel {
+  id           String    @id @default(cuid())
+  level        Int
+  items        String    // JSON: as mesmas perguntas (e a mesma ordem das opções) para os dois
+  status       String    @default("pending") // pending, accepted, finished, declined, expired
+  deadline     DateTime  // pendente: até quando aceitar; aceito: até quando os dois jogam
+  acceptedAt   DateTime?
+  finishedAt   DateTime?
+  winnerId     String?
+  createdAt    DateTime  @default(now())
+
+  challengerId String
+  challenger   User      @relation("DuelChallenger", fields: [challengerId], references: [id], onDelete: Cascade)
+  opponentId   String
+  opponent     User      @relation("DuelOpponent", fields: [opponentId], references: [id], onDelete: Cascade)
+  rounds       QuizRound[]
+
+  @@index([challengerId, createdAt])
+  @@index([opponentId, status])
+  @@index([status, deadline])
+  @@map("quiz_duels")
 }

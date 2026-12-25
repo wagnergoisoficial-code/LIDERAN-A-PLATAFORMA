@@ -18,7 +18,7 @@ interface Board {
   myCongregationId: string | null;
   top: { id: string; name: string; profileImage?: string | null; points: number }[];
   lastChampion: { name: string; points: number; month: string } | null;
-  rules: { label: string; points: number; cap: number; shared?: boolean; minPoints?: number; maxPoints?: number }[];
+  rules: { label: string; points: number; cap: number; shared?: boolean; minPoints?: number; maxPoints?: number; note?: string }[];
   season?: {
     start: string;
     end: string;
@@ -189,7 +189,7 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
       <h3 className="score-h">Como ganhar pontos</h3>
       <ul className="score-rules">
         {board.rules.map(r => (
-          <li key={r.label}><span>{r.label}</span><strong>{r.maxPoints ? `+${r.minPoints || 1} a ${r.points}` : `+${r.points}`}</strong><span className="faint">{r.maxPoints ? `até ${r.maxPoints} pontos por dia` : r.shared ? `até ${r.cap}× por dia, somando comentários e orações` : `até ${r.cap}× por dia`}</span></li>
+          <li key={r.label}><span>{r.label}</span><strong>{r.maxPoints ? `+${r.minPoints || 1} a ${r.points}` : `+${r.points}`}</strong><span className="faint">{r.note ? r.note : r.maxPoints ? `até ${r.maxPoints} pontos por dia` : r.shared ? `até ${r.cap}× por dia, somando comentários e orações` : `até ${r.cap}× por dia`}</span></li>
         ))}
       </ul>
       <p className="form-hint">O placar do mês zera todo dia 1; os pontos continuam no Campeonato do ano. {board.lastChampion ? `Campeã de ${monthName(board.lastChampion.month)}: ${board.lastChampion.name} (${board.lastChampion.points} pontos).` : ''}</p>

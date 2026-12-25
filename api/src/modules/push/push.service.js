@@ -67,6 +67,8 @@ const urlFor = (linkType, linkId) => {
   // Resumo do dia: abre o "Meu dia" daquele dia
   if (linkType === 'meu_dia') return linkId ? `/meu-dia?d=${encodeURIComponent(linkId)}` : '/meu-dia';
   if (linkType === 'tag_video' && linkId) return `/videos?v=${encodeURIComponent(linkId)}`;
+  // Duelo bíblico: abre o duelo
+  if (linkType === 'duelo') return linkId ? `/jogos/duelo?d=${encodeURIComponent(linkId)}` : '/jogos/duelo';
   return '/';
 };
 

@@ -25,6 +25,7 @@ import PostPage from './pages/PostPage';
 import MyDay from './pages/MyDay';
 import Games from './pages/Games';
 import BibleQuiz from './pages/BibleQuiz';
+import BibleDuel from './pages/BibleDuel';
 import MoreButton from './components/MoreButton';
 import Community from './pages/Community';
 import Videos from './pages/Videos';
@@ -381,6 +382,8 @@ export const Notifications: React.FC = () => {
       : n.linkType === 'tag_video' && n.linkId ? `/videos?v=${encodeURIComponent(n.linkId)}`
       // Resumo do dia: o "Meu dia" daquele dia
       : n.linkType === 'meu_dia' ? `/meu-dia${n.linkId ? `?d=${encodeURIComponent(n.linkId)}` : ''}`
+      // Duelo bíblico: o duelo daquela notificação
+      : n.linkType === 'duelo' ? `/jogos/duelo${n.linkId ? `?d=${encodeURIComponent(n.linkId)}` : ''}`
       : n.linkType ? (user?.role === 'admin' && ADMIN_NOTIFICATION_ROUTES[n.linkType]) || NOTIFICATION_ROUTES[n.linkType] : undefined;
     if (to) {
       setOpen(false);
@@ -758,6 +761,7 @@ export default function App() {
       <Route path="/meu-dia" element={<PrivateRoute><MyDay /></PrivateRoute>} />
       <Route path="/jogos" element={<PrivateRoute><Games /></PrivateRoute>} />
       <Route path="/jogos/quiz" element={<PrivateRoute><BibleQuiz /></PrivateRoute>} />
+      <Route path="/jogos/duelo" element={<PrivateRoute><BibleDuel /></PrivateRoute>} />
       <Route path="/comunidade" element={<PrivateRoute><Community /></PrivateRoute>} />
       <Route path="/ideias" element={<PrivateRoute><Ideas /></PrivateRoute>} />
       <Route path="/chama" element={<PrivateRoute><Chama /></PrivateRoute>} />

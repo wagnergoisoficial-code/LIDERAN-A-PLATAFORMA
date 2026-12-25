@@ -74,7 +74,7 @@ const pointsToday = async (userId, now) => {
 
 /** O nível mais alto liberado: 1 + o maior nível em que a pessoa já passou (até 5). */
 const unlockedLevel = async (userId) => {
-  const best = await prisma().quizRound.findFirst({ where: { userId, passed: true }, orderBy: { level: 'desc' }, select: { level: true } });
+  const best = await prisma().quizRound.findFirst({ where: { userId, passed: true, duelId: null }, orderBy: { level: 'desc' }, select: { level: true } });
   return Math.min(LEVELS.length, (best?.level || 0) + 1);
 };
 
@@ -82,7 +82,7 @@ const unlockedLevel = async (userId) => {
 const status = async (user, { now = new Date() } = {}) => {
   const [unlocked, records, today] = await Promise.all([
     unlockedLevel(user.id),
-    prisma().quizRound.groupBy({ by: ['level'], where: { userId: user.id, finishedAt: { not: null } }, _max: { correct: true } }),
+    prisma().quizRound.groupBy({ by: ['level'], where: { userId: user.id, duelId: null, finishedAt: { not: null } }, _max: { correct: true } }),
     pointsToday(user.id, now),
   ]);
   const maxToday = points.RULES.quiz.maxPoints;
@@ -123,6 +123,7 @@ const viewOf = (round, now) => {
   const elapsed = round.servedAt ? now - new Date(round.servedAt) : 0;
   return {
     roundId: round.id,
+    duelId: round.duelId || null,
     level: round.level,
     index: round.current,
     total: round.items.length,
@@ -146,7 +147,7 @@ const start = async (user, rawLevel, { now = new Date(), rand = Math.random } = 
   });
   const items = pickQuestions(bank, history, ROUND, rand).map((q) => ({ id: q.id, order: shuffle([0, 1, 2, 3], rand) }));
   // Rodada deixada pela metade: fecha (os pontos que já ganhou ficam)
-  await prisma().quizRound.updateMany({ where: { userId: user.id, finishedAt: null }, data: { finishedAt: now } });
+  await prisma().quizRound.updateMany({ where: { userId: user.id, duelId: null, finishedAt: null }, data: { finishedAt: now } });
   const round = await prisma().quizRound.create({
     data: { userId: user.id, level, items: JSON.stringify(items), servedAt: now },
   });
@@ -180,6 +181,7 @@ const answer = async (user, roundId, rawChoice, { now = new Date() } = {}) => {
   const ok = !timeout && choice !== null && item.order[choice] === q.answer;
   const index = round.current;
   const last = index + 1 >= round.items.length;
+  const duel = Boolean(round.duelId); // no duelo: sem ponto por acerto e sem liberar nível
   const correct = round.correct + (ok ? 1 : 0);
   const results = [...round.results, { id: q.id, ok, timeout, ms }];
 
@@ -188,13 +190,13 @@ const answer = async (user, roundId, rawChoice, { now = new Date() } = {}) => {
     where: { id: round.id, current: index, finishedAt: null },
     data: {
       current: index + 1, servedAt: null, correct, results: JSON.stringify(results),
-      ...(last ? { finishedAt: now, passed: correct >= PASS } : {}),
+      ...(last ? { finishedAt: now, passed: !duel && correct >= PASS } : {}),
     },
   });
   if (!saved.count) throw new ValidationError('Esta pergunta já foi respondida');
 
   let gained = 0;
-  if (ok) {
+  if (ok && !duel) {
     const got = await points.award({ userId: user.id, action: 'quiz', refId: `quiz:${round.id}:${index}`, points: round.level, now });
     gained = got?.points || 0;
     if (gained) await prisma().quizRound.update({ where: { id: round.id }, data: { points: { increment: gained } } });
@@ -220,7 +222,10 @@ const answer = async (user, roundId, rawChoice, { now = new Date() } = {}) => {
     correct,
     finished: last,
   };
-  if (last) {
+  if (last && duel) {
+    // O duelo fecha quando os dois terminam (ou quando o prazo acaba)
+    result.duel = await require('./duel.service').afterRun(user, round.duelId, { now });
+  } else if (last) {
     const passed = correct >= PASS;
     const roundPoints = round.points + gained;
     result.summary = {
@@ -239,4 +244,4 @@ const answer = async (user, roundId, rawChoice, { now = new Date() } = {}) => {
   return result;
 };
 
-module.exports = { LEVELS, ROUND, PASS, GRACE_MS, status, start, next, answer, pickQuestions, verseOf, shuffle };
+module.exports = { LEVELS, ROUND, PASS, GRACE_MS, status, start, next, answer, pickQuestions, verseOf, shuffle, unlockedLevel, viewOf, parse };

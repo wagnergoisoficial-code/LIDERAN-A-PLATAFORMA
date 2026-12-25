@@ -128,7 +128,8 @@ describe('rodada', () => {
 
   test('a pergunta chega sem a resposta, com 4 opções e o tempo do nível', async () => {
     const view = await quiz.start(ANA, 1, { now: T0 });
-    expect(Object.keys(view).sort()).toEqual(['correct', 'index', 'level', 'options', 'remainingMs', 'roundId', 'seconds', 'text', 'total'].sort());
+    expect(Object.keys(view).sort()).toEqual(['correct', 'duelId', 'index', 'level', 'options', 'remainingMs', 'roundId', 'seconds', 'text', 'total'].sort());
+    expect(view.duelId).toBeNull();
     expect(view.options).toHaveLength(4);
     expect(view.seconds).toBe(20);
     expect(view.total).toBe(10);
