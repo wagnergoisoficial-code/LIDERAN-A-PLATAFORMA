@@ -2,10 +2,14 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { GAMES } from '../games';
+import { useAuth } from '../context/AuthContext';
 
 /** Jogos: a pasta que vai recebendo os jogos da Fourux, um por um. */
 const Games = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const leader = user?.role === 'leader' || user?.role === 'admin';
+  const games = GAMES.filter(g => !g.testing || leader);
   return (
     <div className="page is-narrow games-page">
       <button type="button" className="ghost-btn" style={{ paddingLeft: 0, marginBottom: '8px' }} onClick={() => navigate('/')}>
@@ -14,7 +18,7 @@ const Games = () => {
       <h1 className="page-title">Jogos</h1>
       <p className="games-subtitle">Jogos rápidos com a Bíblia, valendo pontos para a sua igreja.</p>
 
-      {GAMES.length === 0 ? (
+      {games.length === 0 ? (
         <div className="card games-empty">
           <span className="games-empty-icon" aria-hidden="true"><Icon name="gamepad" size={34} /></span>
           <strong>Os jogos estão chegando</strong>
@@ -22,12 +26,13 @@ const Games = () => {
         </div>
       ) : (
         <ul className="games-grid">
-          {GAMES.map(g => {
+          {games.map(g => {
             const tile = (
               <>
                 <span className="games-tile-icon" aria-hidden="true"><Icon name={g.icon as any} size={26} /></span>
                 <strong>{g.title}</strong>
                 <span className="muted">{g.description}</span>
+                {g.testing && <span className="games-tile-points">Em teste, só a liderança vê</span>}
                 {g.points && <span className="games-tile-points">{g.points}</span>}
               </>
             );

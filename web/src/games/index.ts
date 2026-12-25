@@ -7,9 +7,10 @@ export interface GameEntry {
   icon: string;        // nome do ícone (components/Icon)
   points?: string;     // ex.: "até 10 pontos por dia"
   href?: string;       // jogo com página própria, em public/jogos/<id>/ (abre fora do React Router)
+  testing?: boolean;   // em teste: só a liderança vê na lista (quem recebe o link de um líder consegue entrar)
 }
 
 export const GAMES: GameEntry[] = [
   { id: 'quiz', title: 'Quiz da Bíblia', description: '5 níveis, do fácil ao ultra difícil', icon: 'book', points: 'Até 20 pontos por dia' },
-  { id: 'duelo', title: 'Duelo de igrejas', description: 'Ao vivo, uma igreja contra a outra', icon: 'users', points: 'Até 20 pontos por dia', href: '/jogos/duelo/index.html' },
+  { id: 'duelo', title: 'Duelo de igrejas', description: 'Ao vivo, uma igreja contra a outra', icon: 'users', points: 'Até 20 pontos por dia', href: '/jogos/duelo/index.html', testing: true },
 ];
