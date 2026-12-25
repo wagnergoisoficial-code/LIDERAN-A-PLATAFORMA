@@ -22,16 +22,23 @@ const Games = () => {
         </div>
       ) : (
         <ul className="games-grid">
-          {GAMES.map(g => (
-            <li key={g.id}>
-              <Link to={`/jogos/${g.id}`} className="card games-tile">
+          {GAMES.map(g => {
+            const tile = (
+              <>
                 <span className="games-tile-icon" aria-hidden="true"><Icon name={g.icon as any} size={26} /></span>
                 <strong>{g.title}</strong>
                 <span className="muted">{g.description}</span>
                 {g.points && <span className="games-tile-points">{g.points}</span>}
-              </Link>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={g.id}>
+                {g.href
+                  ? <a href={g.href} className="card games-tile">{tile}</a>
+                  : <Link to={`/jogos/${g.id}`} className="card games-tile">{tile}</Link>}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
