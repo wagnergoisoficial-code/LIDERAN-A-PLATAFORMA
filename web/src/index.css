@@ -5412,3 +5412,13 @@ span.story-music-credit { text-decoration: none; }
 .more-tile-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 4px; border-radius: 12px; color: #fff; }
 .more-tile.is-prophetic .more-tile-icon { background: linear-gradient(135deg, #7b2ff7, #ee0979); }
 .more-tile.is-counsel .more-tile-icon { background: linear-gradient(135deg, #11998e, #38b26a); }
+
+/* Jogos */
+.more-tile.is-games .more-tile-icon { color: #fff; background: linear-gradient(135deg, #ff6a00, #ee0979); }
+.games-subtitle { margin: -4px 0 14px; color: var(--text-muted); }
+.games-empty { display: grid; justify-items: center; gap: 6px; padding: 32px 20px; text-align: center; }
+.games-empty-icon { display: grid; place-items: center; width: 68px; height: 68px; margin-bottom: 6px; border-radius: 20px; color: #fff; background: linear-gradient(135deg, #ff6a00, #ee0979); }
+.games-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.games-tile { display: grid; gap: 4px; height: 100%; padding: 14px; color: var(--text); text-decoration: none; }
+.games-tile-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 12px; color: #fff; background: linear-gradient(135deg, #ff6a00, #ee0979); }
+.games-tile-points { font-size: .78rem; font-weight: 700; color: var(--accent); }

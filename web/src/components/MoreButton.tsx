@@ -40,6 +40,13 @@ const MoreButton: React.FC = () => {
       {open === 'menu' && (
         <Modal title="Mais" onClose={() => setOpen(null)} width={460}>
           <ul className="more-grid">
+            <li>
+              <button type="button" className="more-tile is-games" onClick={() => { setOpen(null); navigate('/jogos'); }}>
+                <span className="more-tile-icon" aria-hidden="true"><Icon name="gamepad" size={24} /></span>
+                <strong>Jogos</strong>
+                <span>Jogue e ganhe pontos para a sua igreja</span>
+              </button>
+            </li>
             {user?.role !== 'admin' && (
               <li>
                 <button type="button" className="more-tile is-prophetic" onClick={() => setOpen('prophetic')}>

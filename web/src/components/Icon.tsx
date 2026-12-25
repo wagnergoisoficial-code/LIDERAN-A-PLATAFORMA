@@ -5,7 +5,7 @@ import {
   Flag, Flame, Gift, Globe, HandHeart, Heart, House, Image, Info, LayoutDashboard, Link, ListChecks, Lock, LockOpen,
   LogOut, MapPin, MessageCircle, MessagesSquare, Moon, Pencil, Pin, PinOff, Play, Plus, Search, Send, ShieldCheck, ThumbsUp,
   Trash2, TriangleAlert, Upload, User, UserPlus, Users, X,
-  AArrowDown, AArrowUp, QrCode, TreeDeciduous, Sprout, VolumeX, Maximize, CloudRain, Headphones, Highlighter, NotebookPen, Pause, Sparkles, Waves, Radio,
+  AArrowDown, AArrowUp, QrCode, TreeDeciduous, Sprout, VolumeX, Maximize, CloudRain, Headphones, Highlighter, NotebookPen, Pause, Sparkles, Waves, Radio, Gamepad2,
 } from 'lucide-react';
 
 // Uma só família de ícones (traço fino, sem preenchimento). Os nomes antigos do UIkit
@@ -21,6 +21,7 @@ const ICONS = {
   users: Users,
   videos: CirclePlay,
   'play-circle': CirclePlay,
+  gamepad: Gamepad2,
   play: Play,
   messages: MessageCircle,
   mail: MessageCircle,
