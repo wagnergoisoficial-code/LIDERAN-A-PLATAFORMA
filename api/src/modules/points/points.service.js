@@ -38,6 +38,8 @@ const RULES = {
   fruto_1: { points: 20, cap: 3, group: 'fruto_marco', label: 'Árvore: 1º fruto dourado' },
   fruto_5: { points: 50, cap: 3, group: 'fruto_marco', label: 'Árvore: 5 frutos dourados' },
   fruto_10: { points: 100, cap: 3, group: 'fruto_marco', label: 'Árvore: 10 frutos dourados' },
+  // Quiz da Bíblia (Jogos): cada acerto vale o número do nível (1 no fácil a 5 no ultra difícil), até 20 pontos por dia
+  quiz: { points: 5, minPoints: 1, variable: true, maxPoints: 20, cap: 20, group: 'quiz', label: 'Quiz da Bíblia: cada acerto vale o nível (1 a 5 pontos)' },
 };
 
 const prisma = () => getPrismaClient();
@@ -69,8 +71,9 @@ const missionDone = async (userId, day) => {
 /**
  * Dá os pontos de uma ação (uma vez por refId). day: o dia a que o ponto pertence (ex.: o dia do culto).
  * Devolve { points, congregation } ou null se não deu (limite do dia, repetido, sem comunidade…).
+ * points: só nas regras "variable" (ex.: o quiz, que vale o nível); maxPoints limita a soma do dia.
  */
-const award = async ({ userId, action, refId, day = null, now = new Date() }) => {
+const award = async ({ userId, action, refId, day = null, now = new Date(), points: amount = null }) => {
   const rule = RULES[action];
   if (!rule || !userId || !refId) return null;
   try {
@@ -83,13 +86,21 @@ const award = async ({ userId, action, refId, day = null, now = new Date() }) =>
     const groupActions = Object.keys(RULES).filter((a) => RULES[a].group === rule.group);
     const today = await prisma().pointEvent.count({ where: { userId, day: when, action: { in: groupActions } } });
     if (today >= rule.cap) return null;
+    let value = rule.points;
+    if (rule.variable && Number.isInteger(amount)) value = Math.max(rule.minPoints || 1, Math.min(rule.points, amount));
+    if (rule.maxPoints) {
+      const sum = await prisma().pointEvent.aggregate({ where: { userId, day: when, action: { in: groupActions } }, _sum: { points: true } });
+      const left = rule.maxPoints - (sum?._sum?.points || 0);
+      if (left <= 0) return null;
+      value = Math.min(value, left);
+    }
     await prisma().pointEvent.create({
       data: {
-        action, points: rule.points, refId: String(refId), day: when,
+        action, points: value, refId: String(refId), day: when,
         userId, churchId: user.churchId, congregationId: user.congregationId || null,
       },
     });
-    const result = { points: rule.points, congregation: user.congregation?.name || null };
+    const result = { points: value, congregation: user.congregation?.name || null };
     // Fechou as quatro ações do dia: ganha a Missão do dia (uma vez por dia)
     if (MISSION.includes(action) && await missionDone(userId, when)) {
       const bonus = await award({ userId, action: 'missao', refId: `missao:${when}`, day: when, now });
@@ -246,7 +257,7 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
     myCongregationId: user.congregationId ? rootOf[user.congregationId] || user.congregationId : null,
     top: top.map((t) => ({ ...people.find((p) => p.id === t.userId), points: t._sum.points || 0 })).filter((t) => t.id),
     lastChampion: champ && champ.points > 0 ? { name: champ.name, points: champ.points, month: previousMonth(current) } : null,
-    rules: Object.values(RULES).map(({ label, points, cap, group }) => ({ label, points, cap, shared: group === 'interacao' })),
+    rules: Object.values(RULES).map(({ label, points, cap, group, minPoints, maxPoints }) => ({ label, points, cap, shared: group === 'interacao', ...(maxPoints ? { minPoints, maxPoints } : {}) })),
     season: year,
   };
 };

@@ -41,6 +41,7 @@ const cargoRoutes = require('./routes/cargo.routes');
 const verticeRoutes = require('./routes/vertice.routes');
 const pointsRoutes = require('./routes/points.routes');
 const engageRoutes = require('./routes/engage.routes');
+const gamesRoutes = require('./routes/games.routes');
 const counselRoutes = require('./routes/counsel.routes');
 const pushRoutes = require('./routes/push.routes');
 const flameRoutes = require('./routes/flame.routes');
@@ -173,6 +174,7 @@ class App {
     this.app.use('/api/vertice', verticeRoutes);
     this.app.use('/api/points', pointsRoutes);
     this.app.use('/api/engage', engageRoutes);
+    this.app.use('/api/games', gamesRoutes);
     this.app.use('/api/counsel', counselRoutes);
     this.app.use('/api/push', pushRoutes);
     this.app.use('/api/flame', flameRoutes);

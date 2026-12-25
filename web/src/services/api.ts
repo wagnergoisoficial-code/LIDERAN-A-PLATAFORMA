@@ -566,6 +566,11 @@ export const api = {
   getMemberPoints: () => request('/points/members'),
   // Meu dia: o que a própria pessoa fez e o que faltou (últimos 7 dias)
   getMyDay: (day?: string) => request(`/points/day${day ? `?d=${encodeURIComponent(day)}` : ''}`),
+  // Jogos: Quiz da Bíblia
+  getQuiz: () => request('/games/quiz'),
+  startQuiz: (level: number) => request('/games/quiz/rounds', { method: 'POST', body: JSON.stringify({ level }) }),
+  getQuizQuestion: (roundId: string) => request(`/games/quiz/rounds/${encodeURIComponent(roundId)}/question`),
+  answerQuiz: (roundId: string, choice: number | null) => request(`/games/quiz/rounds/${encodeURIComponent(roundId)}/answer`, { method: 'POST', body: JSON.stringify({ choice }) }),
   getMemberPointsDetail: (id: string) => request(`/points/members/${encodeURIComponent(id)}`),
   getUserTags: (userId: string) => request(`/tags/user/${encodeURIComponent(userId)}`),
   untag: (id: string) => request(`/tags/${encodeURIComponent(id)}`, { method: 'DELETE' }),

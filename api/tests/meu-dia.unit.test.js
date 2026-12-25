@@ -62,8 +62,9 @@ test('o dia: o que fez (com pontos), o que faltou e o que só conta quando acont
   const s = await day.summaryOf('ana', '2026-12-25');
   expect(s.total).toBe(45);
   expect(s.done.map((d) => [d.key, d.times, d.points])).toEqual([['desafio', 1, 30], ['biblia', 2, 4], ['interacao', 1, 1], ['presenca', 1, 10]]);
-  expect(s.missing.map((m) => m.key)).toEqual(['pergunta', 'publicacao', 'curtida', 'story', 'missao']);
-  expect(day.messageOf(s)).toEqual({ title: '🏁 Seu dia na Fourux: +45 pontos', body: 'Fez: desafio, Bíblia, comentar. Faltou: pergunta do dia, publicar, curtir, story, missão.' });
+  expect(s.missing.map((m) => m.key)).toEqual(['pergunta', 'publicacao', 'curtida', 'story', 'missao', 'quiz']);
+  expect(s.missing.find((m) => m.key === 'quiz').max).toBe(20);
+  expect(day.messageOf(s)).toEqual({ title: '🏁 Seu dia na Fourux: +45 pontos', body: 'Fez: desafio, Bíblia, comentar. Faltou: pergunta do dia, publicar, curtir, story, missão, quiz.' });
 });
 
 test('Meu dia: só os últimos 7 dias, e o total do mês junto', async () => {

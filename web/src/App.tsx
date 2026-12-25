@@ -24,6 +24,7 @@ import Posts from './pages/Posts';
 import PostPage from './pages/PostPage';
 import MyDay from './pages/MyDay';
 import Games from './pages/Games';
+import BibleQuiz from './pages/BibleQuiz';
 import MoreButton from './components/MoreButton';
 import Community from './pages/Community';
 import Videos from './pages/Videos';
@@ -756,6 +757,7 @@ export default function App() {
       <Route path="/post/:id" element={<PrivateRoute><PostPage /></PrivateRoute>} />
       <Route path="/meu-dia" element={<PrivateRoute><MyDay /></PrivateRoute>} />
       <Route path="/jogos" element={<PrivateRoute><Games /></PrivateRoute>} />
+      <Route path="/jogos/quiz" element={<PrivateRoute><BibleQuiz /></PrivateRoute>} />
       <Route path="/comunidade" element={<PrivateRoute><Community /></PrivateRoute>} />
       <Route path="/ideias" element={<PrivateRoute><Ideas /></PrivateRoute>} />
       <Route path="/chama" element={<PrivateRoute><Chama /></PrivateRoute>} />

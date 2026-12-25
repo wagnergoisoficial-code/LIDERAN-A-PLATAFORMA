@@ -155,6 +155,8 @@ model User {
   challengeEntries   DailyChallengeEntry[]
   tagsOfMe           Tag[]              @relation("TagUser")
   tagsByMe           Tag[]              @relation("TagBy")
+  quizRounds         QuizRound[]
+  quizAnswers        QuizAnswer[]
   liveCodeClaims     LiveCodeClaim[]
   counselAsked       CounselRequest[]   @relation("CounselYouth")
   pushSubscriptions  PushSubscription[]
@@ -1502,4 +1504,42 @@ model Tag {
   @@index([userId, createdAt])
   @@index([byId])
   @@map("tags")
+}
+
+// Quiz da Bíblia (Jogos): cada rodada tem 10 perguntas de um nível; quem acerta 8 libera o próximo.
+// As respostas certas ficam só no servidor e o tempo de cada pergunta conta aqui, não no celular.
+model QuizRound {
+  id         String    @id @default(cuid())
+  level      Int
+  items      String    // JSON: [{ id, order }] (order = as opções na ordem em que aparecem)
+  results    String    @default("[]") // JSON: [{ id, ok, timeout, ms }]
+  current    Int       @default(0)    // a pergunta da vez (0 a 9)
+  servedAt   DateTime?                // quando a pergunta da vez apareceu na tela
+  correct    Int       @default(0)
+  points     Int       @default(0)
+  passed     Boolean   @default(false)
+  finishedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, passed, level])
+  @@map("quiz_rounds")
+}
+
+// O que cada jovem já respondeu: o que acertou não se repete logo; o que errou volta para ele aprender
+model QuizAnswer {
+  questionId String
+  right      Int      @default(0)
+  wrong      Int      @default(0)
+  lastOk     Boolean  @default(false)
+  updatedAt  DateTime @updatedAt
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, questionId])
+  @@map("quiz_answers")
 }

@@ -19,8 +19,9 @@ const DAILY = [
   { key: 'curtida', actions: ['curtida'], label: 'Curtir a publicação de alguém' },
   { key: 'story', actions: ['story'], label: 'Postar um story' },
   { key: 'missao', actions: ['missao'], label: 'Missão do dia (publicar, curtir, story e Bíblia)' },
+  { key: 'quiz', actions: ['quiz'], label: 'Quiz da Bíblia (Jogos)' },
 ];
-const SHORT = { desafio: 'desafio', biblia: 'Bíblia', pergunta: 'pergunta do dia', publicacao: 'publicar', interacao: 'comentar', curtida: 'curtir', story: 'story', missao: 'missão' };
+const SHORT = { desafio: 'desafio', biblia: 'Bíblia', pergunta: 'pergunta do dia', publicacao: 'publicar', interacao: 'comentar', curtida: 'curtir', story: 'story', missao: 'missão', quiz: 'quiz' };
 
 const shiftDay = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
@@ -42,7 +43,7 @@ const summaryOf = async (userId, day) => {
     const times = item.actions.reduce((n, a) => n + (byAction[a]?.times || 0), 0);
     const got = item.actions.reduce((n, a) => n + (byAction[a]?.points || 0), 0);
     const rule = points.RULES[item.actions[0]];
-    const max = rule.points * rule.cap;
+    const max = rule.maxPoints || rule.points * rule.cap;
     item.actions.forEach((a) => counted.add(a));
     if (times) done.push({ key: item.key, label: item.label, times, points: got, max });
     else missing.push({ key: item.key, label: item.label, max });
