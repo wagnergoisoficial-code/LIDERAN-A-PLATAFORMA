@@ -5499,7 +5499,6 @@ span.story-music-credit { text-decoration: none; }
 .pwlink-wa:hover, .pwlink-wa:focus { background: #178a45; }
 
 /* Cadastro dos jovens no celular: nome e "Gerir" à vista, sem arrastar a tabela para o lado */
-.members-table .menu-head { display: none; }
 .members-mobile-meta { display: none; flex-wrap: wrap; gap: 4px; margin-top: 4px; font-weight: 400; }
 .members-mobile-meta:empty { display: none !important; }
 @media (max-width: 640px) {
@@ -5516,11 +5515,13 @@ span.story-music-credit { text-decoration: none; }
   .members-table { table-layout: fixed; }
   .members-table th:last-child, .members-table td:last-child { width: 104px; padding-left: 0; }
   .members-table .list-row-meta { white-space: normal; }
-  /* O menu do Gerir abre como painel fixo em cima da barra de baixo, fora da tabela (nada o corta) */
-  .members-table .menu {
-    position: fixed; left: 12px; right: 12px; top: auto;
-    bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 12px);
-    max-width: none; z-index: 1200; text-align: left;
-  }
-  .members-table .menu-head { display: block; }
+}
+
+/* Menu "Gerir" no celular: painel em baixo, desenhado no body (no iPhone, menus dentro de tabelas com rolagem somem) */
+.menu-sheet-layer { position: fixed; inset: 0; z-index: 1200; }
+.menu-sheet-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
+.menu.is-sheet {
+  position: absolute; top: auto; right: 12px; left: 12px;
+  bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 12px);
+  max-width: none; text-align: left; transform-origin: bottom center;
 }
