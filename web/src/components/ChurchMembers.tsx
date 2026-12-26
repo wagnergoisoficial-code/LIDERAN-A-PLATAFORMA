@@ -119,7 +119,7 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
         <div className="card"><EmptyState icon="users" title="Ainda não há membros" text='Toque em "Novo membro" ou envie o link de convite.' /></div>
       ) : (
         <div className="card table-scroll">
-          <table className="data-table">
+          <table className="data-table members-table">
             <thead>
               <tr>
                 <th scope="col">Nome</th>
@@ -138,6 +138,13 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
                       <span>
                         {member.name}
                         {member.title && <span className="list-row-meta" style={{ display: 'block', fontWeight: 400 }}>{member.title}</span>}
+                        {/* No celular, a situação vem aqui embaixo do nome (as outras colunas somem e o Gerir fica à vista) */}
+                        <span className="members-mobile-meta">
+                          {member.status && member.status !== 'active' ? <span className="tag">{statusLabel(member)}</span> : null}
+                          {member.role === 'leader' && <span className="tag">Líder</span>}
+                          {member.cargo && <span className="tag">{cargoLabel(member.cargo)}</span>}
+                          {member.isMinor && <span className="tag">Menor</span>}
+                        </span>
                       </span>
                     </Link>
                   </td>

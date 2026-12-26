@@ -5497,3 +5497,18 @@ span.story-music-credit { text-decoration: none; }
 .pwlink-actions .uk-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .pwlink-wa { background: #1fa855; }
 .pwlink-wa:hover, .pwlink-wa:focus { background: #178a45; }
+
+/* Cadastro dos jovens no celular: nome e "Gerir" à vista, sem arrastar a tabela para o lado */
+.members-mobile-meta { display: none; flex-wrap: wrap; gap: 4px; margin-top: 4px; font-weight: 400; }
+.members-mobile-meta:empty { display: none !important; }
+@media (max-width: 640px) {
+  .members-table th:nth-child(2), .members-table td:nth-child(2),
+  .members-table th:nth-child(3), .members-table td:nth-child(3),
+  .members-table th:nth-child(4), .members-table td:nth-child(4) { display: none; }
+  .members-table .members-mobile-meta { display: flex; }
+  .members-table td:first-child a { min-width: 0 !important; }
+  .members-table td:first-child { width: 100%; }
+  .members-table { min-width: 0 !important; width: 100%; }
+  .members-table th, .members-table td { padding-left: 12px; padding-right: 12px; }
+  .members-table td:first-child a > span { min-width: 0; overflow-wrap: anywhere; }
+}
