@@ -51,7 +51,7 @@ export const moveFocus = (e: React.KeyboardEvent, container: HTMLElement | null)
 
 /** Menu "mais opções" (⋯) de uma publicação, pedido ou evento; com buttonLabel, um botão com texto
  *  (ex.: "Gerir"). Sem ações, não aparece. */
-const MoreMenu: React.FC<{ actions: MenuAction[]; label?: string; buttonLabel?: string }> = ({ actions, label = 'Mais opções', buttonLabel }) => {
+const MoreMenu: React.FC<{ actions: MenuAction[]; label?: string; buttonLabel?: string; heading?: string }> = ({ actions, label = 'Mais opções', buttonLabel, heading }) => {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -85,6 +85,7 @@ const MoreMenu: React.FC<{ actions: MenuAction[]; label?: string; buttonLabel?: 
       {open && (
         <div ref={menu} className="menu is-end scale-in" role="menu" aria-label={label}
           onKeyDown={e => { moveFocus(e, menu.current); if (e.key === 'Tab') close(false); }}>
+          {heading && <div className="menu-head"><span className="menu-head-name">{heading}</span></div>}
           {actions.map(action => (
             <button key={action.label} type="button" role="menuitem" disabled={action.disabled}
               className={`menu-item${action.danger ? ' is-danger' : ''}`}

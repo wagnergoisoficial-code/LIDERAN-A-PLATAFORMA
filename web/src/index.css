@@ -5499,6 +5499,7 @@ span.story-music-credit { text-decoration: none; }
 .pwlink-wa:hover, .pwlink-wa:focus { background: #178a45; }
 
 /* Cadastro dos jovens no celular: nome e "Gerir" à vista, sem arrastar a tabela para o lado */
+.members-table .menu-head { display: none; }
 .members-mobile-meta { display: none; flex-wrap: wrap; gap: 4px; margin-top: 4px; font-weight: 400; }
 .members-mobile-meta:empty { display: none !important; }
 @media (max-width: 640px) {
@@ -5511,4 +5512,15 @@ span.story-music-credit { text-decoration: none; }
   .members-table { min-width: 0 !important; width: 100%; }
   .members-table th, .members-table td { padding-left: 12px; padding-right: 12px; }
   .members-table td:first-child a > span { min-width: 0; overflow-wrap: anywhere; }
+  /* Largura travada: o cargo comprido não empurra o Gerir para fora da tela */
+  .members-table { table-layout: fixed; }
+  .members-table th:last-child, .members-table td:last-child { width: 104px; padding-left: 0; }
+  .members-table .list-row-meta { white-space: normal; }
+  /* O menu do Gerir abre como painel fixo em cima da barra de baixo, fora da tabela (nada o corta) */
+  .members-table .menu {
+    position: fixed; left: 12px; right: 12px; top: auto;
+    bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 12px);
+    max-width: none; z-index: 1200;
+  }
+  .members-table .menu-head { display: block; }
 }

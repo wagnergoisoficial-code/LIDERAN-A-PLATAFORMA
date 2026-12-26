@@ -161,7 +161,7 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
                     </div>
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <MoreMenu actions={admin.actionsFor(member)} buttonLabel="Gerir" label={`Gerir ${member.name}`} />
+                    <MoreMenu actions={admin.actionsFor(member)} buttonLabel="Gerir" heading={member.name} label={`Gerir ${member.name}`} />
                   </td>
                 </tr>
               ))}
