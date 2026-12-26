@@ -5520,7 +5520,7 @@ span.story-music-credit { text-decoration: none; }
   .members-table .menu {
     position: fixed; left: 12px; right: 12px; top: auto;
     bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 12px);
-    max-width: none; z-index: 1200;
+    max-width: none; z-index: 1200; text-align: left;
   }
   .members-table .menu-head { display: block; }
 }
