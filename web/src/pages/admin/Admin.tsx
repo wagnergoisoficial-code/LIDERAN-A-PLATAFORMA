@@ -114,7 +114,7 @@ const PeopleTable = ({ people, actionsFor }: { people: Person[]; actionsFor?: (p
   </div>
 );
 
-type DialogKind = 'message' | 'suspend' | 'block' | 'revoke' | 'member';
+type DialogKind = 'message' | 'suspend' | 'block' | 'revoke' | 'member' | 'delete';
 const SUSPENSION_DAYS = [1, 3, 7, 15, 30, 90];
 const DIALOG: Record<DialogKind, { title: string; field: string; submit: string; danger?: boolean; hint: string; placeholder: string }> = {
   message: {
@@ -136,6 +136,11 @@ const DIALOG: Record<DialogKind, { title: string; field: string; submit: string;
     title: 'Passar para jovem da comunidade', field: 'Comunidade', submit: 'Passar para jovem',
     hint: 'Para quem criou conta de líder por engano. A pessoa vira jovem da comunidade escolhida e entra com o mesmo e-mail e a mesma senha. Menores de 18 anos não: a liderança cadastra com os responsáveis.',
     placeholder: '',
+  },
+  delete: {
+    title: 'Excluir conta', field: 'Para confirmar, digite EXCLUIR', submit: 'Excluir conta', danger: true,
+    hint: 'Apaga a conta e tudo o que é dela: publicações, comentários, mensagens e pontos. Não tem volta. Se a pessoa estiver numa igreja, os pontos dela saem do placar.',
+    placeholder: 'EXCLUIR',
   },
   revoke: {
     title: 'Retirar verificação de líder', field: 'Motivo', submit: 'Retirar verificação', danger: true,
@@ -188,18 +193,22 @@ const usePersonActions = (onChanged: () => void) => {
     ...((p.role === 'leader' || p.role === 'member') && !p.church
       ? [{ label: 'Passar para jovem da comunidade', icon: 'users' as const, onSelect: () => open('member', p) }]
       : []),
+    { label: 'Excluir conta', icon: 'trash' as const, danger: true, onSelect: () => open('delete', p) },
   ];
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!dialog) return;
     const { kind, person } = dialog;
-    if (kind === 'member' ? !churchId : !text.trim()) return;
+    if (kind === 'member' ? !churchId : kind === 'delete' ? text.trim().toUpperCase() !== 'EXCLUIR' : !text.trim()) return;
     setBusy(true);
     try {
       if (kind === 'member') {
         await api.moderateAsAdmin(person.id, { action: 'make_member', churchId });
         done(`${person.name} agora é jovem da ${churches?.find((c) => c.id === churchId)?.name || 'comunidade'}`);
+      } else if (kind === 'delete') {
+        await api.deleteUserAsAdmin(person.id);
+        done(`A conta de ${person.name} foi excluída`);
       } else if (kind === 'message') {
         await api.sendAdminMessage(person.id, text);
         done(`Mensagem enviada a ${person.name}`);
@@ -228,7 +237,7 @@ const usePersonActions = (onChanged: () => void) => {
       onSubmit={submit}
       footer={<>
         <button type="button" className="uk-button uk-button-default" onClick={() => setDialog(null)}>Cancelar</button>
-        <button type="submit" className={`uk-button ${config.danger ? 'uk-button-danger' : 'uk-button-primary'}`} disabled={busy || (dialog.kind === 'member' ? !churchId : !text.trim())}>
+        <button type="submit" className={`uk-button ${config.danger ? 'uk-button-danger' : 'uk-button-primary'}`} disabled={busy || (dialog.kind === 'member' ? !churchId : dialog.kind === 'delete' ? text.trim().toUpperCase() !== 'EXCLUIR' : !text.trim())}>
           {busy ? <span uk-spinner="ratio: 0.5"></span> : config.submit}
         </button>
       </>}
@@ -252,6 +261,17 @@ const usePersonActions = (onChanged: () => void) => {
             </select>
           )}
           <p className="form-hint">{config.hint}</p>
+        </div>
+      ) : dialog.kind === 'delete' ? (
+        <div className="admin-field">
+          <p style={{ marginTop: 0 }}>
+            <strong>{dialog.person.name}</strong><br />
+            <span className="muted">{dialog.person.email} · {dialog.person.church?.name || 'Sem comunidade'}</span>
+          </p>
+          <p className="form-error" style={{ marginTop: 0 }}>{config.hint}</p>
+          <label className="form-label" htmlFor="admin-confirm">{config.field}</label>
+          <input id="admin-confirm" className="uk-input" value={text} placeholder={config.placeholder} autoComplete="off"
+            onChange={(e) => setText(e.target.value)} data-autofocus required />
         </div>
       ) : (
         <div className="admin-field">

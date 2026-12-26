@@ -546,6 +546,8 @@ export const api = {
   getAdminUsers: (q = '', page = 1) => request(`/admin/users?${new URLSearchParams({ q, page: String(page) })}`),
   sendAdminMessage: (userId: string, text: string) =>
     request(`/admin/users/${userId}/message`, { method: 'POST', body: JSON.stringify({ text }) }),
+  deleteUserAsAdmin: (userId: string, reason = '') =>
+    request(`/admin/users/${userId}`, { method: 'DELETE', body: JSON.stringify({ confirm: 'EXCLUIR', reason }) }),
   moderateAsAdmin: (userId: string, body: { action: 'suspend' | 'block' | 'reactivate' | 'revoke_verification' | 'make_member'; days?: number; reason?: string; churchId?: string }) =>
     request(`/admin/users/${userId}/moderation`, { method: 'POST', body: JSON.stringify(body) }),
 

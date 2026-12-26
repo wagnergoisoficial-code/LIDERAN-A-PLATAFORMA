@@ -199,4 +199,34 @@ router.post('/users/:id/moderation', handle(async (req, res) => {
   res.json({ success: true, data: updated });
 }));
 
+// Excluir conta: apaga a pessoa e tudo o que é dela (publicações, comentários, mensagens, pontos…), sem volta.
+// Fica registado para auditoria (o registo guarda o nome, não o e-mail inteiro).
+// Não exclui quem lidera uma comunidade ou um grupo: primeiro passe a liderança para outra pessoa.
+const maskEmail = (email) => String(email || '').replace(/^(.).*(@.*)$/, '$1***$2');
+router.delete('/users/:id', handle(async (req, res) => {
+  const prisma = getPrismaClient();
+  const target = await findTarget(prisma, req.params.id);
+  if (target.id === req.user.id) throw new ForbiddenError('Você não pode excluir a sua própria conta por aqui');
+  if (String(req.body?.confirm || '').trim().toUpperCase() !== 'EXCLUIR') throw new ValidationError('Para confirmar, digite EXCLUIR');
+  const reason = cleanText(req.body?.reason, 300) || null;
+  const leads = await prisma.church.findFirst({ where: { leaderID: target.id }, select: { name: true } });
+  if (leads) throw new ValidationError(`${target.name} lidera a comunidade ${leads.name}. Passe a liderança para outra pessoa antes de excluir.`);
+  if (await prisma.group.count({ where: { leaderId: target.id } })) {
+    throw new ValidationError(`${target.name} lidera um grupo. Passe a liderança do grupo para outra pessoa antes de excluir.`);
+  }
+  await prisma.$transaction([
+    prisma.moderationAction.create({
+      data: {
+        action: 'delete_account',
+        reason: `Conta excluída: ${target.name} (${maskEmail(target.email)})${reason ? `. Motivo: ${reason}` : ''}`.slice(0, 500),
+        churchId: target.churchId || null,
+        userId: target.id,
+        actorId: req.user.id,
+      },
+    }),
+    prisma.user.delete({ where: { id: target.id } }),
+  ]);
+  res.json({ success: true, message: `A conta de ${target.name} foi excluída` });
+}));
+
 module.exports = router;
