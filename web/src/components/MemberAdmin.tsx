@@ -6,6 +6,7 @@ import Modal from './Modal';
 import { MenuAction } from './MoreMenu';
 import MemberProtection, { ProtectedMember } from './MemberProtection';
 import { todayInput } from './GuardianFields';
+import PasswordLinkModal from './PasswordLink';
 
 export interface ManagedMember extends ProtectedMember {
   email?: string;
@@ -96,6 +97,7 @@ export const useMemberAdmin = ({ churchId, canChangeRole, editOnly, onChanged }:
   const { user } = useAuth();
   const [editing, setEditing] = useState<ManagedMember | null>(null);
   const [protecting, setProtecting] = useState<ManagedMember | null>(null);
+  const [resetting, setResetting] = useState<ManagedMember | null>(null);
 
   const remove = async (member: ManagedMember) => {
     if (!confirm(`Remover ${member.name} da comunidade?`)) return;
@@ -126,6 +128,10 @@ export const useMemberAdmin = ({ churchId, canChangeRole, editOnly, onChanged }:
   const actionsFor = (member: ManagedMember): MenuAction[] => {
     const isMe = member.id === user?.id;
     const actions: MenuAction[] = [{ label: 'Editar dados', icon: 'pencil', onSelect: () => setEditing(member) }];
+    // Recuperar a senha: a secretaria gera só para jovens; a liderança, para jovens e líderes
+    if (!isMe && (member.role === 'member' || (!editOnly && member.role === 'leader'))) {
+      actions.push({ label: 'Gerar link de nova senha', icon: 'lock', onSelect: () => setResetting(member) });
+    }
     if (isMe || editOnly) return actions;
     actions.push({ label: accessLabel(member), icon: 'shield', onSelect: () => setProtecting(member) });
     if (canChangeRole && member.role !== 'admin' && !member.isMinor && member.status === 'active') {
@@ -141,6 +147,7 @@ export const useMemberAdmin = ({ churchId, canChangeRole, editOnly, onChanged }:
         <MemberEditModal churchId={churchId} member={editing} onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); onChanged(); }} />
       )}
+      {resetting && <PasswordLinkModal userId={resetting.id} name={resetting.name} onClose={() => setResetting(null)} />}
       {protecting && (
         <MemberProtection churchId={churchId} canChangeRole={canChangeRole} member={protecting}
           onClose={() => setProtecting(null)}

@@ -546,6 +546,10 @@ export const api = {
   getAdminUsers: (q = '', page = 1) => request(`/admin/users?${new URLSearchParams({ q, page: String(page) })}`),
   sendAdminMessage: (userId: string, text: string) =>
     request(`/admin/users/${userId}/message`, { method: 'POST', body: JSON.stringify({ text }) }),
+  // Recuperar a senha: a liderança gera o link; o jovem cria a senha nova
+  createPasswordLink: (userId: string) => request(`/auth/password-reset/link/${encodeURIComponent(userId)}`, { method: 'POST' }),
+  checkPasswordLink: (token: string) => request(`/auth/password-reset/check?t=${encodeURIComponent(token)}`),
+  usePasswordLink: (token: string, password: string) => request('/auth/password-reset/use', { method: 'POST', body: JSON.stringify({ token, password }) }),
   deleteUserAsAdmin: (userId: string, reason = '') =>
     request(`/admin/users/${userId}`, { method: 'DELETE', body: JSON.stringify({ confirm: 'EXCLUIR', reason }) }),
   moderateAsAdmin: (userId: string, body: { action: 'suspend' | 'block' | 'reactivate' | 'revoke_verification' | 'make_member'; days?: number; reason?: string; churchId?: string }) =>

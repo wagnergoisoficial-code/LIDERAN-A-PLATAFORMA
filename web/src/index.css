@@ -5489,3 +5489,11 @@ span.story-music-credit { text-decoration: none; }
 .quiz-result-msg { margin: 4px 0; font-weight: 600; }
 .quiz-result-points { font-size: .85rem; color: var(--text-muted); }
 .quiz-result-actions { display: grid; gap: 8px; width: 100%; margin-top: 10px; }
+
+/* Recuperar a senha */
+.auth-forgot { display: block; margin: -4px 0 14px auto; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pwlink-box { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface); font-size: 13px; word-break: break-all; user-select: all; }
+.pwlink-actions { display: grid; gap: 8px; margin-top: 12px; }
+.pwlink-actions .uk-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pwlink-wa { background: #1fa855; }
+.pwlink-wa:hover, .pwlink-wa:focus { background: #178a45; }

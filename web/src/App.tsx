@@ -24,6 +24,7 @@ import Posts from './pages/Posts';
 import PostPage from './pages/PostPage';
 import MyDay from './pages/MyDay';
 import Games from './pages/Games';
+import NewPassword from './pages/NewPassword';
 import BibleQuiz from './pages/BibleQuiz';
 import MoreButton from './components/MoreButton';
 import Community from './pages/Community';
@@ -685,7 +686,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 export default function App() {
   const { isAuthenticated, user } = useAuth();
   const location = useLocation();
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/register' || location.pathname.startsWith('/convite/');
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register' || location.pathname === '/nova-senha' || location.pathname.startsWith('/convite/');
   // A administração tem cabeçalho próprio: fica fora da moldura da app dos membros
   const standalone = isAuthPage || location.pathname === '/admin' || location.pathname.startsWith('/admin/')
     // Página que abre quando o jovem lê o QR da chamada: só a confirmação, sem a moldura da app
@@ -697,6 +698,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/convite/:code" element={<InviteRegister />} />
+      <Route path="/nova-senha" element={<NewPassword />} />
       <Route path="/" element={<PrivateRoute><GuardianHome /></PrivateRoute>} />
       <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
       <Route path="/profile/:userId" element={<PrivateRoute><Profile /></PrivateRoute>} />
@@ -709,6 +711,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/convite/:code" element={<InviteRegister />} />
+      <Route path="/nova-senha" element={<NewPassword />} />
       <Route path="/presenca/:id" element={<CheckIn />} />
       <Route path="/porta/:id" element={<Door />} />
       <Route path="/admin/entrar" element={<AdminLogin />} />

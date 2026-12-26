@@ -7,6 +7,7 @@ import Icon, { IconName } from '../../components/Icon';
 import Avatar from '../../components/Avatar';
 import PageHeader from '../../components/PageHeader';
 import VerificationsPanel from '../../components/VerificationsPanel';
+import PasswordLinkModal from '../../components/PasswordLink';
 import Modal from '../../components/Modal';
 import MoreMenu, { MenuAction } from '../../components/MoreMenu';
 import { plural, roleLabel } from '../../lib/format';
@@ -157,6 +158,7 @@ const usePersonActions = (onChanged: () => void) => {
   const [busy, setBusy] = useState(false);
   const [churches, setChurches] = useState<{ id: string; name: string }[] | null>(null);
   const [churchId, setChurchId] = useState('');
+  const [pwFor, setPwFor] = useState<Person | null>(null);
 
   const open = (kind: DialogKind, person: Person) => {
     setDialog({ kind, person }); setText(''); setDays(7); setChurchId('');
@@ -192,6 +194,9 @@ const usePersonActions = (onChanged: () => void) => {
     // Conta de líder criada por engano (sem comunidade): vira jovem de uma comunidade
     ...((p.role === 'leader' || p.role === 'member') && !p.church
       ? [{ label: 'Passar para jovem da comunidade', icon: 'users' as const, onSelect: () => open('member', p) }]
+      : []),
+    ...(p.role === 'member' || p.role === 'leader'
+      ? [{ label: 'Gerar link de nova senha', icon: 'lock' as const, onSelect: () => setPwFor(p) }]
       : []),
     { label: 'Excluir conta', icon: 'trash' as const, danger: true, onSelect: () => open('delete', p) },
   ];
@@ -284,7 +289,8 @@ const usePersonActions = (onChanged: () => void) => {
     </Modal>
   );
 
-  return { actionsFor, modal };
+  const modals = <>{modal}{pwFor && <PasswordLinkModal userId={pwFor.id} name={pwFor.name} onClose={() => setPwFor(null)} />}</>;
+  return { actionsFor, modal: modals };
 };
 
 /** Consola do administrador: cabeçalho próprio e navegação à esquerda, fora da app dos membros. */

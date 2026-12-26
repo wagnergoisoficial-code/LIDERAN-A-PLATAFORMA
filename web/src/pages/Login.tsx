@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { api, RESTRICTED_KEY } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import UIkit from 'uikit';
@@ -7,9 +7,12 @@ import AuthLayout, { PasswordInput } from '../components/AuthLayout';
 import Icon from '../components/Icon';
 import { shake } from '../lib/motion';
 import { pendingCheckIn } from './CheckIn';
+import Modal from '../components/Modal';
 
 const Login = () => {
-  const [email, setEmail] = useState('');
+  const location = useLocation();
+  const [email, setEmail] = useState<string>((location.state as any)?.email || '');
+  const [forgot, setForgot] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -93,10 +96,20 @@ const Login = () => {
           />
         </div>
 
+        <button type="button" className="auth-forgot" onClick={() => setForgot(true)}>Esqueci a senha</button>
+
         <button className="uk-button uk-button-primary auth-submit" type="submit" disabled={loading}>
           {loading ? <><span uk-spinner="ratio: 0.5"></span> Entrando…</> : 'Entrar'}
         </button>
       </form>
+
+      {forgot && (
+        <Modal title="Esqueci a senha" onClose={() => setForgot(false)} width={420}>
+          <p style={{ marginTop: 0 }}>Peça ao seu líder (ou à secretaria da mocidade) um <strong>link para criar uma senha nova</strong>.</p>
+          <p>O líder gera o link no painel e manda no seu WhatsApp. Você abre, cria a senha nova e já pode entrar.</p>
+          <p className="muted" style={{ marginBottom: 0 }}>O link vale por 24 horas e só funciona uma vez.</p>
+        </Modal>
+      )}
     </AuthLayout>
   );
 };

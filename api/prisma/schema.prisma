@@ -156,6 +156,7 @@ model User {
   tagsOfMe           Tag[]              @relation("TagUser")
   tagsByMe           Tag[]              @relation("TagBy")
   quizRounds         QuizRound[]
+  passwordResets     PasswordReset[]
   quizAnswers        QuizAnswer[]
   duelPlayers        DuelPlayer[]
   duelAnswers        DuelAnswer[]
@@ -1608,4 +1609,21 @@ model DuelAnswer {
   @@id([duelId, index, userId])
   @@index([userId])
   @@map("duel_answers")
+}
+
+// Recuperar a senha: o líder (ou o administrador) gera um link e manda pelo WhatsApp.
+// O link vale uma vez só, por 24 horas. Guardamos só o hash do código, nunca o código.
+model PasswordReset {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  createdById String    // quem gerou o link
+
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
 }
