@@ -10,6 +10,8 @@ import { NO_TITLE } from '../lib/cargoTitles';
 import CargoTitleOptions from '../components/CargoTitleOptions';
 import { HighlightTop, IdeasPeek } from '../components/Ideas';
 import Scoreboard, { announcePoints } from '../components/Scoreboard';
+import { rankSegment, pickTop, scoreOf, RankInfo } from '../lib/feedRank';
+import { useFeedViews } from '../lib/feedViews';
 import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
 import PushPrompt from '../components/PushPrompt';
 import { LanguageQuestion } from '../components/Language';
@@ -48,34 +50,19 @@ type Item =
   | { kind: 'event'; key: string; at: number; event: EventItem };
 
 const time = (value: string) => new Date(value).getTime();
+// Data da publicação mais antiga de uma página (sem contar as do topo)
+const oldestRegular = (list: Post[]) => {
+  const regular = list.filter(p => !p.top);
+  return regular.length ? Math.min(...regular.map(p => time(p.createdAt))) : null;
+};
 
-// O feed mistura os tipos, como uma rede social: em cada 7 itens, 3 publicações e um de cada outro tipo.
-// Cada tipo segue a sua ordem (o mais atual primeiro). Com os mesmos dados, a ordem é sempre a mesma.
+// Ordem "Mais relevantes" (a padrão): nota de relevância de cada item (ver lib/feedRank).
 type MixKind = 'post' | 'prayer' | 'video' | 'poll' | 'event';
 type FeedOrder = 'recent' | 'relevant' | 'saved';
 const MIX_ORDER: MixKind[] = ['post', 'prayer', 'video', 'poll', 'event'];
-const MIX_WEIGHT: Record<MixKind, number> = { post: 3, prayer: 1, video: 1, poll: 1, event: 1 };
-
-const mixFeed = (buckets: Record<MixKind, Item[]>, morePosts: boolean) => {
-  const result: Item[] = [];
-  const taken: Record<MixKind, number> = { post: 0, prayer: 0, video: 0, poll: 0, event: 0 };
-  const credit: Record<MixKind, number> = { post: 0, prayer: 0, video: 0, poll: 0, event: 0 };
-  for (;;) {
-    // Ainda há publicações por carregar: o resto espera por elas, para nada mudar de lugar depois
-    if (morePosts && taken.post >= buckets.post.length) break;
-    const open = MIX_ORDER.filter(k => taken[k] < buckets[k].length);
-    if (!open.length) break;
-    const total = open.reduce((sum, k) => sum + MIX_WEIGHT[k], 0);
-    let pick = open[0];
-    open.forEach(k => {
-      credit[k] += MIX_WEIGHT[k];
-      if (credit[k] > credit[pick]) pick = k;
-    });
-    credit[pick] -= total;
-    result.push(buckets[pick][taken[pick]++]);
-  }
-  return result;
-};
+const reactionTotal = (r?: Partial<PostReactions> | null) => (r ? Object.values(r).reduce((n: number, v) => n + (Number(v) || 0), 0) : 0);
+// Feito pela própria pessoa nos últimos 15 minutos: aparece primeiro, para ela ver que publicou
+const MINE_FIRST_MS = 15 * 60 * 1000;
 
 interface ChatMessage { id: string; content: string; createdAt: string; user: { id: string; name: string; profileImage?: string } }
 
@@ -255,7 +242,7 @@ const useWide = () => {
   return wide;
 };
 
-interface FeedCache { key: string; posts: Post[]; nextCursor: string | null; extras: Extras; members: Member[]; scrollY: number }
+interface FeedCache { key: string; posts: Post[]; nextCursor: string | null; extras: Extras; members: Member[]; scrollY: number; seen?: Set<string> | null; pageEnds?: number[] }
 let feedCache: FeedCache | null = null;
 
 const Feed = () => {
@@ -278,7 +265,15 @@ const Feed = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   // O que chegou depois deste instante só aparece quando a pessoa pede (a leitura não salta)
   const [cutoff, setCutoff] = useState(Infinity);
-  const [order, setOrder] = useState<FeedOrder>('recent');
+  const [order, setOrder] = useState<FeedOrder>('relevant');
+  // O que esta pessoa já tinha visto quando o feed abriu (do servidor): só muda ao recarregar, para nada pular de lugar
+  const [seen, setSeen] = useState<Set<string> | null>(restored?.seen ?? null);
+  // Onde termina cada página de publicações carregada (data da mais antiga): página nova entra sempre no fim
+  const pageEnds = useRef<number[]>(restored?.pageEnds || []);
+  // Nota de cada item, guardada até a próxima recarga (curtir ou comentar não muda a ordem na hora)
+  const scoreCache = useRef(new Map<string, number>());
+  const rankState = useRef<{ order: FeedOrder; cutoff: number; seen: Set<string> | null }>({ order: 'relevant', cutoff: Infinity, seen: null });
+  const feedRef = useRef<HTMLDivElement>(null);
   // shortcut: as guardadas ficam só neste aparelho (localStorage); passar para a API se ele as quiser noutros aparelhos
   const savedKey = `lidera:guardadas:${user?.id}`;
   const [saved, setSaved] = useState<string[]>(() => {
@@ -292,8 +287,8 @@ const Feed = () => {
   const sentinel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    feedCache = { key: cacheKey, posts, nextCursor, extras, members, scrollY: feedCache?.key === cacheKey ? feedCache.scrollY : 0 };
-  }, [cacheKey, posts, nextCursor, extras, members]);
+    feedCache = { key: cacheKey, posts, nextCursor, extras, members, seen, pageEnds: pageEnds.current, scrollY: feedCache?.key === cacheKey ? feedCache.scrollY : 0 };
+  }, [cacheKey, posts, nextCursor, extras, members, seen]);
 
   // Guarda a posição enquanto se lê (o listener sai antes de a página seguinte voltar ao topo)
   useLayoutEffect(() => {
@@ -342,6 +337,8 @@ const Feed = () => {
     if (!res.success) return;
     const fresh: Post[] = res.data;
     if (mode === 'replace') {
+      const oldest = oldestRegular(fresh);
+      pageEnds.current = oldest === null ? [] : [oldest];
       setPosts(fresh);
       setNextCursor(res.nextCursor || null);
     } else {
@@ -361,7 +358,11 @@ const Feed = () => {
     if (restored) {
       refresh();
     } else {
-      Promise.allSettled([loadPosts('replace'), loadExtras()]).then(([postsResult]) => {
+      Promise.allSettled([
+        loadPosts('replace'),
+        loadExtras(),
+        api.getMyFeedViews().then(res => setSeen(new Set<string>(res.data || []))).catch(() => setSeen(new Set())),
+      ]).then(([postsResult]) => {
         setLoadError(postsResult.status === 'rejected');
         setLoading(false);
       });
@@ -397,6 +398,8 @@ const Feed = () => {
     try {
       const res = await api.getPosts(nextCursor);
       if (res.success) {
+        const oldest = oldestRegular(res.data);
+        if (oldest !== null) pageEnds.current = [...pageEnds.current, oldest];
         setPosts(prev => [...prev, ...res.data.filter((p: Post) => !prev.some(existing => existing.id === p.id))]);
         setNextCursor(res.nextCursor || null);
       }
@@ -421,8 +424,8 @@ const Feed = () => {
   const wide = useWide();
   const chat = useChatPeek(!!user?.churchId && wide);
 
-  // Fixados e devocionais do dia no topo; o resto misturado (ver mixFeed). O que chegou depois do
-  // último instante mostrado fica de fora até a pessoa tocar em "novidades".
+  // Topo: até 5 itens (fixados primeiro) e o devocional do dia; o resto pela nota de relevância (ou por data,
+  // em "Mais recentes"). O que chegou depois do último instante mostrado fica de fora até a pessoa tocar em "novidades".
   // Vídeo fixado só fica no topo para quem é da comunidade de quem postou
   const viewerChurch = user?.churchId ?? null;
   const pinViewer = useMemo(() => ({ id: user?.id || '', name: '', role: user?.role || '', churchId: viewerChurch }), [user?.id, user?.role, viewerChurch]);
@@ -472,20 +475,77 @@ const Feed = () => {
     });
     const hidden = MIX_ORDER.reduce((sum, k) => sum + buckets[k].length - shown(buckets[k]).length, 0);
     MIX_ORDER.forEach(k => { buckets[k] = shown(buckets[k]); });
-    const pinnedFirst = (item: Item) => ((item.kind === 'post' && isPinnedPost(item.post)) || (item.kind === 'video' && isPinnedVideo(item.video, pinViewer)) ? 1 : 0);
-    const top: Item[] = [
-      ...lifted,
-      ...extras.devotionals.map(devotional => ({ kind: 'devotional' as const, key: `devotional:${devotional.id}`, at: time(devotional.createdAt), devotional })),
-    ].sort((a, b) => pinnedFirst(b) - pinnedFirst(a) || b.at - a.at);
+    const devotionals: Item[] = extras.devotionals.map(devotional => ({ kind: 'devotional' as const, key: `devotional:${devotional.id}`, at: time(devotional.createdAt), devotional }));
+
+    // Os sinais de cada item para a nota de relevância
+    const isPinned = (item: Item) => (item.kind === 'post' && isPinnedPost(item.post)) || (item.kind === 'video' && isPinnedVideo(item.video, pinViewer));
+    const infoOf = (item: Item): RankInfo => {
+      const base = { at: item.at, official: (isPinned(item) ? 2 : isTop(item) ? 1 : 0) as 0 | 1 | 2 };
+      switch (item.kind) {
+        case 'post': return { ...base, kind: 'post', author: item.post.sector ? `sector:${item.post.sector}` : item.post.userId || null, pending: null,
+          comments: item.post.comments?.length || 0, reactions: reactionTotal(item.post.reactions) };
+        case 'prayer': return { ...base, kind: 'prayer', author: item.prayer.userId || null, pending: !item.prayer.isAnswered, comments: 0, reactions: item.prayer.prayCount || 0 };
+        case 'video': return { ...base, kind: 'video', author: item.video.author?.id || null, pending: null,
+          comments: item.video.comments?.length || 0, reactions: reactionTotal(item.video.reactions) };
+        case 'poll': return { ...base, kind: 'poll', author: item.poll.createdBy || null, pending: !item.poll.isExpired, comments: 0, reactions: item.poll.totalVotes || 0 };
+        case 'event': return { ...base, kind: 'event', author: item.event.createdBy || null, pending: time(item.event.startDate) >= now, comments: 0, reactions: (item.event.goingCount || 0) + (item.event.maybeCount || 0) };
+        default: return { ...base, kind: 'post', author: null, pending: null, comments: 0, reactions: 0 };
+      }
+    };
+    // A nota fica guardada até a próxima recarga: curtir ou comentar não mexe na ordem enquanto se lê
+    const last = rankState.current;
+    if (last.order !== order || last.seen !== seen || (cutoff === Infinity && last.cutoff !== Infinity)) scoreCache.current.clear();
+    rankState.current = { order, cutoff, seen };
+    const scoreFor = (item: Item) => {
+      let value = scoreCache.current.get(item.key);
+      if (value === undefined) {
+        value = scoreOf(infoOf(item), now, !!seen?.has(item.key));
+        scoreCache.current.set(item.key, value);
+      }
+      return value;
+    };
+
+    // Topo: no máximo 5 (fixados primeiro), mais o devocional do dia; o que sobrar desce para o feed
+    const { top: topFive, rest: overflow } = pickTop(lifted, infoOf, order === 'recent' ? (item: Item) => item.at : scoreFor);
+    const pinnedTop = topFive.filter(isPinned);
+    const featured: Item[] = order === 'recent'
+      ? [...topFive, ...devotionals].sort((a, b) => Number(isPinned(b)) - Number(isPinned(a)) || b.at - a.at)
+      : [...pinnedTop, ...devotionals, ...topFive.filter(item => !isPinned(item))];
+
+    // Páginas: com mais publicações por carregar, o que é mais antigo do que a última página espera por ela
+    const ends = pageEnds.current.length ? pageEnds.current : (() => { const o = oldestRegular(posts); return o === null ? [] : [o]; })();
+    const pool = [...MIX_ORDER.flatMap(k => buckets[k]), ...overflow];
     if (order === 'recent') {
-      // Por data; com mais páginas por carregar, só o que é mais novo do que a última publicação carregada
-      const regular = posts.filter(p => !p.top);
-      const boundary = nextCursor && regular.length ? Math.min(...regular.map(p => time(p.createdAt))) : -Infinity;
-      const all = MIX_ORDER.flatMap(k => buckets[k]).filter(item => item.at >= boundary).sort((a, b) => b.at - a.at);
-      return { featured: top, stream: all, pending: hidden };
+      const boundary = nextCursor && ends.length ? ends[ends.length - 1] : -Infinity;
+      return { featured, stream: pool.filter(item => item.at >= boundary).sort((a, b) => b.at - a.at), pending: hidden };
     }
-    return { featured: top, stream: mixFeed(buckets, !!nextCursor), pending: hidden };
-  }, [posts, nextCursor, extras, cutoff, members, order, saved, savedPosts, pinViewer]);
+    const WEEK = 7 * 24 * 60 * 60 * 1000;
+    // O que pede ação (oração recente sem resposta, enquete aberta, encontro futuro) entra já na primeira página
+    const urgent = (item: Item) => {
+      const info = infoOf(item);
+      return info.pending === true && (item.kind !== 'prayer' || now - item.at < WEEK);
+    };
+    const segments: Item[][] = ends.map(() => []);
+    const tail: Item[] = [];
+    pool.forEach(item => {
+      if (!ends.length) { tail.push(item); return; }
+      if (urgent(item) || item.at >= ends[0]) { segments[0].push(item); return; }
+      const i = ends.findIndex(end => item.at >= end);
+      if (i >= 0) segments[i].push(item);
+      else if (!nextCursor) tail.push(item);
+    });
+    if (tail.length) segments.push(tail);
+    const mine = (item: Item) => infoOf(item).author === user?.id && now - item.at < MINE_FIRST_MS;
+    const stream = segments.flatMap((segment, i) => {
+      const ranked = rankSegment(segment, infoOf, scoreFor);
+      return i === 0 ? [...ranked.filter(mine), ...ranked.filter(item => !mine(item))] : ranked;
+    });
+    return { featured, stream, pending: hidden };
+  }, [posts, nextCursor, extras, cutoff, members, order, saved, savedPosts, pinViewer, seen, user?.id]);
+
+  // Visualizações: o que fica na tela vai para o servidor (só em "Mais relevantes" e "Mais recentes")
+  const viewKeys = order === 'saved' ? '' : [...featured, ...stream].map(item => item.key).join(',');
+  useFeedViews(feedRef, viewKeys);
 
   // Guardadas que não estão nas páginas carregadas vêm uma a uma (no máximo 50)
   useEffect(() => {
@@ -778,12 +838,14 @@ const Feed = () => {
   };
 
   const empty = !featured.length && !stream.length;
+  // Cada item fica num invólucro com a sua chave, para o feed saber o que apareceu na tela
+  const shownItem = (item: Item) => <div key={item.key} className="feed-item" data-feed-key={item.key}>{renderItem(item)}</div>;
 
   return (
     <div className="feed-layout">
       <h1 className="visually-hidden">{tr('Feed')}</h1>
 
-      <div className="feed-main">
+      <div className="feed-main" ref={feedRef}>
         {/* Placar das igrejas, fixo no topo do feed */}
         <Scoreboard />
 
@@ -894,8 +956,8 @@ const Feed = () => {
             </div>
           ) : (
             <>
-              {featured.map(renderItem)}
-              {stream.map(renderItem)}
+              {featured.map(shownItem)}
+              {stream.map(shownItem)}
               <div ref={sentinel} />
               {order === 'saved' ? null : nextCursor ? (
                 <div className="feed-end">

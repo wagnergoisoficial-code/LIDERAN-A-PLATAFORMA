@@ -2378,5 +2378,18 @@
   "Tentei, mas não consegui (+{0})": "I tried, but didn't make it (+{0})",
   "tentou": "tried",
   "tentaram": "tried",
-  "Tentou, mas não conseguiu": "Tried, but didn't make it"
+  "Tentou, mas não conseguiu": "Tried, but didn't make it",
+  "Quem está entrando": "Who's showing up",
+  "sem registro": "no record",
+  "há 1 dia": "1 day ago",
+  "Mandar mensagem para {0}": "Send a message to {0}",
+  "Só a liderança vê esta página. Conta os jovens ativos da comunidade.": "Only leadership sees this page. It counts the active youth in the community.",
+  "Entraram hoje": "Active today",
+  "Últimos 7 dias": "Last 7 days",
+  "Sumiram há 3 a 6 dias · {0}": "Away 3 to 6 days · {0}",
+  "Ninguém. A galera está entrando!": "No one. Everyone's showing up!",
+  "Sem entrar há 7 dias ou mais · {0}": "Away 7 days or more · {0}",
+  "Ninguém.": "No one.",
+  "Ainda sem registro · {0}": "No record yet · {0}",
+  "A Fourux registra a última vez que cada jovem usou a plataforma. Para quem ainda não voltou desde que este registro começou, vale a última vez que ganhou pontos.": "Fourux records the last time each youth used the platform. For anyone who hasn't been back since this started, it shows the last time they earned points."
 }

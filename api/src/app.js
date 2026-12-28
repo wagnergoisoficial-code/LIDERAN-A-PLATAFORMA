@@ -49,6 +49,7 @@ const treeRoutes = require('./routes/tree.routes');
 const storyRoutes = require('./routes/story.routes');
 const tagRoutes = require('./routes/tag.routes');
 const radioRoutes = require('./routes/radio.routes');
+const activityRoutes = require('./routes/activity.routes');
 const { languageMiddleware } = require('./shared/i18n');
 
 class App {
@@ -186,6 +187,7 @@ class App {
     this.app.use('/api/stories', storyRoutes);
     this.app.use('/api/tags', tagRoutes);
     this.app.use('/api/radio', radioRoutes);
+    this.app.use('/api/activity', activityRoutes);
 
     // 404 handler
     this.app.use((req, res) => {

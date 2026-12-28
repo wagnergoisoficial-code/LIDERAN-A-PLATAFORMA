@@ -73,6 +73,7 @@ import Chama from './pages/Chama';
 import ChamaConvidar from './pages/ChamaConvidar';
 import Arvore from './pages/Arvore';
 import ChurchTree from './pages/panel/ChurchTree';
+import Activity from './pages/panel/Activity';
 import { hasPanel, panelLabel } from './lib/cargos';
 import { Badges, BadgeContext, NO_BADGES } from './lib/badges';
 import { tr, trx, LOCALE } from './lib/i18n';
@@ -754,6 +755,7 @@ export default function App() {
         <Route path="lideranca/postar" element={<PanelGuard area="lideranca"><SectorPost sector="lideranca" /></PanelGuard>} />
         <Route path="lideranca/conselheiros" element={<PanelGuard area="lideranca"><Counselors /></PanelGuard>} />
         <Route path="lideranca/arvore" element={<PanelGuard area="lideranca"><ChurchTree /></PanelGuard>} />
+        <Route path="lideranca/atividade" element={<PanelGuard area="lideranca"><Activity /></PanelGuard>} />
         <Route path="secretaria/postar" element={<PanelGuard area="secretario"><SectorPost sector="secretaria" /></PanelGuard>} />
         <Route path="ester/postar" element={<PanelGuard area="ester"><SectorPost sector="ester" /></PanelGuard>} />
       </Route>

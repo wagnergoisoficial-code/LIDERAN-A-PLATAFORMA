@@ -5,6 +5,7 @@ const { getPrismaClient } = require('../../config/database');
 const { AuthenticationError } = require('../errors/AppError');
 const { assertAccountActive } = require('../utils/account-status.util');
 const { tr } = require('../i18n');
+const activity = require('../../modules/activity/activity.service');
 
 // Authentication middleware
 // O token só identifica o utilizador: comunidade e cargo são lidos da base de dados
@@ -22,7 +23,7 @@ const authMiddleware = async (req, res, next) => {
       where: { id: decoded.id },
       select: {
         id: true, name: true, email: true, role: true, churchId: true, profileImage: true,
-        birthDate: true, age: true, gender: true, language: true, status: true, cargo: true, cargoTitle: true, cargoTitles: true, congregationId: true, suspendedUntil: true, statusReason: true, leaderVerifiedAt: true,
+        birthDate: true, age: true, gender: true, language: true, status: true, cargo: true, cargoTitle: true, cargoTitles: true, congregationId: true, suspendedUntil: true, statusReason: true, leaderVerifiedAt: true, lastActiveAt: true,
       },
     });
 
@@ -34,6 +35,9 @@ const authMiddleware = async (req, res, next) => {
     req.user = await assertAccountActive(user);
     // Os painéis que a pessoa abre (o dado direto e os dos seus até 3 cargos)
     req.user.cargos = panelsOf(user);
+    // Última atividade (no máximo a cada 5 minutos; nunca atrasa nem derruba o pedido)
+    activity.touch(req.user);
+    delete req.user.lastActiveAt;
     next();
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {

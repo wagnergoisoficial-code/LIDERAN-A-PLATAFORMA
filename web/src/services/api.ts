@@ -686,6 +686,9 @@ export const api = {
   treeOrigin: (type: string, userId?: string) => request('/tree/origin', withDevice({ method: 'POST', body: JSON.stringify({ type, userId }) })),
   treeAnswer: (id: string, yes: boolean) => request(`/tree/requests/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ yes }) }),
   getChurchTree: () => request('/tree/church'),
+  // Medição de uso: o que esta pessoa já viu no feed (últimos 30 dias) e a tela de atividade da liderança
+  getMyFeedViews: () => request('/activity/views'),
+  getChurchActivity: () => request('/activity/church'),
   treeRemove: (id: string) => request(`/tree/links/${encodeURIComponent(id)}/remove`, { method: 'POST' }),
   treeRelease: (id: string) => request(`/tree/links/${encodeURIComponent(id)}/release`, { method: 'POST' }),
   getFlame: () => request('/flame'),
@@ -830,3 +833,9 @@ export const api = {
   search: (q: string) =>
     request(`/search?q=${encodeURIComponent(q)}`),
 };
+
+// O feed avisa o que apareceu na tela. Vai direto (sem o aviso de "ação feita", que faria o placar
+// conferir pontos a cada envio) e com keepalive, para não se perder quando a pessoa fecha a Fourux.
+export const sendFeedViews = (items: { kind: string; id: string }[]) =>
+  fetch(`${BASE_URL}/activity/views`, { method: 'POST', headers: getHeaders(), body: JSON.stringify({ items }), keepalive: true }).catch(() => null);
+

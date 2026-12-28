@@ -1622,6 +1622,7 @@ hr, .uk-hr { margin: 16px 0; border: 0; border-top: 1px solid var(--border); }
     box-shadow: none;
   }
   .feed-main .post + .post { margin-top: 8px; }
+  .feed-main .feed-item + .feed-item { margin-top: 8px; }
   .feed-main .post-media,
   .feed-main .post-video,
   .feed-main .text-card { width: 100%; margin-right: 0; margin-left: 0; border-radius: 0; }
@@ -1778,6 +1779,8 @@ hr, .uk-hr { margin: 16px 0; border: 0; border-top: 1px solid var(--border); }
 .post > :last-child:is(.post-text, .post-more, .post-media, .post-video, .post-event, .post-title, .verse) { margin-bottom: 18px; }
 
 .post + .post { margin-top: 16px; }
+/* Cada item do feed fica num invólucro (para saber o que apareceu na tela): o mesmo espaço entre eles */
+.feed-item + .feed-item { margin-top: 16px; }
 
 .post-head { display: flex; align-items: center; gap: 14px; padding: 10px 10px 0 18px; }
 .post-who { flex: 1; min-width: 0; }
@@ -5020,6 +5023,16 @@ button.year-event:hover { background: var(--bg-surface); }
 .ctree-stats span { font-size: 13px; color: var(--text-muted); }
 .ctree-stats strong { font-size: 1.35rem; }
 .ctree-card { padding: 12px 14px; margin-bottom: 18px; }
+/* Quem está entrando (liderança) */
+.activity-card { padding: 12px 14px; margin-bottom: 18px; }
+.activity-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.activity-list li { display: flex; align-items: center; gap: 10px; }
+.activity-who { display: grid; min-width: 0; flex: 1; }
+.activity-who .muted { font-size: 13px; }
+.activity-name { font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-msg { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.activity-never { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px; padding-left: 0; }
+.activity-note { font-size: 13px; margin-top: 4px; }
 .ctree-name { font-weight: 700; color: var(--text); }
 .ctree-top, .ctree-alone { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ctree-top li, .ctree-alone li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
