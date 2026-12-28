@@ -7,7 +7,7 @@ export interface GameEntry {
   icon: string;        // nome do ícone (components/Icon)
   points?: string;     // ex.: "até 10 pontos por dia"
   href?: string;       // jogo com página própria, em public/jogos/<id>/ (abre fora do React Router)
-  testing?: boolean;   // em teste: só a liderança vê na lista (quem recebe o link de um líder consegue entrar)
+  testing?: boolean;   // em teste: na lista só para a liderança e, em Conquista de Canaã, para as duas igrejas da semana
 }
 
 export const GAMES: GameEntry[] = [
