@@ -648,7 +648,7 @@ const Bible = () => {
         </nav>
       </article>
       <p className="bible-note">
-        {/* Em inglês, o crédito é o da Berean Standard Bible, em domínio público */}
+        {/* Em inglês, o crédito é o da Berean Bible, em domínio público */}
         <a href={lang === 'en' ? 'https://berean.bible' : 'https://sites.google.com/site/biblialivre'} target="_blank" rel="noreferrer">{tr('Bíblia Livre')}</a>{trx(', licença {0}. Grifos e anotações são só seus.', <a href={lang === 'en' ? 'https://berean.bible/licensing.htm' : 'https://creativecommons.org/licenses/by/3.0/br/'} target="_blank" rel="noreferrer">{tr('Creative Commons Atribuição 3.0 Brasil')}</a>)}
       </p>
 

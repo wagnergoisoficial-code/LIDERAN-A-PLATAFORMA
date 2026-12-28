@@ -3,6 +3,7 @@ import UIkit from 'uikit';
 import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { LanguageSwitch } from '../../components/Language';
 import Icon, { IconName } from '../../components/Icon';
 import Avatar from '../../components/Avatar';
 import PageHeader from '../../components/PageHeader';
@@ -335,7 +336,7 @@ export const AdminLayout = ({ bell }: { bell?: React.ReactNode }) => {
               ))}
             </div>
           </nav>
-          <div className="panel-main"><Outlet /></div>
+          <div className="panel-main"><Outlet /><LanguageSwitch /></div>
         </div>
       </main>
     </div>

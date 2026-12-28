@@ -48,14 +48,18 @@ interface AuthContextType {
 
 // O idioma da conta vale em qualquer aparelho. Quem tocou no botão de idioma antes de entrar
 // quis trocar: essa escolha passa para a conta.
+let justChosen: Lang | null = null; // escolha ainda a caminho da conta
 const syncLanguage = (user: User): User => {
   const chosen = takePendingLanguage();
   if (chosen && chosen !== user.language) {
+    justChosen = chosen;
     api.setLanguage(chosen).catch(() => {});
     return { ...user, language: chosen };
   }
+  if (!isLang(user.language) && justChosen) return { ...user, language: justChosen };
   // Na página do QR da presença não se recarrega: o código do QR muda a cada instante
-  if (isLang(user.language) && !/^\/(presenca|porta)\//.test(window.location.pathname)) switchLanguage(user.language);
+  // Quem ainda não escolheu fica em português, mesmo num celular que outra conta deixou em inglês
+  if (!/^\/(presenca|porta)\//.test(window.location.pathname)) switchLanguage(isLang(user.language) ? user.language : 'pt');
   return user;
 };
 

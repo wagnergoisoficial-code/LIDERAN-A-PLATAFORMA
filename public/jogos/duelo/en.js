@@ -71,7 +71,7 @@ window.EN_DUELO = {
   "Telão": "Big screen",
   "Na TV ou no projetor. Cada igreja responde na sua vez, e o erro vira rebote.": "On a TV or projector. Churches take turns, and a miss gives the other one a chance to steal.",
   "Escolher o monte": "Choose a mountain",
-  "Versículos da Bíblia Livre, © Diego Santos, Mario Sérgio e Marco Teles, licença Creative Commons Atribuição 3.0 Brasil.": "Verses from the Berean Standard Bible, dedicated to the public domain.",
+  "Versículos da Bíblia Livre, © Diego Santos, Mario Sérgio e Marco Teles, licença Creative Commons Atribuição 3.0 Brasil.": "Verses from the Berean Bible, dedicated to the public domain.",
   "Dez montes": "Ten mountains",
   "Subir os 10 montes": "Climb all 10 mountains",
   "Do fácil ao dificílimo, com {0} perguntas em cada um. Ou treine um monte só:": "From easy to extreme, with {0} questions on each one. Or practice on just one:",

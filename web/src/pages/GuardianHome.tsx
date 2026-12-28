@@ -3,6 +3,7 @@ import UIkit from 'uikit';
 import { api } from '../services/api';
 import { plural, shortTime, fullDate } from '../lib/format';
 import Avatar from '../components/Avatar';
+import { LanguageQuestion } from '../components/Language';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
@@ -78,6 +79,7 @@ const GuardianHome = () => {
   return (
     <div className="page is-medium">
       <PageHeader title={tr('Meus filhos')} subtitle={tr('As conversas privadas dos seus filhos na comunidade, só para leitura.')} />
+      <LanguageQuestion />
 
       {loading ? (
         <div className="loading-block" role="status" aria-label={tr('Carregando')}><span uk-spinner="ratio: 1"></span></div>

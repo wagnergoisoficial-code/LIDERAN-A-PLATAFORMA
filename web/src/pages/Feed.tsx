@@ -787,6 +787,9 @@ const Feed = () => {
         {/* Placar das igrejas, fixo no topo do feed */}
         <Scoreboard />
 
+        {/* Português ou inglês? Logo no topo, só para quem ainda não escolheu */}
+        <LanguageQuestion />
+
         {/* Sem igreja: os pontos não contam para nenhuma. Pergunta logo no topo até a pessoa escolher. */}
         {!!user.churchId && !user.congregationId && user.role !== 'admin' && user.role !== 'guardian' && <ChurchAsk />}
 
@@ -827,9 +830,6 @@ const Feed = () => {
             </div>
           </section>
         )}
-
-        {/* Português ou inglês? Só para quem ainda não escolheu */}
-        <LanguageQuestion />
 
         {/* Vértice: o post especial no topo e as ideias por votar */}
         <HighlightTop />

@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PasswordInput } from '../../components/AuthLayout';
+import { LanguageSwitch } from '../../components/Language';
 import Icon from '../../components/Icon';
 import { shake } from '../../lib/motion';
 import { tr, trx } from '../../lib/i18n';
@@ -46,6 +47,7 @@ const AdminLogin = () => {
       <main className="auth-side">
         <span className="auth-brand">{trx('fourux {0}', <span className="admin-badge">{tr('Administração')}</span>)}</span>
         <div className="auth-form">
+          <LanguageSwitch />
           <h1 className="auth-title">{tr('Entrar na administração')}</h1>
           <p className="auth-subtitle">{tr('Área reservada ao administrador da plataforma.')}</p>
 
