@@ -1,3 +1,4 @@
+const { tr } = require('../../../shared/i18n');
 class PollController {
   constructor(pollService) {
     this.pollService = pollService;
@@ -27,7 +28,7 @@ class PollController {
   async create(req, res, next) {
     try {
       const poll = await this.pollService.create(req.body, req.user);
-      res.status(201).json({ success: true, message: 'Enquete criada', data: this.format(poll, req.user.id) });
+      res.status(201).json({ success: true, message: tr('Enquete criada'), data: this.format(poll, req.user.id) });
     } catch (e) { next(e); }
   }
 
@@ -41,14 +42,14 @@ class PollController {
   async remove(req, res, next) {
     try {
       await this.pollService.delete(req.params.id, req.user);
-      res.json({ success: true, message: 'Enquete excluída' });
+      res.json({ success: true, message: tr('Enquete excluída') });
     } catch (e) { next(e); }
   }
 
   async vote(req, res, next) {
     try {
       const poll = await this.pollService.vote(req.params.id, req.body.optionId, req.user);
-      res.json({ success: true, message: 'Voto registrado', data: this.format(poll, req.user.id) });
+      res.json({ success: true, message: tr('Voto registrado'), data: this.format(poll, req.user.id) });
     } catch (e) { next(e); }
   }
 }

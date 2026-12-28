@@ -2,6 +2,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const tree = require('../modules/tree/tree.service');
+const { tr, trKey } = require('../shared/i18n');
 
 // Árvore da Mocidade: "Quem te trouxe?", confirmações, o bloco do perfil e a árvore da liderança
 const router = express.Router();
@@ -15,7 +16,7 @@ const limiter = (name, windowMs, limit, message) => rateLimit({
   keyGenerator: (req) => `${name}:${req.user.id}`,
   message: { success: false, message, statusCode: 429 },
 });
-const originLimiter = limiter('tree-origin', 60 * 60 * 1000, 20, 'Muitas respostas seguidas. Espere um pouco.');
+const originLimiter = limiter('tree-origin', 60 * 60 * 1000, 20, trKey('Muitas respostas seguidas. Espere um pouco.'));
 const device = (req) => req.get('x-device') || null;
 
 router.get('/', handle(async (req, res) => {
@@ -40,10 +41,10 @@ router.get('/church', handle(async (req, res) => {
   res.json({ success: true, data: await tree.church(req.user) });
 }));
 router.post('/links/:id/remove', handle(async (req, res) => {
-  res.json({ success: true, message: 'Fruto removido', data: await tree.remove(req.user, req.params.id) });
+  res.json({ success: true, message: tr('Fruto removido'), data: await tree.remove(req.user, req.params.id) });
 }));
 router.post('/links/:id/release', handle(async (req, res) => {
-  res.json({ success: true, message: 'Fruto liberado', data: await tree.release(req.user, req.params.id) });
+  res.json({ success: true, message: tr('Fruto liberado'), data: await tree.release(req.user, req.params.id) });
 }));
 
 module.exports = router;

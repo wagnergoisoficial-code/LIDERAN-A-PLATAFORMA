@@ -4,6 +4,7 @@ const authMiddleware = require('../shared/middlewares/auth.middleware');
 const points = require('../modules/points/points.service');
 const { getChapter } = require('../modules/bible/bible-text');
 const { ValidationError } = require('../shared/errors/AppError');
+const { tr, trKey } = require('../shared/i18n');
 
 // Campeonato das igrejas: o placar do mês e os pontos por ler a Bíblia
 const router = express.Router();
@@ -31,11 +32,11 @@ const readLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req) => `bible-read:${req.user.id}`,
-  message: { success: false, message: 'Muitas leituras seguidas.', statusCode: 429 },
+  message: { success: false, message: trKey('Muitas leituras seguidas.'), statusCode: 429 },
 });
 router.post('/bible', readLimiter, handle(async (req, res) => {
   const found = getChapter(req.body?.book, req.body?.chapter);
-  if (!found) throw new ValidationError('Livro ou capítulo inválido.');
+  if (!found) throw new ValidationError(tr('Livro ou capítulo inválido.'));
   const day = points.dayOf();
   const award = await points.award({ userId: req.user.id, action: 'biblia', refId: `${found.book.id}:${found.chapter}:${day}`, day });
   res.json({ success: true, data: { points: award?.points || 0, congregation: award?.congregation || null } });
@@ -58,7 +59,7 @@ router.get('/members/:id', handle(async (req, res) => {
 router.post('/reset', handle(async (req, res) => {
   const flame = req.body?.flame === true;
   const result = await points.reset(req.user, req.body?.confirm, { flame });
-  res.json({ success: true, message: flame ? 'Pontos e Chama Viva zerados. Tudo recomeçou.' : 'Pontos zerados. O campeonato recomeçou.', data: result });
+  res.json({ success: true, message: flame ? tr('Pontos e Chama Viva zerados. Tudo recomeçou.') : tr('Pontos zerados. O campeonato recomeçou.'), data: result });
 }));
 
 module.exports = router;

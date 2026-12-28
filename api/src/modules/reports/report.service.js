@@ -3,15 +3,16 @@ const { NotFoundError, ValidationError, ForbiddenError } = require('../../shared
 const { requireChurch, canManageChurch } = require('../../shared/utils/church.util');
 const { isMinor } = require('../../shared/utils/minor.util');
 const { notifyUsers } = require('../../shared/utils/notifier');
+const { perLang, tr, trKey } = require('../../shared/i18n');
 
 const TARGET_TYPES = ['conversation', 'community_chat', 'post', 'prayer_request', 'video', 'profile'];
 const STATUSES = ['open', 'resolved', 'dismissed'];
 const TYPE_LABELS = {
   conversation: 'uma conversa privada',
   community_chat: 'uma mensagem no chat da comunidade',
-  post: 'uma publicação',
-  prayer_request: 'um pedido de oração',
-  video: 'um vídeo',
+  post: trKey('uma publicação'),
+  prayer_request: trKey('um pedido de oração'),
+  video: trKey('um vídeo'),
   profile: 'um perfil',
 };
 const USER_BRIEF = { id: true, name: true, profileImage: true, role: true, birthDate: true, age: true, status: true };
@@ -54,7 +55,7 @@ class ReportService {
         where: { id: targetId, churchId, participants: { some: { userId: { in: viewerIds } } } },
         include: { participants: { include: { user: { select: USER_BRIEF } } } },
       });
-      if (!conversation) throw new NotFoundError('Conversa não encontrada');
+      if (!conversation) throw new NotFoundError(tr('Conversa não encontrada'));
       const other = conversation.participants.find((p) => !viewerIds.includes(p.userId))?.user;
       return {
         targetUserId: other?.id || null,
@@ -70,7 +71,7 @@ class ReportService {
       let reported = null;
       if (targetId && targetId !== churchId) {
         reported = await prisma.message.findFirst({ where: { id: targetId, churchId } });
-        if (!reported) throw new NotFoundError('Mensagem não encontrada');
+        if (!reported) throw new NotFoundError(tr('Mensagem não encontrada'));
       }
       const recent = await prisma.message.findMany({
         where: { churchId },
@@ -102,7 +103,7 @@ class ReportService {
           comments: { include: { user: { select: USER_BRIEF } }, orderBy: { createdAt: 'asc' } },
         },
       });
-      if (!post) throw new NotFoundError('Publicação não encontrada');
+      if (!post) throw new NotFoundError(tr('Publicação não encontrada'));
       return {
         churchId: post.churchId,
         targetUserId: post.userId,
@@ -120,7 +121,7 @@ class ReportService {
         where: { id: targetId, OR: [{ churchId }, { status: 'approved' }] },
         include: { user: { select: USER_BRIEF }, church: { select: { name: true } } },
       });
-      if (!video) throw new NotFoundError('Vídeo não encontrado');
+      if (!video) throw new NotFoundError(tr('Vídeo não encontrado'));
       return {
         churchId: video.churchId,
         targetUserId: video.userId,
@@ -136,7 +137,7 @@ class ReportService {
 
     if (targetType === 'prayer_request') {
       const request = await prisma.prayerRequest.findFirst({ where: { id: targetId, churchId } });
-      if (!request) throw new NotFoundError('Pedido de oração não encontrado');
+      if (!request) throw new NotFoundError(tr('Pedido de oração não encontrado'));
       const author = await prisma.user.findUnique({ where: { id: request.userId }, select: USER_BRIEF });
       return {
         targetUserId: request.userId,
@@ -152,8 +153,8 @@ class ReportService {
       where: { id: targetId, churchId },
       select: { ...USER_BRIEF, title: true, createdAt: true },
     });
-    if (!target) throw new NotFoundError('Usuário não encontrado');
-    if (target.id === user.id) throw new ValidationError('Você não pode denunciar o seu próprio perfil');
+    if (!target) throw new NotFoundError(tr('Usuário não encontrado'));
+    if (target.id === user.id) throw new ValidationError(tr('Você não pode denunciar o seu próprio perfil'));
 
     const conversation = await prisma.conversation.findFirst({
       where: {
@@ -180,8 +181,8 @@ class ReportService {
 
   // Denúncia com um toque: vai direto para os líderes da comunidade
   async create(user, { targetType, targetId, details }) {
-    if (!TARGET_TYPES.includes(targetType)) throw new ValidationError('Tipo de denúncia inválido');
-    if (!targetId) throw new ValidationError('Indique o que está denunciando');
+    if (!TARGET_TYPES.includes(targetType)) throw new ValidationError(tr('Tipo de denúncia inválido'));
+    if (!targetId) throw new ValidationError(tr('Indique o que está denunciando'));
     const note = typeof details === 'string' ? details.trim().slice(0, 1000) : null;
 
     const { churchId, viewerIds } = user.role === 'guardian'
@@ -227,7 +228,7 @@ class ReportService {
   // e a denúncia vai para a comunidade onde a conversa aconteceu
   async guardianScope(user, targetType, targetId) {
     if (targetType !== 'conversation') {
-      throw new ForbiddenError('Os responsáveis só podem denunciar conversas dos filhos');
+      throw new ForbiddenError(tr('Os responsáveis só podem denunciar conversas dos filhos'));
     }
     const links = await this.prisma.guardianship.findMany({ where: { guardianId: user.id }, select: { minorId: true } });
     const viewerIds = links.map((l) => l.minorId);
@@ -235,7 +236,7 @@ class ReportService {
       where: { id: targetId, participants: { some: { userId: { in: viewerIds } } } },
       select: { churchId: true },
     });
-    if (!conversation) throw new NotFoundError('Conversa não encontrada');
+    if (!conversation) throw new NotFoundError(tr('Conversa não encontrada'));
     return { churchId: conversation.churchId, viewerIds };
   }
 
@@ -253,16 +254,13 @@ class ReportService {
       recipients = recipients.filter((id) => id !== targetUserId).concat(admins.map((a) => a.id));
     }
 
-    await notifyUsers(
-      recipients.filter((id) => id !== reporter.id),
-      {
+    await notifyUsers(recipients.filter((id) => id !== reporter.id), perLang(() => ({
         type: 'report',
-        title: 'Nova denúncia',
-        body: `${reporter.name}${reporter.role === 'guardian' ? ' (responsável)' : ''} denunciou ${TYPE_LABELS[report.targetType]}`,
+        title: tr('Nova denúncia'),
+        body: tr('{0}{1} denunciou {2}', reporter.name, reporter.role === 'guardian' ? tr(' (responsável)') : '', TYPE_LABELS[report.targetType]),
         linkId: report.id,
         linkType: 'report',
-      }
-    );
+      })));
   }
 
   async findManageable(user, reportId) {
@@ -274,8 +272,8 @@ class ReportService {
         targetUser: { select: { ...USER_BRIEF, suspendedUntil: true } },
       },
     });
-    if (!report) throw new NotFoundError('Denúncia não encontrada');
-    if (!canManageChurch(user, report.church)) throw new NotFoundError('Denúncia não encontrada');
+    if (!report) throw new NotFoundError(tr('Denúncia não encontrada'));
+    if (!canManageChurch(user, report.church)) throw new NotFoundError(tr('Denúncia não encontrada'));
     return report;
   }
 
@@ -300,7 +298,7 @@ class ReportService {
     const id = churchId || user.churchId;
     if (!id) return [];
     const church = await this.prisma.church.findUnique({ where: { id } });
-    if (!church || !canManageChurch(user, church)) throw new ForbiddenError('Apenas os líderes desta comunidade veem as denúncias');
+    if (!church || !canManageChurch(user, church)) throw new ForbiddenError(tr('Apenas os líderes desta comunidade veem as denúncias'));
 
     const reports = await this.prisma.report.findMany({
       where: { churchId: id, ...(STATUSES.includes(status) && { status }) },
@@ -320,7 +318,7 @@ class ReportService {
   }
 
   async update(user, reportId, { status, resolution }) {
-    if (!STATUSES.includes(status)) throw new ValidationError('Estado inválido');
+    if (!STATUSES.includes(status)) throw new ValidationError(tr('Estado inválido'));
     await this.findManageable(user, reportId);
     await this.prisma.report.update({
       where: { id: reportId },

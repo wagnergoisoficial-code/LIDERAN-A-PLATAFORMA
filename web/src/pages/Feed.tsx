@@ -12,6 +12,7 @@ import { HighlightTop, IdeasPeek } from '../components/Ideas';
 import Scoreboard, { announcePoints } from '../components/Scoreboard';
 import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
 import PushPrompt from '../components/PushPrompt';
+import { LanguageQuestion } from '../components/Language';
 import { FlameCard } from '../components/Flame';
 import { TreeFeedCard } from '../components/Tree';
 import StoriesBar from '../components/Stories';
@@ -826,6 +827,9 @@ const Feed = () => {
             </div>
           </section>
         )}
+
+        {/* Português ou inglês? Só para quem ainda não escolheu */}
+        <LanguageQuestion />
 
         {/* Vértice: o post especial no topo e as ideias por votar */}
         <HighlightTop />

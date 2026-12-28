@@ -1,8 +1,9 @@
 const { getPrismaClient } = require('../../config/database');
 const { AccountRestrictedError } = require('../errors/AppError');
+const { locale, tr } = require('../i18n');
 
-const formatDate = (date) => new Date(date).toLocaleDateString('pt-BR');
-const withReason = (message, reason) => (reason ? `${message} Motivo: ${reason}` : message);
+const formatDate = (date) => new Date(date).toLocaleDateString(locale());
+const withReason = (message, reason) => (reason ? tr('{0} Motivo: {1}', message, reason) : message);
 
 // Garante que a conta pode ser usada. Suspensões vencidas são levantadas automaticamente.
 const assertAccountActive = async (user) => {
@@ -17,17 +18,17 @@ const assertAccountActive = async (user) => {
       return { ...user, status: 'active', suspendedUntil: null, statusReason: null };
     }
     throw new AccountRestrictedError(withReason(
-      user.suspendedUntil ? `Sua conta está suspensa até ${formatDate(user.suspendedUntil)}.` : 'Sua conta está suspensa.',
+      user.suspendedUntil ? tr('Sua conta está suspensa até {0}.', formatDate(user.suspendedUntil)) : tr('Sua conta está suspensa.'),
       user.statusReason
     ));
   }
 
   if (user.status === 'blocked') {
-    throw new AccountRestrictedError(withReason('Sua conta foi bloqueada.', user.statusReason));
+    throw new AccountRestrictedError(withReason(tr('Sua conta foi bloqueada.'), user.statusReason));
   }
 
   if (user.status === 'pending_authorization') {
-    throw new AccountRestrictedError('Sua conta aguarda a autorização do seu responsável.');
+    throw new AccountRestrictedError(tr('Sua conta aguarda a autorização do seu responsável.'));
   }
 
   return user;

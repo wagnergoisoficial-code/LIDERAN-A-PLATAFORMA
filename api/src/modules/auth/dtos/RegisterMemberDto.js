@@ -3,6 +3,7 @@ const { ValidationError } = require('../../../shared/errors/AppError');
 const { ageFrom, SELF_SIGNUP_MIN_AGE, UNDER_SELF_SIGNUP_MESSAGE } = require('../../../shared/utils/minor.util');
 const { normalizeGender } = require('../../../shared/utils/gender.util');
 const { PASSWORD_RULE_MESSAGE } = require('./RegisterDto');
+const { tr, isLang } = require('../../../shared/i18n');
 
 class RegisterMemberDto {
   constructor(data = {}) {
@@ -13,6 +14,8 @@ class RegisterMemberDto {
     this.churchId = data.churchId;
     this.birthDate = data.birthDate ? new Date(data.birthDate) : null;
     this.gender = data.gender;
+    // O idioma em que a pessoa fez o cadastro (sem ele, o feed pergunta)
+    this.language = isLang(data.language) ? data.language : null;
     this.title = data.title || null;
     this.location = data.location || null;
     // Obrigatório quando o membro é menor de idade
@@ -25,11 +28,11 @@ class RegisterMemberDto {
 
   validate() {
     if (ValidationUtil.isEmpty(this.name) || this.name.length < 2) {
-      throw new ValidationError('Informe o nome do membro (mínimo 2 caracteres)');
+      throw new ValidationError(tr('Informe o nome do membro (mínimo 2 caracteres)'));
     }
 
     if (ValidationUtil.isEmpty(this.email) || !ValidationUtil.isValidEmail(this.email)) {
-      throw new ValidationError('Informe um e-mail válido');
+      throw new ValidationError(tr('Informe um e-mail válido'));
     }
 
     if (ValidationUtil.isEmpty(this.password) || !ValidationUtil.validatePassword(this.password)) {
@@ -37,15 +40,15 @@ class RegisterMemberDto {
     }
 
     if (this.password !== this.confirmPassword) {
-      throw new ValidationError('As senhas não conferem');
+      throw new ValidationError(tr('As senhas não conferem'));
     }
 
     if (!this.birthDate || Number.isNaN(this.birthDate.getTime())) {
-      throw new ValidationError('Informe a data de nascimento do membro');
+      throw new ValidationError(tr('Informe a data de nascimento do membro'));
     }
 
     if (this.birthDate > new Date() || this.age > 120) {
-      throw new ValidationError('Data de nascimento inválida');
+      throw new ValidationError(tr('Data de nascimento inválida'));
     }
 
     // O próprio jovem (13 a 17 anos) cria a conta pelo convite ou pelo QR, sem responsável.
@@ -55,17 +58,17 @@ class RegisterMemberDto {
     }
 
     if (this.age < 18 && !this.guardian && !this.selfSignup) {
-      throw new ValidationError('Membros menores de 18 anos precisam de um responsável (pai, mãe ou tutor)');
+      throw new ValidationError(tr('Membros menores de 18 anos precisam de um responsável (pai, mãe ou tutor)'));
     }
 
     this.gender = normalizeGender(this.gender);
 
     if (ValidationUtil.isEmpty(this.churchId)) {
-      throw new ValidationError('Selecione a comunidade do membro');
+      throw new ValidationError(tr('Selecione a comunidade do membro'));
     }
 
     if (this.guardian && String(this.guardian.email || '').trim().toLowerCase() === String(this.email).toLowerCase()) {
-      throw new ValidationError('O e-mail do responsável tem de ser diferente do e-mail do membro');
+      throw new ValidationError(tr('O e-mail do responsável tem de ser diferente do e-mail do membro'));
     }
 
     return true;

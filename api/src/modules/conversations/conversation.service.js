@@ -6,11 +6,12 @@ const { notifyUser } = require('../../shared/utils/notifier');
 const push = require('../push/push.service');
 const { getChapter } = require('../bible/bible-text');
 const points = require('../points/points.service');
+const { perLang, tr, trKey } = require('../../shared/i18n');
 
 const MAX_LENGTH = 2000;
 const PARTICIPANT_USER = { id: true, name: true, profileImage: true, role: true, birthDate: true, age: true, status: true };
 const SENDER = { id: true, name: true, profileImage: true };
-const PROTECTED_MESSAGE = 'Esta conversa envolve um menor de idade: as mensagens não podem ser apagadas.';
+const PROTECTED_MESSAGE = trKey('Esta conversa envolve um menor de idade: as mensagens não podem ser apagadas.');
 
 class ConversationService {
   get prisma() {
@@ -63,7 +64,7 @@ class ConversationService {
   // Os líderes leem as conversas privadas da sua comunidade (os membros são avisados na página Mensagens)
   async assertChurchLeader(user, churchId) {
     const church = await this.prisma.church.findUnique({ where: { id: churchId } });
-    if (!church || !canManageChurch(user, church)) throw new ForbiddenError('Apenas os líderes desta comunidade veem as conversas privadas');
+    if (!church || !canManageChurch(user, church)) throw new ForbiddenError(tr('Apenas os líderes desta comunidade veem as conversas privadas'));
   }
 
   async listForChurch(user, churchId) {
@@ -88,7 +89,7 @@ class ConversationService {
       where: { id: conversationId, churchId },
       include: { participants: { include: { user: { select: PARTICIPANT_USER } } } },
     });
-    if (!conversation) throw new NotFoundError('Conversa não encontrada');
+    if (!conversation) throw new NotFoundError(tr('Conversa não encontrada'));
     const messages = await this.prisma.directMessage.findMany({
       where: { conversationId, deletedAt: null },
       include: { sender: { select: SENDER } },
@@ -146,7 +147,7 @@ class ConversationService {
     const block = await this.prisma.blockedUser.findFirst({
       where: { OR: [{ blockerId: userId, blockedId: otherId }, { blockerId: otherId, blockedId: userId }] },
     });
-    if (block) throw new ForbiddenError('Não é possível conversar com este membro');
+    if (block) throw new ForbiddenError(tr('Não é possível conversar com este membro'));
   }
 
   // Abre a conversa privada com outro membro da mesma comunidade (ou cria-a)
@@ -154,15 +155,15 @@ class ConversationService {
     const churchId = requireChurch(user);
 
     if (!otherUserId || otherUserId === user.id) {
-      throw new ValidationError('Escolha outro membro para conversar');
+      throw new ValidationError(tr('Escolha outro membro para conversar'));
     }
 
     const other = await this.prisma.user.findUnique({
       where: { id: otherUserId },
       select: { ...PARTICIPANT_USER, churchId: true },
     });
-    if (!other || other.churchId !== churchId) throw new NotFoundError('Membro não encontrado');
-    if (other.status !== 'active') throw new ValidationError('Este membro não pode receber mensagens agora');
+    if (!other || other.churchId !== churchId) throw new NotFoundError(tr('Membro não encontrado'));
+    if (other.status !== 'active') throw new ValidationError(tr('Este membro não pode receber mensagens agora'));
     await this.assertNotBlocked(user.id, other.id);
 
     const existing = await this.prisma.conversation.findFirst({
@@ -189,7 +190,7 @@ class ConversationService {
       where: { id: conversationId, participants: { some: { userId: user.id } } },
       include: { participants: { include: { user: { select: PARTICIPANT_USER } } } },
     });
-    if (!conversation) throw new NotFoundError('Conversa não encontrada');
+    if (!conversation) throw new NotFoundError(tr('Conversa não encontrada'));
     return conversation;
   }
 
@@ -219,11 +220,11 @@ class ConversationService {
     const conversation = await this.findForParticipant(user, conversationId);
     const text = typeof content === 'string' ? content.trim() : '';
 
-    if (!text) throw new ValidationError('Escreva uma mensagem');
-    if (text.length > MAX_LENGTH) throw new ValidationError(`A mensagem pode ter no máximo ${MAX_LENGTH} caracteres`);
+    if (!text) throw new ValidationError(tr('Escreva uma mensagem'));
+    if (text.length > MAX_LENGTH) throw new ValidationError(tr('A mensagem pode ter no máximo {0} caracteres', MAX_LENGTH));
 
     const other = conversation.participants.find((p) => p.userId !== user.id)?.user;
-    if (!other || other.status === 'blocked') throw new ValidationError('Este membro não pode receber mensagens');
+    if (!other || other.status === 'blocked') throw new ValidationError(tr('Este membro não pode receber mensagens'));
     await this.assertNotBlocked(user.id, other.id);
 
     const now = new Date();
@@ -242,7 +243,7 @@ class ConversationService {
     // Celular de quem recebe: só o nome (o texto não aparece na tela bloqueada)
     if (toPhone) {
       const others = conversation.participants.map((p) => p.userId).filter((id) => id !== user.id);
-      push.sendToUsers(others, { title: `💬 ${user.name}`, body: 'Nova mensagem', url: `/messages?c=${conversationId}`, tag: `conv-${conversationId}` }).catch(() => {});
+      push.sendToUsers(others, perLang(() => ({ title: `💬 ${user.name}`, body: tr('Nova mensagem'), url: `/messages?c=${conversationId}`, tag: `conv-${conversationId}` }))).catch(() => {});
     }
 
     // "Precisa conversar?": a primeira resposta do conselheiro marca o pedido como respondido
@@ -259,28 +260,28 @@ class ConversationService {
   // conversas com menores guardadas e visíveis para a liderança), com versículo opcional e um aviso
   async sendProphetic(user, toUserId, { content, verse } = {}) {
     const text = typeof content === 'string' ? content.trim() : '';
-    if (text.length < 3) throw new ValidationError('Escreva a palavra');
-    if (text.length > 1000) throw new ValidationError('A palavra pode ter no máximo 1000 caracteres');
+    if (text.length < 3) throw new ValidationError(tr('Escreva a palavra'));
+    if (text.length > 1000) throw new ValidationError(tr('A palavra pode ter no máximo 1000 caracteres'));
     let verseRef = null;
     let verseText = null;
     if (verse && verse.book) {
       const found = getChapter(verse.book, verse.chapter);
       const v = found?.verses.find((x) => x.verse === Number(verse.verse));
-      if (!v) throw new ValidationError('Versículo não encontrado');
+      if (!v) throw new ValidationError(tr('Versículo não encontrado'));
       verseRef = `${found.book.name} ${found.chapter}:${v.verse}`;
       verseText = v.text;
     }
     const conversation = await this.start(user, toUserId);
     // Sem o aviso genérico de "nova mensagem": o aviso da palavra profética vai para o celular
     const message = await this.send(user, conversation.id, text, { kind: 'profetica', verseRef, verseText }, { push: false });
-    await notifyUser(toUserId, {
+    await notifyUser(toUserId, perLang(() => ({
       type: 'prophetic',
-      title: `✨ ${user.name} enviou uma palavra profética para você`,
-      body: verseRef || 'Toque para ler no seu PV.',
+      title: tr('✨ {0} enviou uma palavra profética para você', user.name),
+      body: verseRef || tr('Toque para ler no seu PV.'),
       linkId: conversation.id,
       linkType: 'conversation',
       push: true,
-    });
+    })));
     await points.award({ userId: user.id, action: 'palavra', refId: message.id });
     return { conversationId: conversation.id, message };
   }
@@ -291,8 +292,8 @@ class ConversationService {
     if (this.isProtected(conversation.participants)) throw new ForbiddenError(PROTECTED_MESSAGE);
 
     const message = await this.prisma.directMessage.findFirst({ where: { id: messageId, conversationId, deletedAt: null } });
-    if (!message) throw new NotFoundError('Mensagem não encontrada');
-    if (message.senderId !== user.id) throw new ForbiddenError('Você só pode apagar as suas mensagens');
+    if (!message) throw new NotFoundError(tr('Mensagem não encontrada'));
+    if (message.senderId !== user.id) throw new ForbiddenError(tr('Você só pode apagar as suas mensagens'));
 
     await this.prisma.directMessage.update({ where: { id: messageId }, data: { deletedAt: new Date() } });
     return { id: messageId };

@@ -8,6 +8,7 @@ const { requireChurch, canManageChurch } = require('../../shared/utils/church.ut
 const { ValidationError, ForbiddenError, NotFoundError } = require('../../shared/errors/AppError');
 const tags = require('../tags/tag.service');
 const { plainText } = require('../../shared/utils/mentions');
+const { perLang, tr } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
@@ -40,12 +41,12 @@ const openverseFetch = async (url) => {
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
     const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Fourux/1.0 (https://fourux.com)' }, signal: ctrl.signal });
-    if (res.status === 429) throw new ValidationError('Muitas buscas de música agora. Tente de novo em instantes.');
-    if (!res.ok) throw new ValidationError('A busca de músicas está fora do ar agora. Use a biblioteca do culto.');
+    if (res.status === 429) throw new ValidationError(tr('Muitas buscas de música agora. Tente de novo em instantes.'));
+    if (!res.ok) throw new ValidationError(tr('A busca de músicas está fora do ar agora. Use a biblioteca do culto.'));
     return await res.json();
   } catch (error) {
     if (error instanceof ValidationError) throw error;
-    throw new ValidationError('A busca de músicas está fora do ar agora. Use a biblioteca do culto.');
+    throw new ValidationError(tr('A busca de músicas está fora do ar agora. Use a biblioteca do culto.'));
   } finally {
     clearTimeout(timer);
   }
@@ -57,8 +58,8 @@ const fromOpenverse = (r) => {
   if (!r?.id || !FREE_LICENSES.includes(license) || r.source !== 'jamendo' || !/^https:\/\//.test(r.url || '')) return null;
   return {
     id: r.id,
-    title: String(r.title || 'Sem título').slice(0, 120),
-    artist: String(r.creator || 'Artista desconhecido').slice(0, 120),
+    title: String(r.title || tr('Sem título')).slice(0, 120),
+    artist: String(r.creator || tr('Artista desconhecido')).slice(0, 120),
     url: r.url,
     license,
     licenseUrl: r.license_url || null,
@@ -103,16 +104,16 @@ const resolveMusic = async ({ musicSource, musicId } = {}) => {
   if (!musicSource && !musicId) return null;
   if (musicSource === 'biblioteca') {
     const m = LIBRARY.find((x) => x.id === musicId);
-    if (!m) throw new ValidationError('Música não encontrada na biblioteca');
+    if (!m) throw new ValidationError(tr('Música não encontrada na biblioteca'));
     return { musicSource, musicId: m.id, musicTitle: m.title, musicArtist: m.artist, musicUrl: m.file, musicLicense: 'pixabay', musicLicenseUrl: 'https://pixabay.com/service/license-summary/', musicSourceUrl: null };
   }
   if (musicSource === 'openverse') {
-    if (!/^[0-9a-f-]{36}$/i.test(String(musicId || ''))) throw new ValidationError('Música inválida');
+    if (!/^[0-9a-f-]{36}$/i.test(String(musicId || ''))) throw new ValidationError(tr('Música inválida'));
     const m = fromOpenverse(await openverseFetch(`${OPENVERSE}${musicId}/`));
-    if (!m) throw new ValidationError('Essa música não tem uma licença que permite usar no story');
+    if (!m) throw new ValidationError(tr('Essa música não tem uma licença que permite usar no story'));
     return { musicSource, musicId: m.id, musicTitle: m.title, musicArtist: m.artist, musicUrl: m.url, musicLicense: m.license, musicLicenseUrl: m.licenseUrl, musicSourceUrl: m.sourceUrl };
   }
-  throw new ValidationError('Música inválida');
+  throw new ValidationError(tr('Música inválida'));
 };
 
 const musicOf = (s) => (s.musicUrl ? {
@@ -180,12 +181,12 @@ const list = async (user, now = new Date()) => {
 const create = async (user, { text, bg, musicSource, musicId, tags: tagIds } = {}, imageUrl = null, now = new Date()) => {
   try {
     const churchId = requireChurch(user);
-    if (!canPost(user)) throw new ForbiddenError('Os stories são para os jovens da comunidade');
+    if (!canPost(user)) throw new ForbiddenError(tr('Os stories são para os jovens da comunidade'));
     const clean = String(text || '').replace(/\s+\n/g, '\n').trim();
-    if (!imageUrl && !clean) throw new ValidationError('Escolha uma foto ou escreva um texto');
-    if (clean.length > MAX_TEXT) throw new ValidationError(`O texto pode ter no máximo ${MAX_TEXT} caracteres`);
+    if (!imageUrl && !clean) throw new ValidationError(tr('Escolha uma foto ou escreva um texto'));
+    if (clean.length > MAX_TEXT) throw new ValidationError(tr('O texto pode ter no máximo {0} caracteres', MAX_TEXT));
     const active = await prisma().story.count({ where: { authorId: user.id, expiresAt: { gt: now } } });
-    if (active >= MAX_ACTIVE) throw new ValidationError(`Você já tem ${MAX_ACTIVE} stories no ar. Espere algum sair.`);
+    if (active >= MAX_ACTIVE) throw new ValidationError(tr('Você já tem {0} stories no ar. Espere algum sair.', MAX_ACTIVE));
     const music = await resolveMusic({ musicSource, musicId });
     const created = await prisma().story.create({
       data: {
@@ -220,7 +221,7 @@ const findLive = async (user, id, now = new Date()) => {
     where: { id: String(id), churchId, expiresAt: { gt: now } },
     select: { id: true, authorId: true, imageUrl: true },
   });
-  if (!story) throw new NotFoundError('Este story já saiu do ar');
+  if (!story) throw new NotFoundError(tr('Este story já saiu do ar'));
   return story;
 };
 
@@ -239,7 +240,7 @@ const view = async (user, id, now = new Date()) => {
 /** Quem viu: só para quem postou. */
 const viewers = async (user, id, now = new Date()) => {
   const story = await findLive(user, id, now);
-  if (story.authorId !== user.id) throw new ForbiddenError('Só quem postou vê quem viu');
+  if (story.authorId !== user.id) throw new ForbiddenError(tr('Só quem postou vê quem viu'));
   const [rows, reacts] = await Promise.all([
     prisma().storyView.findMany({
       where: { storyId: story.id },
@@ -264,7 +265,7 @@ const remove = async (user, id, now = new Date()) => {
   const story = await findLive(user, id, now);
   if (story.authorId !== user.id) {
     const church = await prisma().church.findUnique({ where: { id: user.churchId }, select: { id: true, leaderID: true } });
-    if (!church || !canManageChurch(user, church)) throw new ForbiddenError('Só quem postou ou a liderança pode apagar');
+    if (!church || !canManageChurch(user, church)) throw new ForbiddenError(tr('Só quem postou ou a liderança pode apagar'));
   }
   await prisma().story.deleteMany({ where: { id: story.id } });
   await dropImage(story.imageUrl);
@@ -283,13 +284,13 @@ const remove = async (user, id, now = new Date()) => {
 };
 
 /* ─── Curtir, reagir, comentar e repostar ───────────────────── */
-const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'Alguém';
+const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || tr('Alguém');
 
 /** Curtir (❤️) ou reagir. A primeira reação de cada pessoa avisa quem postou e dá 1 ponto (como curtir no feed). */
 const react = async (user, id, type, now = new Date()) => {
-  if (!REACTIONS.includes(type)) throw new ValidationError('Reação inválida');
+  if (!REACTIONS.includes(type)) throw new ValidationError(tr('Reação inválida'));
   const story = await findLive(user, id, now);
-  if (story.authorId === user.id) throw new ValidationError('Você não pode reagir ao seu próprio story');
+  if (story.authorId === user.id) throw new ValidationError(tr('Você não pode reagir ao seu próprio story'));
   const before = await prisma().storyReaction.count({ where: { storyId: story.id, userId: user.id } });
   try {
     await prisma().storyReaction.create({ data: { storyId: story.id, userId: user.id, type } });
@@ -298,15 +299,15 @@ const react = async (user, id, type, now = new Date()) => {
   }
   if (before === 0) {
     await points.award({ userId: user.id, action: 'curtida', refId: `story:${story.id}`, now });
-    await notifyUser(story.authorId, {
-      type: 'story', title: `${user.name} reagiu ${REACTION_EMOJI[type]} ao seu story`, body: 'Veja quem reagiu em "Visto por"', linkId: story.id, linkType: 'story',
-    });
+    await notifyUser(story.authorId, perLang(() => ({
+      type: 'story', title: tr('{0} reagiu {1} ao seu story', user.name, REACTION_EMOJI[type]), body: tr('Veja quem reagiu em "Visto por"'), linkId: story.id, linkType: 'story',
+    })));
   }
   return { reacted: true, type };
 };
 
 const unreact = async (user, id, type, now = new Date()) => {
-  if (!REACTIONS.includes(type)) throw new ValidationError('Reação inválida');
+  if (!REACTIONS.includes(type)) throw new ValidationError(tr('Reação inválida'));
   const story = await findLive(user, id, now);
   await prisma().storyReaction.deleteMany({ where: { storyId: story.id, userId: user.id, type } });
   return { removed: true };
@@ -334,10 +335,10 @@ const comments = async (user, id, now = new Date()) => {
 
 const comment = async (user, id, text, now = new Date()) => {
   const typed = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!typed) throw new ValidationError('Escreva o comentário');
-  if (plainText(typed).length > MAX_COMMENT || typed.length > MAX_COMMENT * 3) throw new ValidationError(`O comentário pode ter no máximo ${MAX_COMMENT} caracteres`);
+  if (!typed) throw new ValidationError(tr('Escreva o comentário'));
+  if (plainText(typed).length > MAX_COMMENT || typed.length > MAX_COMMENT * 3) throw new ValidationError(tr('O comentário pode ter no máximo {0} caracteres', MAX_COMMENT));
   const story = await findLive(user, id, now);
-  if (!canPost(user)) throw new ForbiddenError('Os comentários são para os jovens da comunidade');
+  if (!canPost(user)) throw new ForbiddenError(tr('Os comentários são para os jovens da comunidade'));
   // @menções: só gente da comunidade (as outras viram texto simples)
   const mention = await tags.prepareMentions(user, typed);
   const clean = mention.text;
@@ -347,9 +348,9 @@ const comment = async (user, id, text, now = new Date()) => {
   });
   if (story.authorId !== user.id) {
     await points.award({ userId: user.id, action: 'comentario', refId: `story-comment:${created.id}`, now });
-    await notifyUser(story.authorId, {
-      type: 'story', title: `${user.name} comentou no seu story`, body: plainText(clean).slice(0, 120), linkId: story.id, linkType: 'story',
-    });
+    await notifyUser(story.authorId, perLang(() => ({
+      type: 'story', title: tr('{0} comentou no seu story', user.name), body: plainText(clean).slice(0, 120), linkId: story.id, linkType: 'story',
+    })));
   }
   await tags.notifyMentions(user, mention.ids, { skip: [story.authorId], text: clean, linkId: story.id, linkType: 'story', where: 'num story' });
   return { ...created, canDelete: true };
@@ -357,8 +358,8 @@ const comment = async (user, id, text, now = new Date()) => {
 
 const removeComment = async (user, commentId) => {
   const c = await prisma().storyComment.findUnique({ where: { id: String(commentId) }, select: { id: true, userId: true, story: { select: { authorId: true, churchId: true } } } });
-  if (!c || c.story.churchId !== user.churchId) throw new NotFoundError('Comentário não encontrado');
-  if (!(await canDeleteComment(user, c, c.story))) throw new ForbiddenError('Só quem comentou, quem postou ou a liderança pode apagar');
+  if (!c || c.story.churchId !== user.churchId) throw new NotFoundError(tr('Comentário não encontrado'));
+  if (!(await canDeleteComment(user, c, c.story))) throw new ForbiddenError(tr('Só quem comentou, quem postou ou a liderança pode apagar'));
   await prisma().storyComment.deleteMany({ where: { id: c.id } });
   await points.revoke({ userId: c.userId, action: 'comentario', refId: `story-comment:${c.id}` });
   return { removed: true };
@@ -366,7 +367,7 @@ const removeComment = async (user, commentId) => {
 
 /** Repostar o story de alguém no meu story (com o nome de quem postou). A foto é copiada: cada story some no seu tempo. */
 const repost = async (user, id, now = new Date()) => {
-  if (!canPost(user)) throw new ForbiddenError('Os stories são para os jovens da comunidade');
+  if (!canPost(user)) throw new ForbiddenError(tr('Os stories são para os jovens da comunidade'));
   const found = await findLive(user, id, now);
   const story = await prisma().story.findUnique({
     where: { id: found.id },
@@ -376,22 +377,22 @@ const repost = async (user, id, now = new Date()) => {
       author: { select: { name: true } },
     },
   });
-  if (story.authorId === user.id) throw new ValidationError('Este story já é seu');
+  if (story.authorId === user.id) throw new ValidationError(tr('Este story já é seu'));
   // Repost de um repost: o crédito continua sendo de quem postou primeiro
   const original = story.sharedFromStoryId
     ? { storyId: story.sharedFromStoryId, userId: story.sharedFromUserId, name: story.sharedFromName }
-    : { storyId: story.id, userId: story.authorId, name: story.author?.name || 'Alguém' };
-  if (original.userId === user.id) throw new ValidationError('Este story já é seu');
+    : { storyId: story.id, userId: story.authorId, name: story.author?.name || tr('Alguém') };
+  if (original.userId === user.id) throw new ValidationError(tr('Este story já é seu'));
   const already = await prisma().story.count({ where: { authorId: user.id, sharedFromStoryId: original.storyId, expiresAt: { gt: now } } });
-  if (already) throw new ValidationError('Você já repostou este story');
+  if (already) throw new ValidationError(tr('Você já repostou este story'));
   const active = await prisma().story.count({ where: { authorId: user.id, expiresAt: { gt: now } } });
-  if (active >= MAX_ACTIVE) throw new ValidationError(`Você já tem ${MAX_ACTIVE} stories no ar. Espere algum sair.`);
+  if (active >= MAX_ACTIVE) throw new ValidationError(tr('Você já tem {0} stories no ar. Espere algum sair.', MAX_ACTIVE));
 
   let imageUrl = null;
   const uploadId = uploadIdOf(story.imageUrl);
   if (uploadId) {
     const file = await prisma().upload.findUnique({ where: { id: uploadId } });
-    if (!file) throw new NotFoundError('A foto deste story já saiu do ar');
+    if (!file) throw new NotFoundError(tr('A foto deste story já saiu do ar'));
     const copy = await prisma().upload.create({ data: { mimeType: file.mimeType, size: file.size, width: file.width, height: file.height, data: file.data, userId: user.id } });
     imageUrl = `/uploads/${copy.id}`;
   }
@@ -407,9 +408,9 @@ const repost = async (user, id, now = new Date()) => {
   });
   const got = await points.award({ userId: user.id, action: 'story', refId: created.id, now });
   if (original.userId) {
-    await notifyUser(original.userId, {
-      type: 'story', title: `${firstName(user.name)} repostou o seu story`, body: 'Ele aparece no story dela(e), com o seu nome', linkId: created.id, linkType: 'story',
-    });
+    await notifyUser(original.userId, perLang(() => ({
+      type: 'story', title: tr('{0} repostou o seu story', firstName(user.name)), body: tr('Ele aparece no story dela(e), com o seu nome'), linkId: created.id, linkType: 'story',
+    })));
   }
   return { id: created.id, points: got?.points || 0 };
 };

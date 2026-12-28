@@ -4,6 +4,7 @@ const { getPrismaClient } = require('../../config/database');
 const { notifyUser } = require('../../shared/utils/notifier');
 const { ValidationError } = require('../../shared/errors/AppError');
 const points = require('./points.service');
+const { perLang, tr, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 const SUMMARY_AT = { hour: 21, minute: 30 }; // depois que o Desafio do dia fecha (21h)
@@ -11,17 +12,17 @@ const KEEP_DAYS = 7; // dá para ver o dia de hoje e os 6 anteriores
 
 // O que dá para fazer todo dia (o que não foi feito aparece em "Faltou")
 const DAILY = [
-  { key: 'desafio', actions: ['desafio'], label: 'Desafio do dia' },
-  { key: 'biblia', actions: ['biblia'], label: 'Ler a Bíblia' },
-  { key: 'pergunta', actions: ['pergunta'], label: 'Responder a pergunta do dia' },
-  { key: 'publicacao', actions: ['publicacao'], label: 'Publicar no feed' },
-  { key: 'interacao', actions: ['comentario', 'oracao'], label: 'Comentar ou orar pelo pedido de alguém' },
-  { key: 'curtida', actions: ['curtida'], label: 'Curtir a publicação de alguém' },
-  { key: 'story', actions: ['story'], label: 'Postar um story' },
-  { key: 'missao', actions: ['missao'], label: 'Missão do dia (publicar, curtir, story e Bíblia)' },
-  { key: 'quiz', actions: ['quiz'], label: 'Quiz da Bíblia (Jogos)' },
+  { key: 'desafio', actions: ['desafio'], label: trKey('Desafio do dia') },
+  { key: 'biblia', actions: ['biblia'], label: trKey('Ler a Bíblia') },
+  { key: 'pergunta', actions: ['pergunta'], label: trKey('Responder a pergunta do dia') },
+  { key: 'publicacao', actions: ['publicacao'], label: trKey('Publicar no feed') },
+  { key: 'interacao', actions: ['comentario', 'oracao'], label: trKey('Comentar ou orar pelo pedido de alguém') },
+  { key: 'curtida', actions: ['curtida'], label: trKey('Curtir a publicação de alguém') },
+  { key: 'story', actions: ['story'], label: trKey('Postar um story') },
+  { key: 'missao', actions: ['missao'], label: trKey('Missão do dia (publicar, curtir, story e Bíblia)') },
+  { key: 'quiz', actions: ['quiz'], label: trKey('Quiz da Bíblia (Jogos)') },
 ];
-const SHORT = { desafio: 'desafio', biblia: 'Bíblia', pergunta: 'pergunta do dia', publicacao: 'publicar', interacao: 'comentar', curtida: 'curtir', story: 'story', missao: 'missão', quiz: 'quiz' };
+const SHORT = { desafio: 'desafio', biblia: trKey('Bíblia'), pergunta: 'pergunta do dia', publicacao: 'publicar', interacao: 'comentar', curtida: 'curtir', story: 'story', missao: trKey('missão'), quiz: 'quiz' };
 
 const shiftDay = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
@@ -51,7 +52,7 @@ const summaryOf = async (userId, day) => {
   // O resto (presença, live, voto, Chama Viva, frutos, marcos…) só aparece quando aconteceu
   for (const [action, a] of Object.entries(byAction)) {
     if (counted.has(action)) continue;
-    done.push({ key: action, label: points.RULES[action]?.label || 'Pontos', times: a.times, points: a.points, max: null });
+    done.push({ key: action, label: points.RULES[action]?.label || tr('Pontos'), times: a.times, points: a.points, max: null });
   }
   const total = events.reduce((n, e) => n + e.points, 0);
   return { day, total, done, missing };
@@ -61,7 +62,7 @@ const summaryOf = async (userId, day) => {
 const myDay = async (user, rawDay, now = new Date()) => {
   const today = points.dayOf(now);
   const day = rawDay && /^\d{4}-\d{2}-\d{2}$/.test(String(rawDay)) ? String(rawDay) : today;
-  if (day > today || day < shiftDay(today, -(KEEP_DAYS - 1))) throw new ValidationError('Dá para ver só os últimos 7 dias');
+  if (day > today || day < shiftDay(today, -(KEEP_DAYS - 1))) throw new ValidationError(tr('Dá para ver só os últimos 7 dias'));
   const [summary, month] = await Promise.all([
     summaryOf(user.id, day),
     prisma().pointEvent.aggregate({ where: { userId: user.id, day: points.monthBounds(points.monthOf(now)) }, _sum: { points: true } }),
@@ -74,9 +75,9 @@ const messageOf = (s) => {
   const did = s.done.map((d) => SHORT[d.key] || null).filter(Boolean);
   const miss = s.missing.map((m) => SHORT[m.key]);
   const parts = [];
-  if (did.length) parts.push(`Fez: ${did.join(', ')}.`);
-  if (miss.length) parts.push(`Faltou: ${miss.join(', ')}.`);
-  return { title: `🏁 Seu dia na Fourux: +${s.total} pontos`, body: parts.join(' ') || 'Toque para ver o seu dia' };
+  if (did.length) parts.push(tr('Fez: {0}.', did.join(', ')));
+  if (miss.length) parts.push(tr('Faltou: {0}.', miss.join(', ')));
+  return { title: tr('🏁 Seu dia na Fourux: +{0} pontos', s.total), body: parts.join(' ') || tr('Toque para ver o seu dia') };
 };
 
 /**
@@ -101,7 +102,7 @@ const summaryTick = async (now = new Date()) => {
       const s = await summaryOf(id, day);
       if (!s.total) continue;
       const { title, body } = messageOf(s);
-      await notifyUser(id, { type: 'points_day', title, body, linkId: day, linkType: 'meu_dia', push: true, tag: `meu-dia-${day}` });
+      await notifyUser(id, perLang(() => ({ type: 'points_day', title, body, linkId: day, linkType: 'meu_dia', push: true, tag: `meu-dia-${day}` })));
       sent += 1;
     }
   }

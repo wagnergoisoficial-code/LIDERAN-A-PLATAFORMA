@@ -8,6 +8,7 @@ const config = require('../../config/environment');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { attendanceScope } = require('./congregation.service');
 const { ticketFor } = require('./checkin.service');
+const { tr, trKey } = require('../../shared/i18n');
 
 // As igrejas da comunidade ficam em Connecticut e Massachusetts
 const TIME_ZONE = 'America/New_York';
@@ -18,12 +19,12 @@ const SLACK_MAX_M = 150;
 const WORST_ACCURACY_M = 1000;
 // Para salvar o local da igreja, a localização precisa ser boa
 const SAVE_ACCURACY_M = 150;
-const DOOR_TITLE = 'Culto de jovens';
+const DOOR_TITLE = trKey('Culto de jovens');
 
 const prisma = () => getPrismaClient();
 
 const doorKey = (congregationId) =>
-  crypto.createHmac('sha256', `${config.jwt.secret}:porta-qr`).update(String(congregationId)).digest('base64url').slice(0, 22);
+  crypto.createHmac('sha256', tr('{0}:porta-qr', config.jwt.secret)).update(String(congregationId)).digest('base64url').slice(0, 22);
 
 const validKey = (congregationId, key) => {
   if (typeof key !== 'string' || key.length !== 22) return false;
@@ -37,7 +38,7 @@ const coordsOf = (body = {}) => {
   const lng = Number(body.longitude);
   const acc = Number(body.accuracy);
   if (body.latitude == null || body.longitude == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-    throw new ValidationError('Não deu para saber onde você está. Ligue a localização do celular e tente de novo.');
+    throw new ValidationError(tr('Não deu para saber onde você está. Ligue a localização do celular e tente de novo.'));
   }
   return { lat, lng, acc: Number.isFinite(acc) && acc > 0 ? acc : Infinity };
 };
@@ -88,12 +89,12 @@ const todayCall = async (congregation, now) => {
 
 const congregationFor = async (congregationId, key) => {
   const id = String(congregationId || '');
-  if (!validKey(id, key)) throw new ValidationError('Este QR não é válido. Use o QR da porta da igreja.');
+  if (!validKey(id, key)) throw new ValidationError(tr('Este QR não é válido. Use o QR da porta da igreja.'));
   const congregation = await prisma().congregation.findUnique({
     where: { id },
     select: { id: true, name: true, churchId: true, latitude: true, longitude: true, locationSetById: true },
   });
-  if (!congregation) throw new NotFoundError('Igreja não encontrada');
+  if (!congregation) throw new NotFoundError(tr('Igreja não encontrada'));
   return congregation;
 };
 
@@ -106,13 +107,13 @@ const info = async (congregationId, key) => {
 /** O jovem está na igreja: devolve a chamada de hoje e um bilhete de 15 minutos para marcar a presença. */
 const ticket = async (body = {}, now = Date.now()) => {
   const congregation = await congregationFor(body.congregationId, body.key);
-  if (!located(congregation)) throw new ValidationError('O líder ainda não salvou o local desta igreja. Avise a liderança.');
+  if (!located(congregation)) throw new ValidationError(tr('O líder ainda não salvou o local desta igreja. Avise a liderança.'));
   const here = coordsOf(body);
   if (here.acc > WORST_ACCURACY_M) {
-    throw new ValidationError('A localização do celular está imprecisa. Ligue a localização precisa e tente de novo.');
+    throw new ValidationError(tr('A localização do celular está imprecisa. Ligue a localização precisa e tente de novo.'));
   }
   if (!isNear(here, { lat: congregation.latitude, lng: congregation.longitude })) {
-    throw new ValidationError(`Você precisa estar na ${congregation.name} para marcar presença.`);
+    throw new ValidationError(tr('Você precisa estar na {0} para marcar presença.', congregation.name));
   }
   const call = await todayCall(congregation, now);
   return { rollCallId: call.id, title: call.title, congregation: congregation.name, ...ticketFor(call.id, now) };
@@ -161,9 +162,9 @@ const DOOR_SELECT = { id: true, name: true, latitude: true, longitude: true, loc
 const ownCongregation = async (user, congregationId) => {
   const { church, congregationId: own } = await attendanceScope(user);
   const id = String(congregationId || '');
-  if (own && own !== id) throw new ForbiddenError('Você só pode salvar o local da sua igreja');
+  if (own && own !== id) throw new ForbiddenError(tr('Você só pode salvar o local da sua igreja'));
   const congregation = await prisma().congregation.findFirst({ where: { id, churchId: church.id }, select: { id: true } });
-  if (!congregation) throw new NotFoundError('Igreja não encontrada');
+  if (!congregation) throw new NotFoundError(tr('Igreja não encontrada'));
   return id;
 };
 
@@ -183,7 +184,7 @@ const saveLocation = async (user, congregationId, body = {}) => {
   const id = await ownCongregation(user, congregationId);
   const here = coordsOf(body);
   if (here.acc > SAVE_ACCURACY_M) {
-    throw new ValidationError('A localização está imprecisa. Ligue a localização precisa, fique dentro da igreja e tente de novo.');
+    throw new ValidationError(tr('A localização está imprecisa. Ligue a localização precisa, fique dentro da igreja e tente de novo.'));
   }
   const saved = await prisma().congregation.update({
     where: { id },
@@ -197,10 +198,10 @@ const saveLocation = async (user, congregationId, body = {}) => {
 const saveAddress = async (user, congregationId, body = {}) => {
   const id = await ownCongregation(user, congregationId);
   const address = typeof body.address === 'string' ? body.address.replace(/\s+/g, ' ').trim() : '';
-  if (address.length < 8 || address.length > 200) throw new ValidationError('Escreva o endereço completo: número, rua, cidade e estado.');
+  if (address.length < 8 || address.length > 200) throw new ValidationError(tr('Escreva o endereço completo: número, rua, cidade e estado.'));
   const place = await geocode(address);
-  if (place?.offline) throw new ValidationError('Não deu para procurar o endereço agora. Tente de novo daqui a pouco.');
-  if (!place) throw new ValidationError('Não achei esse endereço. Confira o número, a rua, a cidade e o estado (ex.: 123 Main St, Waterbury, CT).');
+  if (place?.offline) throw new ValidationError(tr('Não deu para procurar o endereço agora. Tente de novo daqui a pouco.'));
+  if (!place) throw new ValidationError(tr('Não achei esse endereço. Confira o número, a rua, a cidade e o estado (ex.: 123 Main St, Waterbury, CT).'));
   const saved = await prisma().congregation.update({
     where: { id },
     data: { latitude: place.lat, longitude: place.lng, address: place.found, locationSetAt: new Date(), locationSetById: user.id },

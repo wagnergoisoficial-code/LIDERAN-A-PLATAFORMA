@@ -10,6 +10,7 @@ const { requireChurch, hasCargo } = require('../../shared/utils/church.util');
 const { notifyUsers } = require('../../shared/utils/notifier');
 const points = require('../points/points.service');
 const { BANK } = require('./challenge-bank');
+const { perLang, tr, trKey } = require('../../shared/i18n');
 
 const TIME_ZONE = 'America/New_York';
 const OPENS = 6; // 6h
@@ -17,7 +18,7 @@ const CLOSES = 21; // 21h
 const PUSH_AT = 7; // aviso no celular (não acorda ninguém às 6h)
 const REMIND_AT = 18; // lembrete para quem ainda não cumpriu
 const KINDS = ['livre', 'mensagem', 'oracao', 'biblia'];
-const KIND_LABELS = { livre: 'Desafio', mensagem: 'Mensagem pela Fourux', oracao: 'Oração com cronômetro', biblia: 'Leitura da Bíblia' };
+const KIND_LABELS = { livre: trKey('Desafio'), mensagem: trKey('Mensagem pela Fourux'), oracao: trKey('Oração com cronômetro'), biblia: trKey('Leitura da Bíblia') };
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_AHEAD_DAYS = 30;
@@ -60,14 +61,14 @@ const fromBank = (day) => BANK[((dayNumber(day) % BANK.length) + BANK.length) % 
 
 const churchOf = async (user) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
-  if (!church) throw new NotFoundError('Comunidade não encontrada');
+  if (!church) throw new NotFoundError(tr('Comunidade não encontrada'));
   return church;
 };
 
 // Quem lança o desafio: a liderança e o Vértice
 const managerChurch = async (user) => {
   const church = await churchOf(user);
-  if (!hasCargo(user, church, 'vertice')) throw new ForbiddenError('Só a liderança e o Vértice lançam o desafio do dia');
+  if (!hasCargo(user, church, 'vertice')) throw new ForbiddenError(tr('Só a liderança e o Vértice lançam o desafio do dia'));
   return church;
 };
 
@@ -148,7 +149,7 @@ const today = async (user, now = new Date()) => {
     ...base,
     id: challenge.id,
     kind: challenge.kind,
-    kindLabel: KIND_LABELS[challenge.kind] || 'Desafio',
+    kindLabel: KIND_LABELS[challenge.kind] || tr('Desafio'),
     title: challenge.title,
     text: challenge.text,
     minutes: challenge.minutes,
@@ -164,10 +165,10 @@ const today = async (user, now = new Date()) => {
 };
 
 const openEntry = async (user, now) => {
-  if (!canTake(user)) throw new ForbiddenError('O desafio do dia é para os jovens da comunidade');
+  if (!canTake(user)) throw new ForbiddenError(tr('O desafio do dia é para os jovens da comunidade'));
   const phase = phaseOf(now);
-  if (phase === 'cedo') throw new ValidationError('O desafio de hoje sai às 6h');
-  if (phase === 'encerrado') throw new ValidationError('O desafio de hoje já terminou (vale até as 21h). Amanhã às 6h tem outro!');
+  if (phase === 'cedo') throw new ValidationError(tr('O desafio de hoje sai às 6h'));
+  if (phase === 'encerrado') throw new ValidationError(tr('O desafio de hoje já terminou (vale até as 21h). Amanhã às 6h tem outro!'));
   const challenge = await ensureChallenge(user.churchId, points.dayOf(now));
   const entry = await entryOf(challenge, user);
   return { challenge, entry };
@@ -176,7 +177,7 @@ const openEntry = async (user, now) => {
 /** Oração: começa o cronômetro (se sair e voltar, continua de onde estava). */
 const start = async (user, now = new Date()) => {
   const { challenge, entry } = await openEntry(user, now);
-  if (challenge.kind !== 'oracao') throw new ValidationError('Este desafio não tem cronômetro');
+  if (challenge.kind !== 'oracao') throw new ValidationError(tr('Este desafio não tem cronômetro'));
   if (!entry.startedAt && !entry.doneAt) {
     await prisma().dailyChallengeEntry.update({ where: { id: entry.id }, data: { startedAt: now } });
   }
@@ -185,8 +186,8 @@ const start = async (user, now = new Date()) => {
 
 const cleanNote = (value, required) => {
   const text = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
-  if (required && text.length < 5) throw new ValidationError('Conte em poucas palavras como foi (pelo menos 5 letras)');
-  if (text.length > 300) throw new ValidationError('Como foi: no máximo 300 letras');
+  if (required && text.length < 5) throw new ValidationError(tr('Conte em poucas palavras como foi (pelo menos 5 letras)'));
+  if (text.length > 300) throw new ValidationError(tr('Como foi: no máximo 300 letras'));
   return text || null;
 };
 
@@ -198,20 +199,20 @@ const complete = async (user, { note } = {}, now = new Date()) => {
   const since = atHour(day, OPENS);
 
   if (challenge.kind === 'mensagem') {
-    if (!entry.targetId) throw new ValidationError('Ainda não tem ninguém para sortear na comunidade');
+    if (!entry.targetId) throw new ValidationError(tr('Ainda não tem ninguém para sortear na comunidade'));
     const sent = await prisma().directMessage.findFirst({
       where: { senderId: user.id, createdAt: { gte: since }, conversation: { participants: { some: { userId: entry.targetId } } } },
       select: { id: true },
     });
-    if (!sent) throw new ValidationError('Ainda não encontrei a sua mensagem para essa pessoa. Mande pela Fourux e toque de novo.');
+    if (!sent) throw new ValidationError(tr('Ainda não encontrei a sua mensagem para essa pessoa. Mande pela Fourux e toque de novo.'));
   } else if (challenge.kind === 'oracao') {
     const need = (challenge.minutes || 10) * 60 * 1000;
-    if (!entry.startedAt) throw new ValidationError('Toque em "Começar a orar" primeiro');
+    if (!entry.startedAt) throw new ValidationError(tr('Toque em "Começar a orar" primeiro'));
     const left = need - (now.getTime() - new Date(entry.startedAt).getTime());
-    if (left > 5000) throw new ValidationError(`Faltam ${Math.ceil(left / 60000)} minuto(s) de oração`);
+    if (left > 5000) throw new ValidationError(tr('Faltam {0} minuto(s) de oração', Math.ceil(left / 60000)));
   } else if (challenge.kind === 'biblia') {
     const read = await prisma().pointEvent.count({ where: { userId: user.id, action: 'biblia', day } });
-    if (!read) throw new ValidationError('Leia um capítulo da Bíblia até o fim primeiro (a Fourux marca sozinha)');
+    if (!read) throw new ValidationError(tr('Leia um capítulo da Bíblia até o fim primeiro (a Fourux marca sozinha)'));
   }
   const text = cleanNote(note, challenge.kind === 'livre');
 
@@ -232,13 +233,13 @@ const complete = async (user, { note } = {}, now = new Date()) => {
 const cleanText = (value, { min, max, label, optional = false }) => {
   const text = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
   if (optional && !text) return null;
-  if (text.length < min) throw new ValidationError(`${label}: escreva pelo menos ${min} letras`);
-  if (text.length > max) throw new ValidationError(`${label}: no máximo ${max} letras`);
+  if (text.length < min) throw new ValidationError(tr('{0}: escreva pelo menos {1} letras', label, min));
+  if (text.length > max) throw new ValidationError(tr('{0}: no máximo {1} letras', label, max));
   return text;
 };
 
 const formatManaged = (c) => ({
-  id: c.id, day: c.day, kind: c.kind, kindLabel: KIND_LABELS[c.kind] || 'Desafio', title: c.title, text: c.text, minutes: c.minutes,
+  id: c.id, day: c.day, kind: c.kind, kindLabel: KIND_LABELS[c.kind] || tr('Desafio'), title: c.title, text: c.text, minutes: c.minutes,
   isAuto: !c.createdById, done: c._count?.entries ?? 0,
 });
 
@@ -273,21 +274,21 @@ const schedule = async (user, dto = {}, now = new Date()) => {
   const church = await managerChurch(user);
   const todayDay = points.dayOf(now);
   const day = dto.day || todayDay;
-  if (!DAY.test(day) || day < todayDay) throw new ValidationError('Escolha hoje ou um dia que ainda vai chegar');
-  if (day > addDays(todayDay, MAX_AHEAD_DAYS)) throw new ValidationError(`Dá para agendar até ${MAX_AHEAD_DAYS} dias à frente`);
+  if (!DAY.test(day) || day < todayDay) throw new ValidationError(tr('Escolha hoje ou um dia que ainda vai chegar'));
+  if (day > addDays(todayDay, MAX_AHEAD_DAYS)) throw new ValidationError(tr('Dá para agendar até {0} dias à frente', MAX_AHEAD_DAYS));
   const kind = KINDS.includes(dto.kind) ? dto.kind : 'livre';
-  const title = cleanText(dto.title, { min: 5, max: 80, label: 'Desafio' });
-  const text = cleanText(dto.text, { min: 5, max: 300, label: 'Explicação', optional: true });
+  const title = cleanText(dto.title, { min: 5, max: 80, label: tr('Desafio') });
+  const text = cleanText(dto.text, { min: 5, max: 300, label: tr('Explicação'), optional: true });
   let minutes = null;
   if (kind === 'oracao') {
     minutes = Number(dto.minutes);
-    if (!Number.isInteger(minutes) || minutes < 5 || minutes > 60) throw new ValidationError('Oração: de 5 a 60 minutos');
+    if (!Number.isInteger(minutes) || minutes < 5 || minutes > 60) throw new ValidationError(tr('Oração: de 5 a 60 minutos'));
   }
   const existing = await prisma().dailyChallenge.findUnique({
     where: { churchId_day: { churchId: church.id, day } },
     include: { _count: { select: { entries: { where: { doneAt: { not: null } } } } } },
   });
-  if (existing?._count.entries) throw new ValidationError('O desafio deste dia já foi cumprido por alguém. Escolha outro dia.');
+  if (existing?._count.entries) throw new ValidationError(tr('O desafio deste dia já foi cumprido por alguém. Escolha outro dia.'));
   const data = { kind, title, text, minutes, createdById: user.id };
   const include = { _count: { select: { entries: { where: { doneAt: { not: null } } } } } };
   if (existing) {
@@ -301,8 +302,8 @@ const schedule = async (user, dto = {}, now = new Date()) => {
 const remove = async (user, id) => {
   const church = await managerChurch(user);
   const found = await prisma().dailyChallenge.findUnique({ where: { id: String(id) }, include: { _count: { select: { entries: { where: { doneAt: { not: null } } } } } } });
-  if (!found || found.churchId !== church.id) throw new NotFoundError('Desafio não encontrado');
-  if (found._count.entries) throw new ValidationError('Este desafio já foi cumprido por alguém e não pode ser apagado');
+  if (!found || found.churchId !== church.id) throw new NotFoundError(tr('Desafio não encontrado'));
+  if (found._count.entries) throw new ValidationError(tr('Este desafio já foi cumprido por alguém e não pode ser apagado'));
   await prisma().dailyChallenge.delete({ where: { id: found.id } });
   return { removed: true };
 };
@@ -327,10 +328,10 @@ const tick = async (now = new Date()) => {
     if (!challenge.pushedAt) {
       const { count } = await prisma().dailyChallenge.updateMany({ where: { id: challenge.id, pushedAt: null }, data: { pushedAt: now } });
       if (count) {
-        await notifyUsers(people.map((p) => p.id), {
-          type: 'challenge', title: `🔥 Desafio do dia: ${challenge.title}`, body: `Vale ${points.RULES.desafio.points} pontos para a sua igreja. Até as 21h!`,
+        await notifyUsers(people.map((p) => p.id), perLang(() => ({
+          type: 'challenge', title: tr('🔥 Desafio do dia: {0}', challenge.title), body: tr('Vale {0} pontos para a sua igreja. Até as 21h!', points.RULES.desafio.points),
           linkType: 'post', push: true, tag: `desafio-${day}`,
-        });
+        })));
         sent += 1;
       }
     }
@@ -341,10 +342,10 @@ const tick = async (now = new Date()) => {
         const doneIds = new Set(done.map((d) => d.userId));
         const missing = people.map((p) => p.id).filter((id) => !doneIds.has(id));
         if (missing.length) {
-          await notifyUsers(missing, {
-            type: 'challenge', title: '⏰ Faltam 3 horas para o Desafio do dia', body: `${challenge.title} · vale ${points.RULES.desafio.points} pontos`,
+          await notifyUsers(missing, perLang(() => ({
+            type: 'challenge', title: tr('⏰ Faltam 3 horas para o Desafio do dia'), body: tr('{0} · vale {1} pontos', challenge.title, points.RULES.desafio.points),
             linkType: 'post', push: true, tag: `desafio-${day}`,
-          });
+          })));
         }
       }
     }

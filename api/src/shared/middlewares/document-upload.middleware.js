@@ -1,6 +1,7 @@
 const multer = require('multer');
 const config = require('../../config/environment');
 const { SIGNATURES, processImage } = require('./upload.middleware');
+const { tr, inLang } = require('../i18n');
 
 // Documentos em PDF ou imagem, um por campo (ex.: "identity" e "leadership" na verificação de líder).
 // Imagens são reprocessadas (sem metadados, legíveis até 2400 px); PDF fica como veio.
@@ -16,11 +17,11 @@ const documentUpload = (FIELDS, { fieldSize = 10 * 1024 } = {}) => {
     storage: multer.memoryStorage(),
     limits: { fileSize: config.file.maxFileSize, files: FIELDS.length, fields: 20, fieldSize },
   });
-  return (req, res, next) => upload.fields(FIELDS.map((name) => ({ name, maxCount: 1 })))(req, res, async (err) => {
+  return (req, res, next) => upload.fields(FIELDS.map((name) => ({ name, maxCount: 1 })))(req, res, (err) => inLang(req.lang, async () => {
     if (err instanceof multer.MulterError) {
       return reject(res, err.code === 'LIMIT_FILE_SIZE'
-        ? `Cada documento pode ter no máximo ${Math.round(config.file.maxFileSize / 1024 / 1024)} MB`
-        : 'Envio de documentos inválido');
+        ? tr('Cada documento pode ter no máximo {0} MB', Math.round(config.file.maxFileSize / 1024 / 1024))
+        : tr('Envio de documentos inválido'));
     }
     if (err) return next(err);
 
@@ -33,17 +34,17 @@ const documentUpload = (FIELDS, { fieldSize = 10 * 1024 } = {}) => {
         continue;
       }
       if (!SIGNATURES.some((signature) => signature.test(file.buffer))) {
-        return reject(res, 'Envie os documentos em PDF, JPEG, PNG ou WebP');
+        return reject(res, tr('Envie os documentos em PDF, JPEG, PNG ou WebP'));
       }
       try {
         const processed = await processImage(file.buffer, DOCUMENT_DIMENSION);
         req.documents.push({ kind, mimeType: 'image/webp', data: processed.data });
       } catch {
-        return reject(res, 'Não foi possível ler um dos documentos');
+        return reject(res, tr('Não foi possível ler um dos documentos'));
       }
     }
     next();
-  });
+  }));
 };
 
 const documentUploadMiddleware = documentUpload(['identity', 'leadership']);

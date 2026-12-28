@@ -8,6 +8,7 @@ const spaces = require('../../shared/utils/spaces.util');
 const crypto = require('crypto');
 const tags = require('../tags/tag.service');
 const { plainText } = require('../../shared/utils/mentions');
+const { perLang, tr, trKey } = require('../../shared/i18n');
 
 // As mesmas reações das publicações
 const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
@@ -15,7 +16,7 @@ const MAX_COMMENT = 1000;
 
 // Anúncio é só da liderança (e de quem ela liberou); Culto e Louvor, todos podem enviar
 const CATEGORIES = ['anuncio', 'culto', 'louvor'];
-const CATEGORY_LABELS = { anuncio: 'Anúncio', culto: 'Culto', louvor: 'Louvor' };
+const CATEGORY_LABELS = { anuncio: trKey('Anúncio'), culto: trKey('Culto'), louvor: trKey('Louvor') };
 const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtube-nocookie.com', 'youtube-nocookie.com'];
 const VIDEO_ID = /^[\w-]{11}$/;
 const INCLUDE = {
@@ -77,7 +78,7 @@ const format = (video, viewerId = null, viewerChurchId = null) => ({
   myReactions: (video.reactions || []).filter((r) => r.userId === viewerId).map((r) => r.type),
   comments: (video.comments || []).map((c) => ({
     id: c.id, content: c.content, createdAt: c.createdAt, userId: c.userId,
-    userName: c.user?.name || 'Alguém', userProfileImage: c.user?.profileImage || null,
+    userName: c.user?.name || tr('Alguém'), userProfileImage: c.user?.profileImage || null,
   })),
   tags: viewerChurchId && video.churchId === viewerChurchId ? tags.formatTags(video.tags) : [],
 });
@@ -128,22 +129,22 @@ class VideoService {
   /** Links assinados para o celular enviar o vídeo (e a capa) direto para o Spaces. */
   async uploadSlot(user, { contentType, size, thumbnail } = {}) {
     requireChurch(user);
-    if (!spaces.configured()) throw new ValidationError('O envio de vídeo do celular ainda não foi ligado. Use um link do YouTube.');
+    if (!spaces.configured()) throw new ValidationError(tr('O envio de vídeo do celular ainda não foi ligado. Use um link do YouTube.'));
     const ext = UPLOAD_TYPES[String(contentType || '').toLowerCase()];
-    if (!ext) throw new ValidationError('Este arquivo não é um vídeo que a Fourux aceita (MP4, MOV ou WebM).');
+    if (!ext) throw new ValidationError(tr('Este arquivo não é um vídeo que a Fourux aceita (MP4, MOV ou WebM).'));
     const bytes = Number(size);
-    if (!Number.isFinite(bytes) || bytes <= 0) throw new ValidationError('Não deu para ler o tamanho do vídeo');
-    if (bytes > MAX_VIDEO_BYTES) throw new ValidationError('O vídeo passa de 200 MB. Corte o vídeo ou envie para o YouTube e cole o link.');
+    if (!Number.isFinite(bytes) || bytes <= 0) throw new ValidationError(tr('Não deu para ler o tamanho do vídeo'));
+    if (bytes > MAX_VIDEO_BYTES) throw new ValidationError(tr('O vídeo passa de 200 MB. Corte o vídeo ou envie para o YouTube e cole o link.'));
     const base = `${uploadPrefix(user)}${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
     const video = { key: `${base}.${ext}`, contentType: String(contentType).toLowerCase() };
     try {
       const slot = { video: { ...video, url: await spaces.uploadUrl(video.key, video.contentType) } };
-      if (thumbnail) slot.thumbnail = { key: `${base}.jpg`, contentType: 'image/jpeg', url: await spaces.uploadUrl(`${base}.jpg`, 'image/jpeg') };
+      if (thumbnail) slot.thumbnail = { key: tr('{0}.jpg', base), contentType: 'image/jpeg', url: await spaces.uploadUrl(tr('{0}.jpg', base), 'image/jpeg') };
       return slot;
     } catch (error) {
       // Chave errada, bucket com nome ocupado ou Spaces fora do ar: a pessoa recebe um aviso simples
       console.error('Spaces: não foi possível preparar o envio do vídeo:', error?.name, error?.message);
-      throw new AppError('Não foi possível preparar o envio do vídeo agora. Tente de novo ou use um link do YouTube.', 503);
+      throw new AppError(tr('Não foi possível preparar o envio do vídeo agora. Tente de novo ou use um link do YouTube.'), 503);
     }
   }
 
@@ -153,13 +154,13 @@ class VideoService {
     const key = typeof upload?.key === 'string' ? upload.key : '';
     const thumb = typeof upload?.thumbnailKey === 'string' ? upload.thumbnailKey : null;
     if (!key.startsWith(prefix) || key.includes('..') || (thumb && (!thumb.startsWith(prefix) || thumb.includes('..')))) {
-      throw new ValidationError('Envio de vídeo inválido. Escolha o vídeo de novo.');
+      throw new ValidationError(tr('Envio de vídeo inválido. Escolha o vídeo de novo.'));
     }
     const file = await spaces.head(key);
-    if (!file) throw new ValidationError('O vídeo não terminou de enviar. Tente de novo.');
+    if (!file) throw new ValidationError(tr('O vídeo não terminou de enviar. Tente de novo.'));
     if (file.size > MAX_VIDEO_BYTES) {
       await spaces.remove(key);
-      throw new ValidationError('O vídeo passa de 200 MB. Corte o vídeo ou envie para o YouTube e cole o link.');
+      throw new ValidationError(tr('O vídeo passa de 200 MB. Corte o vídeo ou envie para o YouTube e cole o link.'));
     }
     let thumbnailKey = null;
     if (thumb) {
@@ -177,18 +178,18 @@ class VideoService {
     const churchId = requireChurch(user);
     const uploaded = upload ? await this.checkUpload(user, upload) : null;
     const sourceId = uploaded ? uploaded.key : youtubeId(url);
-    if (!sourceId) throw new ValidationError('Cole o link de um vídeo do YouTube');
+    if (!sourceId) throw new ValidationError(tr('Cole o link de um vídeo do YouTube'));
     const name = typeof title === 'string' ? title.trim() : '';
-    if (name.length < 3 || name.length > 120) throw new ValidationError('O título deve ter entre 3 e 120 caracteres');
-    if (!CATEGORIES.includes(category)) throw new ValidationError('Escolha a categoria: Anúncio, Culto ou Louvor');
+    if (name.length < 3 || name.length > 120) throw new ValidationError(tr('O título deve ter entre 3 e 120 caracteres'));
+    if (!CATEGORIES.includes(category)) throw new ValidationError(tr('Escolha a categoria: Anúncio, Culto ou Louvor'));
     const can = await this.rights(user);
-    if (category === 'anuncio' && !can.announce) throw new ForbiddenError('Só a liderança posta anúncio. Escolha Culto ou Louvor.');
+    if (category === 'anuncio' && !can.announce) throw new ForbiddenError(tr('Só a liderança posta anúncio. Escolha Culto ou Louvor.'));
     const about = typeof description === 'string' ? description.trim().slice(0, 1000) : '';
 
     const repeated = uploaded ? null : await this.prisma.video.findFirst({
       where: { churchId, sourceId, status: { in: ['pending', 'approved'] } },
     });
-    if (repeated) throw new ConflictError('Este vídeo já foi enviado nesta comunidade');
+    if (repeated) throw new ConflictError(tr('Este vídeo já foi enviado nesta comunidade'));
 
     // A liderança e quem ela liberou não esperam por ninguém
     const leader = can.direct;
@@ -213,28 +214,28 @@ class VideoService {
 
     if (can.announce) {
       // Aviso no celular para a mocidade da comunidade de quem postou
-      await notifyChurch(churchId, user.id, {
+      await notifyChurch(churchId, user.id, perLang(() => ({
         type: 'video_new',
-        title: `Novo vídeo da liderança: ${preview(name, 70)}`,
-        body: `${CATEGORY_LABELS[category]} · toque para assistir na Fourux`,
+        title: tr('Novo vídeo da liderança: {0}', preview(name, 70)),
+        body: tr('{0} · toque para assistir na Fourux', CATEGORY_LABELS[category]),
         linkId: video.id,
         linkType: 'video',
         push: true,
         tag: `video-${video.id}`,
-      });
+      })));
     } else {
       // O vídeo do jovem já está no ar: a liderança só fica sabendo (e pode apagar se precisar)
       const leaders = await this.prisma.user.findMany({
         where: { OR: [{ id: video.church.leaderID || undefined }, { churchId, role: 'leader' }] },
         select: { id: true },
       });
-      await notifyUsers(leaders.map((l) => l.id).filter((id) => id !== user.id), {
+      await notifyUsers(leaders.map((l) => l.id).filter((id) => id !== user.id), perLang(() => ({
         type: video.status === 'approved' ? 'video_new' : 'video_pending',
-        title: video.status === 'approved' ? `${user.name} postou um vídeo` : 'Vídeo para aprovar',
+        title: video.status === 'approved' ? tr('{0} postou um vídeo', user.name) : tr('Vídeo para aprovar'),
         body: name,
         linkId: video.id,
         linkType: 'video',
-      });
+      })));
     }
     // Marcar pessoas: o aviso só vale para vídeo que já está no ar
     if (tagIds && video.status === 'approved') {
@@ -246,13 +247,13 @@ class VideoService {
 
   async findManageable(user, id) {
     const video = await this.prisma.video.findUnique({ where: { id }, include: INCLUDE });
-    if (!video) throw new NotFoundError('Vídeo não encontrado');
-    if (!canManageChurch(user, video.church)) throw new ForbiddenError('Só os líderes da comunidade de quem enviou podem decidir sobre este vídeo');
+    if (!video) throw new NotFoundError(tr('Vídeo não encontrado'));
+    if (!canManageChurch(user, video.church)) throw new ForbiddenError(tr('Só os líderes da comunidade de quem enviou podem decidir sobre este vídeo'));
     return video;
   }
 
   async review(user, id, { status, reason }) {
-    if (!['approved', 'rejected'].includes(status)) throw new ValidationError('Decisão inválida');
+    if (!['approved', 'rejected'].includes(status)) throw new ValidationError(tr('Decisão inválida'));
     const video = await this.findManageable(user, id);
     const note = typeof reason === 'string' ? reason.trim().slice(0, 500) : '';
 
@@ -266,9 +267,9 @@ class VideoService {
       await spaces.remove(video.thumbnailKey);
     }
     if (video.userId !== user.id) {
-      await notifyUser(video.userId, status === 'approved'
-        ? { type: 'video_approved', title: 'Vídeo aprovado', body: `${video.title} já aparece para todas as comunidades`, linkId: id, linkType: 'video' }
-        : { type: 'video_rejected', title: 'Vídeo recusado', body: note || video.title, linkId: id, linkType: 'video' });
+      await notifyUser(video.userId, perLang(() => (status === 'approved'
+        ? { type: 'video_approved', title: tr('Vídeo aprovado'), body: tr('{0} já aparece para todas as comunidades', video.title), linkId: id, linkType: 'video' }
+        : { type: 'video_rejected', title: tr('Vídeo recusado'), body: note || video.title, linkId: id, linkType: 'video' })));
     }
     return format(updated, user.id, user.churchId);
   }
@@ -276,7 +277,7 @@ class VideoService {
   // Fixar no topo (até a liderança tirar): só a liderança da comunidade de quem postou
   async pin(user, id, pinned) {
     const video = await this.findManageable(user, String(id));
-    if (video.status !== 'approved') throw new ValidationError('Só dá para fixar um vídeo publicado');
+    if (video.status !== 'approved') throw new ValidationError(tr('Só dá para fixar um vídeo publicado'));
     const updated = await this.prisma.video.update({
       where: { id: video.id },
       data: pinned ? { pinnedAt: new Date(), pinnedById: user.id } : { pinnedAt: null, pinnedById: null },
@@ -289,7 +290,7 @@ class VideoService {
 
   async manageableChurch(user) {
     const church = await this.prisma.church.findUnique({ where: { id: requireChurch(user) } });
-    if (!church || !canManageChurch(user, church)) throw new ForbiddenError('Só a liderança desta comunidade libera quem posta vídeo');
+    if (!church || !canManageChurch(user, church)) throw new ForbiddenError(tr('Só a liderança desta comunidade libera quem posta vídeo'));
     return church;
   }
 
@@ -308,16 +309,16 @@ class VideoService {
       where: { id: String(memberId), churchId: church.id },
       select: { id: true, name: true, role: true, status: true, birthDate: true, age: true, canPostVideo: true },
     });
-    if (!member) throw new NotFoundError('Membro não encontrado nesta comunidade');
+    if (!member) throw new NotFoundError(tr('Membro não encontrado nesta comunidade'));
     const allow = allowed === true;
-    if (allow && member.role !== 'member') throw new ValidationError('Os líderes já postam vídeo direto');
-    if (allow && (member.status !== 'active' || isMinor(member))) throw new ValidationError('Só membros adultos e ativos podem postar vídeo direto');
+    if (allow && member.role !== 'member') throw new ValidationError(tr('Os líderes já postam vídeo direto'));
+    if (allow && (member.status !== 'active' || isMinor(member))) throw new ValidationError(tr('Só membros adultos e ativos podem postar vídeo direto'));
     if (member.canPostVideo !== allow) {
       await this.prisma.user.update({ where: { id: member.id }, data: { canPostVideo: allow } });
       if (allow) {
-        await notifyUser(member.id, {
-          type: 'video_poster', title: 'Você pode postar vídeos', body: 'A liderança liberou: seus vídeos aparecem direto, sem esperar aprovação.', linkType: 'video',
-        });
+        await notifyUser(member.id, perLang(() => ({
+          type: 'video_poster', title: tr('Você pode postar vídeos'), body: tr('A liderança liberou: seus vídeos aparecem direto, sem esperar aprovação.'), linkType: 'video',
+        })));
       }
     }
     return { id: member.id, name: member.name, canPostVideo: allow };
@@ -329,12 +330,12 @@ class VideoService {
   async findApproved(user, id) {
     requireChurch(user);
     const video = await this.prisma.video.findUnique({ where: { id: String(id) }, select: { id: true, title: true, userId: true, churchId: true, status: true } });
-    if (!video || video.status !== 'approved') throw new NotFoundError('Vídeo não encontrado');
+    if (!video || video.status !== 'approved') throw new NotFoundError(tr('Vídeo não encontrado'));
     return video;
   }
 
   async react(user, id, type) {
-    if (!REACTION_TYPES.includes(type)) throw new ValidationError('Reação inválida');
+    if (!REACTION_TYPES.includes(type)) throw new ValidationError(tr('Reação inválida'));
     const video = await this.findApproved(user, id);
     const before = await this.prisma.videoReaction.count({ where: { videoId: video.id, userId: user.id } });
     try {
@@ -346,15 +347,15 @@ class VideoService {
     if (before === 0 && video.userId !== user.id) await points.award({ userId: user.id, action: 'curtida', refId: `video:${video.id}` });
     // Só a primeira reação de cada pessoa avisa quem enviou, e só dentro da mesma comunidade
     if (before === 0 && video.userId !== user.id && video.churchId === user.churchId) {
-      await notifyUser(video.userId, {
-        type: 'reaction', title: `${user.name} reagiu ao seu vídeo`, body: preview(video.title), linkId: video.id, linkType: 'video',
-      });
+      await notifyUser(video.userId, perLang(() => ({
+        type: 'reaction', title: tr('{0} reagiu ao seu vídeo', user.name), body: preview(video.title), linkId: video.id, linkType: 'video',
+      })));
     }
     return { reacted: true };
   }
 
   async unreact(user, id, type) {
-    if (!REACTION_TYPES.includes(type)) throw new ValidationError('Reação inválida');
+    if (!REACTION_TYPES.includes(type)) throw new ValidationError(tr('Reação inválida'));
     const video = await this.findApproved(user, id);
     await this.prisma.videoReaction.deleteMany({ where: { videoId: video.id, userId: user.id, type } });
     return { reacted: false };
@@ -362,8 +363,8 @@ class VideoService {
 
   async comment(user, id, content) {
     const typed = typeof content === 'string' ? content.trim() : '';
-    if (!typed) throw new ValidationError('Escreva um comentário');
-    if (plainText(typed).length > MAX_COMMENT || typed.length > MAX_COMMENT * 2) throw new ValidationError(`O comentário pode ter no máximo ${MAX_COMMENT} caracteres`);
+    if (!typed) throw new ValidationError(tr('Escreva um comentário'));
+    if (plainText(typed).length > MAX_COMMENT || typed.length > MAX_COMMENT * 2) throw new ValidationError(tr('O comentário pode ter no máximo {0} caracteres', MAX_COMMENT));
     const video = await this.findApproved(user, id);
     // @menções: só gente da comunidade de quem comenta
     const mention = await tags.prepareMentions(user, typed);
@@ -376,9 +377,9 @@ class VideoService {
       // Mesmo ponto de comentar a publicação de alguém
       await points.award({ userId: user.id, action: 'comentario', refId: c.id });
       if (video.churchId === user.churchId) {
-        await notifyUser(video.userId, {
-          type: 'new_comment', title: `${user.name} comentou seu vídeo`, body: preview(plainText(text)), linkId: video.id, linkType: 'video',
-        });
+        await notifyUser(video.userId, perLang(() => ({
+          type: 'new_comment', title: tr('{0} comentou seu vídeo', user.name), body: preview(plainText(text)), linkId: video.id, linkType: 'video',
+        })));
       }
     }
     await tags.notifyMentions(user, mention.ids, { skip: video.churchId === user.churchId ? [video.userId] : [], text, linkId: video.id, linkType: 'tag_video' });
@@ -388,9 +389,9 @@ class VideoService {
   // Quem comentou ou a liderança da comunidade de quem comentou
   async deleteComment(user, id, commentId) {
     const c = await this.prisma.videoComment.findUnique({ where: { id: String(commentId) } });
-    if (!c || c.videoId !== id) throw new NotFoundError('Comentário não encontrado');
-    if (user.role !== 'admin' && c.churchId !== user.churchId) throw new NotFoundError('Comentário não encontrado');
-    if (c.userId !== user.id && !isLeaderOrAdmin(user)) throw new ForbiddenError('Você só pode excluir os seus comentários');
+    if (!c || c.videoId !== id) throw new NotFoundError(tr('Comentário não encontrado'));
+    if (user.role !== 'admin' && c.churchId !== user.churchId) throw new NotFoundError(tr('Comentário não encontrado'));
+    if (c.userId !== user.id && !isLeaderOrAdmin(user)) throw new ForbiddenError(tr('Você só pode excluir os seus comentários'));
     await this.prisma.videoComment.delete({ where: { id: c.id } });
     await points.revoke({ userId: c.userId, action: 'comentario', refId: c.id });
     return { removed: true };
@@ -398,9 +399,9 @@ class VideoService {
 
   async remove(user, id) {
     const video = await this.prisma.video.findUnique({ where: { id }, include: INCLUDE });
-    if (!video) throw new NotFoundError('Vídeo não encontrado');
+    if (!video) throw new NotFoundError(tr('Vídeo não encontrado'));
     if (video.userId !== user.id && !canManageChurch(user, video.church)) {
-      throw new ForbiddenError('Só quem enviou o vídeo ou os líderes da comunidade o podem apagar');
+      throw new ForbiddenError(tr('Só quem enviou o vídeo ou os líderes da comunidade o podem apagar'));
     }
     await this.prisma.video.delete({ where: { id } });
     if (video.provider === 'upload') {

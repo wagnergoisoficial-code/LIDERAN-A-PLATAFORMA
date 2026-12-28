@@ -2,6 +2,7 @@ const multer = require('multer');
 const sharp = require('sharp');
 const config = require('../../config/environment');
 const { getPrismaClient } = require('../../config/database');
+const { tr, inLang } = require('../i18n');
 
 // O tipo declarado pelo navegador não é confiável: valida-se a assinatura real do ficheiro
 const SIGNATURES = [
@@ -36,25 +37,26 @@ async function processImage(buffer, maxDimension = MAX_DIMENSION) {
 // Middleware para uma imagem no campo "image". Quando há imagem, guarda-a na base de dados
 // e expõe o endereço público em req.uploadedImageUrl.
 const uploadImageMiddleware = (req, res, next) => {
-  upload.single('image')(req, res, async (err) => {
+  // O multer perde o idioma do pedido pelo caminho: inLang volta a pô-lo
+  upload.single('image')(req, res, (err) => inLang(req.lang, async () => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
-        return reject(res, `A imagem pode ter no máximo ${Math.round(config.file.maxFileSize / 1024 / 1024)} MB`);
+        return reject(res, tr('A imagem pode ter no máximo {0} MB', Math.round(config.file.maxFileSize / 1024 / 1024)));
       }
-      return reject(res, 'Envio de imagem inválido');
+      return reject(res, tr('Envio de imagem inválido'));
     }
     if (err) return next(err);
     if (!req.file) return next();
 
     if (!SIGNATURES.some((signature) => signature.test(req.file.buffer))) {
-      return reject(res, 'Envie uma imagem JPEG, PNG, GIF ou WebP');
+      return reject(res, tr('Envie uma imagem JPEG, PNG, GIF ou WebP'));
     }
 
     let processed;
     try {
       processed = await processImage(req.file.buffer);
     } catch {
-      return reject(res, 'Não foi possível processar a imagem');
+      return reject(res, tr('Não foi possível processar a imagem'));
     }
 
     try {
@@ -75,7 +77,7 @@ const uploadImageMiddleware = (req, res, next) => {
     } catch (error) {
       next(error);
     }
-  });
+  }));
 };
 
 module.exports = {

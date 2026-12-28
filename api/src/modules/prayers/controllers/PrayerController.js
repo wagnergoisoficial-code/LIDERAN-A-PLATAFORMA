@@ -1,4 +1,5 @@
 const { isLeaderOrAdmin, panelsOfUser } = require('../../../shared/utils/church.util');
+const { tr } = require('../../../shared/i18n');
 
 const seesAnonymousNames = (user) => isLeaderOrAdmin(user) || panelsOfUser(user).includes('vice_lider');
 
@@ -32,7 +33,7 @@ class PrayerController {
   async create(req, res, next) {
     try {
       const pr = await this.prayerService.create(req.body, req.user);
-      res.status(201).json({ success: true, message: 'Pedido de oração enviado', data: this.format(pr, req.user) });
+      res.status(201).json({ success: true, message: tr('Pedido de oração enviado'), data: this.format(pr, req.user) });
     } catch (e) { next(e); }
   }
 
@@ -46,28 +47,28 @@ class PrayerController {
   async markAnswered(req, res, next) {
     try {
       const pr = await this.prayerService.markAnswered(req.params.id, req.user);
-      res.json({ success: true, message: 'Marcado como respondido', data: this.format(pr, req.user) });
+      res.json({ success: true, message: tr('Marcado como respondido'), data: this.format(pr, req.user) });
     } catch (e) { next(e); }
   }
 
   async remove(req, res, next) {
     try {
       await this.prayerService.delete(req.params.id, req.user);
-      res.json({ success: true, message: 'Pedido excluído' });
+      res.json({ success: true, message: tr('Pedido excluído') });
     } catch (e) { next(e); }
   }
 
   async pray(req, res, next) {
     try {
       const pr = await this.prayerService.pray(req.params.id, req.user);
-      res.json({ success: true, message: 'Você está orando por este pedido', data: this.format(pr, req.user) });
+      res.json({ success: true, message: tr('Você está orando por este pedido'), data: this.format(pr, req.user) });
     } catch (e) { next(e); }
   }
 
   async unpray(req, res, next) {
     try {
       const pr = await this.prayerService.unpray(req.params.id, req.user);
-      res.json({ success: true, message: 'Oração removida', data: this.format(pr, req.user) });
+      res.json({ success: true, message: tr('Oração removida'), data: this.format(pr, req.user) });
     } catch (e) { next(e); }
   }
 }

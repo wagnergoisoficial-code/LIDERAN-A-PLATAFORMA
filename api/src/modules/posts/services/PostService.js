@@ -14,6 +14,7 @@ const { getPrismaClient } = require('../../../config/database');
 const { SECTORS, canPostAs } = require('../../../shared/utils/sector.util');
 const tags = require('../../tags/tag.service');
 const { plainText } = require('../../../shared/utils/mentions');
+const { perLang, tr } = require('../../../shared/i18n');
 
 
 const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
@@ -30,14 +31,14 @@ class PostService {
 
     // A doação mostra o local a todas as comunidades: um menor não pode expor onde está
     if (donation && isMinor(user)) {
-      throw new ForbiddenError('Menores de idade não podem publicar doações. Peça ajuda ao seu responsável ou ao líder.');
+      throw new ForbiddenError(tr('Menores de idade não podem publicar doações. Peça ajuda ao seu responsável ou ao líder.'));
     }
 
     // Post em nome do setor: só quem é do setor (ou a liderança)
     const sector = createPostDto.sector || null;
     if (sector) {
       const church = await getPrismaClient().church.findUnique({ where: { id: churchId }, select: { id: true, leaderID: true } });
-      if (!canPostAs(user, church, sector)) throw new ForbiddenError(`Só quem é do setor ${SECTORS[sector].label} posta em nome dele`);
+      if (!canPostAs(user, church, sector)) throw new ForbiddenError(tr('Só quem é do setor {0} posta em nome dele', SECTORS[sector].label));
     }
 
     const post = await this.postRepository.create({
@@ -55,14 +56,14 @@ class PostService {
       }),
     });
 
-    await notifyChurch(churchId, user.id, {
+    await notifyChurch(churchId, user.id, perLang(() => ({
       type: 'new_post',
-      title: sector ? `${SECTORS[sector].label} publicou no feed` : donation ? `${user.name} publicou uma doação` : `${user.name} publicou no feed`,
-      body: preview(post.content) || 'Nova imagem compartilhada',
+      title: sector ? tr('{0} publicou no feed', SECTORS[sector].label) : donation ? tr('{0} publicou uma doação', user.name) : tr('{0} publicou no feed', user.name),
+      body: preview(post.content) || tr('Nova imagem compartilhada'),
       linkId: post.id,
       linkType: 'post',
       push: !!sector,
-    });
+    })));
     // Post do setor é oficial: não conta para o campeonato
     if (!sector) await points.award({ userId: user.id, action: 'publicacao', refId: post.id });
 
@@ -93,7 +94,7 @@ class PostService {
         userId: member.id,
         churchId,
         year,
-        content: `${tomorrow ? 'Amanhã' : 'Hoje'} é aniversário de ${member.name}! 🎂 Deixe sua mensagem de parabéns.`,
+        content: tr('{0} é aniversário de {1}! 🎂 Deixe sua mensagem de parabéns.', tomorrow ? tr('Amanhã') : tr('Hoje'), member.name),
       });
     }
   }
@@ -103,10 +104,10 @@ class PostService {
     const post = await this.postRepository.findById(id, hidden);
 
     if (!post) {
-      throw new NotFoundError('Publicação não encontrada');
+      throw new NotFoundError(tr('Publicação não encontrada'));
     }
 
-    if (user) assertSameChurch(user, post.churchId, 'Publicação não encontrada');
+    if (user) assertSameChurch(user, post.churchId, tr('Publicação não encontrada'));
 
     return post;
   }
@@ -125,13 +126,13 @@ class PostService {
     // Ponto só por comentar a publicação de outra pessoa
     if (post.userId !== user.id) await points.award({ userId: user.id, action: 'comentario', refId: comment.id });
     if (post.userId !== user.id) {
-      await notifyUser(post.userId, {
+      await notifyUser(post.userId, perLang(() => ({
         type: 'new_comment',
-        title: `${user.name} comentou sua publicação`,
+        title: tr('{0} comentou sua publicação', user.name),
         body: preview(plainText(comment.content)),
         linkId: post.id,
         linkType: 'post',
-      });
+      })));
     }
     await tags.notifyMentions(user, mention.ids, { skip: [post.userId], text: comment.content, linkId: post.id, linkType: 'tag_post' });
 
@@ -142,11 +143,11 @@ class PostService {
     const comment = await this.commentRepository.findById(commentId);
 
     if (!comment || comment.postId !== postId) {
-      throw new NotFoundError('Comentário não encontrado');
+      throw new NotFoundError(tr('Comentário não encontrado'));
     }
 
-    assertSameChurch(user, comment.post.churchId, 'Comentário não encontrado');
-    assertOwnerOrLeader(user, comment.userId, 'Você só pode excluir os seus comentários');
+    assertSameChurch(user, comment.post.churchId, tr('Comentário não encontrado'));
+    assertOwnerOrLeader(user, comment.userId, tr('Você só pode excluir os seus comentários'));
 
     const removed = await this.commentRepository.delete(commentId);
     await points.revoke({ userId: comment.userId, action: 'comentario', refId: commentId });
@@ -155,7 +156,7 @@ class PostService {
 
   async deletePost(id, user) {
     const post = await this.getPostById(id, user);
-    assertOwnerOrLeader(user, post.userId, 'Você só pode excluir as suas publicações');
+    assertOwnerOrLeader(user, post.userId, tr('Você só pode excluir as suas publicações'));
     const removed = await this.postRepository.delete(id);
     await points.revoke({ userId: post.userId, action: 'publicacao', refId: id });
     return removed;
@@ -164,20 +165,20 @@ class PostService {
   // Só quem doa (ou um líder da comunidade dele) marca a doação como entregue
   async setDonated(id, donated, user) {
     const post = await this.getPostById(id, user);
-    if (post.type !== 'donation') throw new ValidationError('Esta publicação não é uma doação');
-    assertOwnerOrLeader(user, post.userId, 'Só quem publicou a doação a pode marcar como doada');
+    if (post.type !== 'donation') throw new ValidationError(tr('Esta publicação não é uma doação'));
+    assertOwnerOrLeader(user, post.userId, tr('Só quem publicou a doação a pode marcar como doada'));
     return this.postRepository.update(id, { donatedAt: donated ? new Date() : null });
   }
 
   async togglePin(id, isPinned, user) {
-    assertLeader(user, 'Apenas líderes podem fixar publicações');
+    assertLeader(user, tr('Apenas líderes podem fixar publicações'));
     await this.getPostById(id, user);
     return this.postRepository.togglePin(id, isPinned);
   }
 
   async reactToPost(postId, user, type) {
     if (!REACTION_TYPES.includes(type)) {
-      throw new ValidationError('Reação inválida');
+      throw new ValidationError(tr('Reação inválida'));
     }
 
     const post = await this.getPostById(postId, user);
@@ -189,13 +190,13 @@ class PostService {
 
     // Só a primeira reação de cada pessoa gera notificação
     if (previous === 0 && post.userId !== user.id) {
-      await notifyUser(post.userId, {
+      await notifyUser(post.userId, perLang(() => ({
         type: 'reaction',
-        title: `${user.name} reagiu à sua publicação`,
-        body: preview(post.content) || 'Sua imagem recebeu uma reação',
+        title: tr('{0} reagiu à sua publicação', user.name),
+        body: preview(post.content) || tr('Sua imagem recebeu uma reação'),
         linkId: post.id,
         linkType: 'post',
-      });
+      })));
     }
 
     return reaction;
@@ -203,7 +204,7 @@ class PostService {
 
   async removeReaction(postId, user, type) {
     if (!REACTION_TYPES.includes(type)) {
-      throw new ValidationError('Reação inválida');
+      throw new ValidationError(tr('Reação inválida'));
     }
 
     await this.getPostById(postId, user);

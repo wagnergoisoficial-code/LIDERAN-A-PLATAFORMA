@@ -8,8 +8,9 @@ const { notifyUser } = require('../../shared/utils/notifier');
 const { attendanceScope } = require('../congregations/congregation.service');
 const { campaignOf } = require('../treasury/treasury.service');
 const points = require('../points/points.service');
+const { perLang, tr, trKey } = require('../../shared/i18n');
 
-const CARGO_NAMES = { secretario: 'secretário(a)', tesoureiro: 'tesoureiro(a)', regente: 'regente', auxiliar: 'auxiliar da secretaria', vice_lider: 'vice-líder', vertice: 'Vértice', ester: 'Projeto Ester' };
+const CARGO_NAMES = { secretario: trKey('secretário(a)'), tesoureiro: 'tesoureiro(a)', regente: 'regente', auxiliar: 'auxiliar da secretaria', vice_lider: trKey('vice-líder'), vertice: trKey('Vértice'), ester: trKey('Projeto Ester') };
 const FINANCE_KINDS = ['entrada', 'saida'];
 const DOCUMENT_KINDS = ['ata', 'recomendacao', 'transferencia', 'batismo', 'ficha', 'outro'];
 const MAX_CENTS = 1000000000;
@@ -35,23 +36,23 @@ const prisma = () => getPrismaClient();
 const text = (value, max, label, required = false) => {
   const clean = typeof value === 'string' ? value.trim() : '';
   if (!clean) {
-    if (required) throw new ValidationError(`Informe ${label}`);
+    if (required) throw new ValidationError(tr('Informe {0}', label));
     return null;
   }
   if (clean.length > max) {
     const noun = label.slice(label.indexOf(' ') + 1);
-    throw new ValidationError(`${noun[0].toUpperCase()}${noun.slice(1)}: no máximo ${max} caracteres`);
+    throw new ValidationError(tr('{0}{1}: no máximo {2} caracteres', noun[0].toUpperCase(), noun.slice(1), max));
   }
   return clean;
 };
 
 const dateOf = (value, required = false) => {
   if (value === undefined || value === null || value === '') {
-    if (required) throw new ValidationError('Informe a data');
+    if (required) throw new ValidationError(tr('Informe a data'));
     return null;
   }
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) throw new ValidationError('Data inválida');
+  if (Number.isNaN(date.getTime())) throw new ValidationError(tr('Data inválida'));
   return date;
 };
 
@@ -62,24 +63,24 @@ const linkOf = (value) => {
   try {
     url = new URL(link);
   } catch {
-    throw new ValidationError('Link inválido');
+    throw new ValidationError(tr('Link inválido'));
   }
-  if (!['http:', 'https:'].includes(url.protocol)) throw new ValidationError('O link deve começar por http:// ou https://');
+  if (!['http:', 'https:'].includes(url.protocol)) throw new ValidationError(tr('O link deve começar por http:// ou https://'));
   return link;
 };
 
 // O painel trabalha sempre na comunidade ativa de quem o abre
 const panelChurch = async (user, cargo) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) } });
-  if (!church) throw new NotFoundError('Comunidade não encontrada');
-  if (!hasCargo(user, church, cargo)) throw new ForbiddenError('Este painel é só para a liderança e para quem tem o cargo');
+  if (!church) throw new NotFoundError(tr('Comunidade não encontrada'));
+  if (!hasCargo(user, church, cargo)) throw new ForbiddenError(tr('Este painel é só para a liderança e para quem tem o cargo'));
   return church;
 };
 
 const memberOf = async (churchId, memberId) => {
   if (!memberId) return null;
   const member = await prisma().user.findFirst({ where: { id: String(memberId), churchId }, select: { id: true } });
-  if (!member) throw new ValidationError('Membro não encontrado nesta comunidade');
+  if (!member) throw new ValidationError(tr('Membro não encontrado nesta comunidade'));
   return member.id;
 };
 
@@ -94,22 +95,22 @@ const donationMethod = (m = {}) => {
     pixCity: text(m.pixCity, 15, 'a cidade'),
     qrUrl: m.qrUrl ? String(m.qrUrl) : null,
   };
-  if (method.qrUrl && !isUploadUrl(method.qrUrl)) throw new ValidationError('Imagem do QR Code inválida');
+  if (method.qrUrl && !isUploadUrl(method.qrUrl)) throw new ValidationError(tr('Imagem do QR Code inválida'));
   if (method.pixKey && (!method.pixName || !method.pixCity)) {
-    throw new ValidationError('Para gerar o QR Pix, indique o nome do recebedor e a cidade');
+    throw new ValidationError(tr('Para gerar o QR Pix, indique o nome do recebedor e a cidade'));
   }
   if (!method.details && !method.pixKey && !method.qrUrl) {
-    throw new ValidationError(`Indique os dados da conta, a chave Pix ou o QR Code de "${method.label}"`);
+    throw new ValidationError(tr('Indique os dados da conta, a chave Pix ou o QR Code de "{0}"', method.label));
   }
   return method;
 };
 
 const songData = (body) => ({
-  title: text(body.title, 120, 'o título', true),
+  title: text(body.title, 120, tr('o título'), true),
   artist: text(body.artist, 120, 'o autor'),
   musicKey: text(body.musicKey, 10, 'o tom'),
   link: linkOf(body.link),
-  notes: text(body.notes, 2000, 'as observações'),
+  notes: text(body.notes, 2000, tr('as observações')),
 });
 
 module.exports = {
@@ -118,28 +119,28 @@ module.exports = {
   /* ─── Cargos (só a liderança atribui) ─── */
   async setCargo(user, memberId, value) {
     const church = await prisma().church.findUnique({ where: { id: requireChurch(user) } });
-    if (!church || !canManageChurch(user, church)) throw new ForbiddenError('Apenas a liderança desta comunidade atribui cargos');
+    if (!church || !canManageChurch(user, church)) throw new ForbiddenError(tr('Apenas a liderança desta comunidade atribui cargos'));
     const cargo = value === undefined || value === null || value === '' ? null : value;
-    if (cargo !== null && !CARGOS.includes(cargo)) throw new ValidationError('Cargo inválido');
+    if (cargo !== null && !CARGOS.includes(cargo)) throw new ValidationError(tr('Cargo inválido'));
 
     const member = await prisma().user.findFirst({
       where: { id: memberId, churchId: church.id },
       select: { id: true, birthDate: true, age: true, status: true, cargo: true, congregationId: true },
     });
-    if (!member) throw new NotFoundError('Membro não encontrado nesta comunidade');
+    if (!member) throw new NotFoundError(tr('Membro não encontrado nesta comunidade'));
     if (cargo && (member.status !== 'active' || (isMinor(member) && cargo !== 'vertice'))) {
-      throw new ValidationError('Só membros adultos e ativos podem ter um cargo');
+      throw new ValidationError(tr('Só membros adultos e ativos podem ter um cargo'));
     }
     // O auxiliar faz a chamada da sua igreja: precisa de ter uma
     if (cargo === 'auxiliar' && !member.congregationId) {
-      throw new ValidationError('Antes de ser auxiliar, a pessoa precisa de ter a igreja dela escolhida (Secretaria → Igrejas)');
+      throw new ValidationError(tr('Antes de ser auxiliar, a pessoa precisa de ter a igreja dela escolhida (Secretaria → Igrejas)'));
     }
     if (member.cargo === cargo) return { id: member.id, cargo };
 
     await prisma().user.update({ where: { id: member.id }, data: { cargo } });
-    await notifyUser(member.id, cargo
-      ? { type: 'cargo', title: `Você agora é ${CARGO_NAMES[cargo]} de ${church.name}`, body: 'Acesse o seu painel pelo menu da sua conta.', linkType: 'panel' }
-      : { type: 'cargo', title: `Você deixou de ter cargo em ${church.name}`, body: 'Continua sendo membro da comunidade.' });
+    await notifyUser(member.id, perLang(() => (cargo
+      ? { type: 'cargo', title: tr('Você agora é {0} de {1}', CARGO_NAMES[cargo], church.name), body: tr('Acesse o seu painel pelo menu da sua conta.'), linkType: 'panel' }
+      : { type: 'cargo', title: tr('Você deixou de ter cargo em {0}', church.name), body: tr('Continua sendo membro da comunidade.') })));
     return { id: member.id, cargo };
   },
 
@@ -149,7 +150,7 @@ module.exports = {
     const church = await panelChurch(user, 'tesoureiro');
     const where = { churchId: church.id };
     if (month) {
-      if (!MONTH.test(month)) throw new ValidationError('Mês inválido');
+      if (!MONTH.test(month)) throw new ValidationError(tr('Mês inválido'));
       const start = new Date(`${month}-01T00:00:00.000Z`);
       const end = new Date(start);
       end.setUTCMonth(end.getUTCMonth() + 1);
@@ -165,16 +166,16 @@ module.exports = {
 
   async createFinance(user, body = {}) {
     const church = await panelChurch(user, 'tesoureiro');
-    if (!FINANCE_KINDS.includes(body.kind)) throw new ValidationError('Escolha entrada ou saída');
+    if (!FINANCE_KINDS.includes(body.kind)) throw new ValidationError(tr('Escolha entrada ou saída'));
     const amountCents = Math.round(Number(String(body.amount ?? '').replace(',', '.')) * 100);
-    if (!Number.isFinite(amountCents) || amountCents <= 0 || amountCents > MAX_CENTS) throw new ValidationError('Valor inválido');
+    if (!Number.isFinite(amountCents) || amountCents <= 0 || amountCents > MAX_CENTS) throw new ValidationError(tr('Valor inválido'));
     return prisma().financeEntry.create({
       data: {
         kind: body.kind,
         category: text(body.category, 60, 'a categoria', true),
         amountCents,
         date: dateOf(body.date, true),
-        description: text(body.description, 300, 'a descrição'),
+        description: text(body.description, 300, tr('a descrição')),
         memberId: await memberOf(church.id, body.memberId),
         // Só as entradas contam para uma campanha
         campaignId: body.kind === 'entrada' ? (await campaignOf(church.id, body.campaignId))?.id || null : null,
@@ -187,7 +188,7 @@ module.exports = {
   async removeFinance(user, id) {
     const church = await panelChurch(user, 'tesoureiro');
     const { count } = await prisma().financeEntry.deleteMany({ where: { id, churchId: church.id } });
-    if (!count) throw new NotFoundError('Lançamento não encontrado');
+    if (!count) throw new NotFoundError(tr('Lançamento não encontrado'));
   },
 
   /* ─── Secretaria: documentos ─── */
@@ -200,11 +201,11 @@ module.exports = {
   async createDocument(user, body = {}, file = null) {
     const church = await panelChurch(user, 'secretario');
     const kind = body.kind || 'ata';
-    if (!DOCUMENT_KINDS.includes(kind)) throw new ValidationError('Escolha o tipo de documento');
+    if (!DOCUMENT_KINDS.includes(kind)) throw new ValidationError(tr('Escolha o tipo de documento'));
     return prisma().churchDocument.create({
       data: {
         kind,
-        title: text(body.title, 120, 'o título', true),
+        title: text(body.title, 120, tr('o título'), true),
         date: dateOf(body.date),
         memberId: await memberOf(church.id, body.memberId),
         // O texto de uma ata (presentes, assuntos e decisões) pode ser longo
@@ -222,14 +223,14 @@ module.exports = {
   async documentFile(user, id) {
     const church = await panelChurch(user, 'secretario');
     const document = await prisma().churchDocument.findFirst({ where: { id, churchId: church.id }, select: { mimeType: true, data: true } });
-    if (!document?.data) throw new NotFoundError('Arquivo não encontrado');
+    if (!document?.data) throw new NotFoundError(tr('Arquivo não encontrado'));
     return document;
   },
 
   async removeDocument(user, id) {
     const church = await panelChurch(user, 'secretario');
     const { count } = await prisma().churchDocument.deleteMany({ where: { id, churchId: church.id } });
-    if (!count) throw new NotFoundError('Documento não encontrado');
+    if (!count) throw new NotFoundError(tr('Documento não encontrado'));
   },
 
   /* ─── Doações pela app ─── */
@@ -238,7 +239,7 @@ module.exports = {
   async getDonations(user) {
     const churchId = requireChurch(user);
     const church = await prisma().church.findUnique({ where: { id: churchId }, select: { donationConfig: true } });
-    if (!church) throw new NotFoundError('Comunidade não encontrada');
+    if (!church) throw new NotFoundError(tr('Comunidade não encontrada'));
     let config;
     try {
       config = { ...NO_DONATIONS, ...JSON.parse(church.donationConfig || '{}') };
@@ -254,14 +255,14 @@ module.exports = {
   // A tesouraria e a liderança escolhem a moeda e as formas de doar
   async saveDonations(user, body = {}) {
     const church = await panelChurch(user, 'tesoureiro');
-    if (!CURRENCIES.includes(body.currency)) throw new ValidationError('Escolha a moeda');
+    if (!CURRENCIES.includes(body.currency)) throw new ValidationError(tr('Escolha a moeda'));
     const methods = Array.isArray(body.methods) ? body.methods : [];
-    if (methods.length > 8) throw new ValidationError('No máximo 8 formas de doar');
+    if (methods.length > 8) throw new ValidationError(tr('No máximo 8 formas de doar'));
     // Caixa ao lado do Doar: ligado só se a tesouraria escolher; a meta é opcional
     let balanceGoalCents = null;
     if (body.balanceGoal !== undefined && body.balanceGoal !== null && String(body.balanceGoal).trim() !== '') {
       balanceGoalCents = Math.round(Number(String(body.balanceGoal).replace(',', '.')) * 100);
-      if (!Number.isFinite(balanceGoalCents) || balanceGoalCents <= 0 || balanceGoalCents > MAX_CENTS) throw new ValidationError('Meta do caixa inválida');
+      if (!Number.isFinite(balanceGoalCents) || balanceGoalCents <= 0 || balanceGoalCents > MAX_CENTS) throw new ValidationError(tr('Meta do caixa inválida'));
     }
     const config = {
       currency: body.currency, message: text(body.message, 300, 'a mensagem'), methods: methods.map(donationMethod),
@@ -292,7 +293,7 @@ module.exports = {
     let congregationId = scope.congregationId;
     if (!congregationId && body.congregationId) {
       const found = await prisma().congregation.findFirst({ where: { id: String(body.congregationId), churchId: church.id }, select: { id: true } });
-      if (!found) throw new ValidationError('Igreja não encontrada nesta comunidade');
+      if (!found) throw new ValidationError(tr('Igreja não encontrada nesta comunidade'));
       congregationId = found.id;
     }
     const data = { date: dateOf(body.date, true), title: text(body.title, 80, 'o encontro', true), congregationId: congregationId || null };
@@ -301,7 +302,7 @@ module.exports = {
       ? await prisma().user.findMany({ where: { id: { in: ids }, churchId: church.id, ...(congregationId && { congregationId }) }, select: { id: true } })
       : [];
     if (members.length !== ids.length) {
-      throw new ValidationError(congregationId ? 'Há pessoas na chamada que não são desta igreja' : 'Há pessoas na chamada que não são desta comunidade');
+      throw new ValidationError(congregationId ? tr('Há pessoas na chamada que não são desta igreja') : tr('Há pessoas na chamada que não são desta comunidade'));
     }
 
     // Presença marcada à mão também dá pontos (igual ao QR); quem foi desmarcado perde-os
@@ -315,7 +316,7 @@ module.exports = {
           where: { id, churchId: church.id, ...(scope.congregationId && { congregationId: scope.congregationId }) },
           data,
         });
-        if (!count) throw new NotFoundError('Chamada não encontrada');
+        if (!count) throw new NotFoundError(tr('Chamada não encontrada'));
         if (Array.isArray(body.baseIds)) {
           // Correção com a lista que a secretaria abriu: só sai quem ela desmarcou. Quem marcou
           // presença pelo QR enquanto a correção estava aberta continua na chamada.
@@ -346,7 +347,7 @@ module.exports = {
   async removeRollCall(user, id) {
     const { church, congregationId } = await attendanceScope(user);
     const { count } = await prisma().rollCall.deleteMany({ where: { id, churchId: church.id, ...(congregationId && { congregationId }) } });
-    if (!count) throw new NotFoundError('Chamada não encontrada');
+    if (!count) throw new NotFoundError(tr('Chamada não encontrada'));
   },
 
   /* ─── Regência: repertório ─── */
@@ -363,13 +364,13 @@ module.exports = {
   async updateSong(user, id, body = {}) {
     const church = await panelChurch(user, 'regente');
     const { count } = await prisma().song.updateMany({ where: { id, churchId: church.id }, data: songData(body) });
-    if (!count) throw new NotFoundError('Música não encontrada');
+    if (!count) throw new NotFoundError(tr('Música não encontrada'));
     return prisma().song.findUnique({ where: { id } });
   },
 
   async removeSong(user, id) {
     const church = await panelChurch(user, 'regente');
     const { count } = await prisma().song.deleteMany({ where: { id, churchId: church.id } });
-    if (!count) throw new NotFoundError('Música não encontrada');
+    if (!count) throw new NotFoundError(tr('Música não encontrada'));
   },
 };

@@ -27,6 +27,7 @@ import Games from './pages/Games';
 import NewPassword from './pages/NewPassword';
 import BibleQuiz from './pages/BibleQuiz';
 import MoreButton from './components/MoreButton';
+import { LanguageSwitch } from './components/Language';
 import Community from './pages/Community';
 import Videos from './pages/Videos';
 import Reels from './pages/Reels';
@@ -469,6 +470,7 @@ const AccountMenu: React.FC = () => {
             <Icon name="moon" size={18} /> {tr('Tema escuro')}
             <span className={`switch${theme === 'dark' ? ' is-on' : ''}`} aria-hidden="true"></span>
           </button>
+          <LanguageSwitch className="is-menu" />
           <div className="menu-divider" role="separator"></div>
           <button type="button" role="menuitem" className="menu-item is-danger" onClick={logout}><Icon name="logout" size={18} /> {tr('Sair')}</button>
         </div>
@@ -510,7 +512,7 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <Link to="/" className="brand" aria-label={tr('Fourux, ir para o início')}><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} /><span className="brand-name">{tr('fourux')}</span></Link>
+        <Link to="/" className="brand" aria-label={tr('Fourux, ir para o início')}><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} /><span className="brand-name">fourux</span></Link>
         {!guardian && <SearchBox open={search.open} setOpen={search.setOpen} toggle={search.opener} />}
 
         <nav className="main-nav" aria-label={tr('Principal')}>

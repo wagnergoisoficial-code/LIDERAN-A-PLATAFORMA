@@ -88,7 +88,7 @@ export const renderVerseStory = async (text: string, reference: string, theme: S
   ctx.font = `700 40px ${SANS}`;
   ctx.fillStyle = theme.text;
   ctx.globalAlpha = 0.9;
-  ctx.fillText(tr('Fourux'), 120, H - 170);
+  ctx.fillText('Fourux', 120, H - 170);
   ctx.globalAlpha = 0.65;
   ctx.font = `400 32px ${SANS}`;
   ctx.fillText(tr('Leia a Bíblia com a sua comunidade · fourux.com'), 120, H - 120);

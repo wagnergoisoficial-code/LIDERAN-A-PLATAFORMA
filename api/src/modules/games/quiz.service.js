@@ -6,15 +6,16 @@ const { ValidationError, NotFoundError } = require('../../shared/errors/AppError
 const points = require('../points/points.service');
 const { getChapter } = require('../bible/bible-text');
 const { QUESTIONS } = require('./quiz-questions');
+const { tr, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
 const LEVELS = [
-  { level: 1, name: 'Fácil', seconds: 20, about: 'Histórias que todo mundo conhece' },
-  { level: 2, name: 'Intermediário', seconds: 18, about: 'Personagens e lugares' },
-  { level: 3, name: 'Médio', seconds: 15, about: 'Quem disse, em que livro, em que ordem' },
-  { level: 4, name: 'Difícil', seconds: 12, about: 'Detalhes, números e nomes' },
-  { level: 5, name: 'Ultra difícil', seconds: 10, about: 'Complete o versículo e ache a referência' },
+  { level: 1, name: trKey('Fácil'), seconds: 20, about: trKey('Histórias que todo mundo conhece') },
+  { level: 2, name: trKey('Intermediário'), seconds: 18, about: trKey('Personagens e lugares') },
+  { level: 3, name: trKey('Médio'), seconds: 15, about: trKey('Quem disse, em que livro, em que ordem') },
+  { level: 4, name: trKey('Difícil'), seconds: 12, about: trKey('Detalhes, números e nomes') },
+  { level: 5, name: trKey('Ultra difícil'), seconds: 10, about: trKey('Complete o versículo e ache a referência') },
 ];
 const ROUND = 10;      // perguntas por rodada
 const PASS = 8;        // acertos para liberar o próximo nível
@@ -36,7 +37,7 @@ const verseOf = (ref) => {
   if (!verses.length || verses.length !== to - from + 1) return null;
   return {
     book: chapter.book.id, chapter: chapter.chapter, from, to,
-    label: `${chapter.book.name} ${chapter.chapter}:${from}${to > from ? `-${to}` : ''}`,
+    label: tr('{0} {1}:{2}{3}', chapter.book.name, chapter.chapter, from, to > from ? `-${to}` : ''),
     text: verses.map((v) => v.text).join(' '),
   };
 };
@@ -109,8 +110,8 @@ const parse = (text, fallback) => { try { return JSON.parse(text); } catch { ret
 
 const loadRound = async (user, roundId) => {
   const round = await prisma().quizRound.findFirst({ where: { id: String(roundId || ''), userId: user.id } });
-  if (!round) throw new NotFoundError('Rodada não encontrada');
-  if (round.finishedAt) throw new ValidationError('Esta rodada já terminou. Comece outra.');
+  if (!round) throw new NotFoundError(tr('Rodada não encontrada'));
+  if (round.finishedAt) throw new ValidationError(tr('Esta rodada já terminou. Comece outra.'));
   return { ...round, items: parse(round.items, []), results: parse(round.results, []) };
 };
 
@@ -118,7 +119,7 @@ const loadRound = async (user, roundId) => {
 const viewOf = (round, now) => {
   const item = round.items[round.current];
   const q = BY_ID.get(item?.id);
-  if (!q) throw new ValidationError('Pergunta não encontrada');
+  if (!q) throw new ValidationError(tr('Pergunta não encontrada'));
   const level = LEVELS[round.level - 1];
   const elapsed = round.servedAt ? now - new Date(round.servedAt) : 0;
   return {
@@ -137,8 +138,8 @@ const viewOf = (round, now) => {
 /** Começa uma rodada no nível escolhido (só nos níveis liberados) e já mostra a 1ª pergunta. */
 const start = async (user, rawLevel, { now = new Date(), rand = Math.random } = {}) => {
   const level = Number(rawLevel);
-  if (!Number.isInteger(level) || level < 1 || level > LEVELS.length) throw new ValidationError('Nível inválido');
-  if (level > await unlockedLevel(user.id)) throw new ValidationError(`Acerte ${PASS} de ${ROUND} no nível anterior para liberar este`);
+  if (!Number.isInteger(level) || level < 1 || level > LEVELS.length) throw new ValidationError(tr('Nível inválido'));
+  if (level > await unlockedLevel(user.id)) throw new ValidationError(tr('Acerte {0} de {1} no nível anterior para liberar este', PASS, ROUND));
   const bank = QUESTIONS.filter((q) => q.level === level);
   const history = await prisma().quizAnswer.findMany({
     where: { userId: user.id, questionId: { in: bank.map((q) => q.id) } },
@@ -169,10 +170,10 @@ const next = async (user, roundId, { now = new Date() } = {}) => {
  */
 const answer = async (user, roundId, rawChoice, { now = new Date() } = {}) => {
   const round = await loadRound(user, roundId);
-  if (!round.servedAt) throw new ValidationError('Abra a pergunta antes de responder');
+  if (!round.servedAt) throw new ValidationError(tr('Abra a pergunta antes de responder'));
   const item = round.items[round.current];
   const q = BY_ID.get(item?.id);
-  if (!q) throw new ValidationError('Pergunta não encontrada');
+  if (!q) throw new ValidationError(tr('Pergunta não encontrada'));
   const level = LEVELS[round.level - 1];
   const ms = now - new Date(round.servedAt);
   const timeout = ms > level.seconds * 1000 + GRACE_MS;
@@ -191,7 +192,7 @@ const answer = async (user, roundId, rawChoice, { now = new Date() } = {}) => {
       ...(last ? { finishedAt: now, passed: correct >= PASS } : {}),
     },
   });
-  if (!saved.count) throw new ValidationError('Esta pergunta já foi respondida');
+  if (!saved.count) throw new ValidationError(tr('Esta pergunta já foi respondida'));
 
   let gained = 0;
   if (ok) {

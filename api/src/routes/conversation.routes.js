@@ -2,6 +2,7 @@ const express = require('express');
 const conversationService = require('../modules/conversations/conversation.service');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const roleMiddleware = require('../shared/middlewares/role.middleware');
+const { tr, trKey } = require('../shared/i18n');
 
 // Conversas privadas entre membros da mesma comunidade
 const router = express.Router();
@@ -44,11 +45,11 @@ const propheticLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req) => `prophetic:${req.user.id}`,
-  message: { success: false, message: 'Muitas palavras seguidas. Tente mais tarde.', statusCode: 429 },
+  message: { success: false, message: trKey('Muitas palavras seguidas. Tente mais tarde.'), statusCode: 429 },
 });
 router.post('/prophetic', propheticLimiter, handle(async (req, res) => {
   const data = await conversationService.sendProphetic(req.user, req.body?.userId, req.body || {});
-  res.status(201).json({ success: true, message: 'Palavra enviada', data });
+  res.status(201).json({ success: true, message: tr('Palavra enviada'), data });
 }));
 
 router.get('/:id/messages', handle(async (req, res) => {
@@ -61,7 +62,7 @@ router.post('/:id/messages', handle(async (req, res) => {
 
 router.delete('/:id/messages/:messageId', handle(async (req, res) => {
   await conversationService.deleteMessage(req.user, req.params.id, req.params.messageId);
-  res.json({ success: true, message: 'Mensagem apagada' });
+  res.json({ success: true, message: tr('Mensagem apagada') });
 }));
 
 router.post('/:id/read', handle(async (req, res) => {

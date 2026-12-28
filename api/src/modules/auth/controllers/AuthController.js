@@ -1,6 +1,7 @@
 const RegisterDto = require('../dtos/RegisterDto');
 const RegisterMemberDto = require('../dtos/RegisterMemberDto');
 const LoginDto = require('../dtos/LoginDto');
+const { tr } = require('../../../shared/i18n');
 
 // Auth Controller - HTTP layer
 class AuthController {
@@ -17,7 +18,7 @@ class AuthController {
 
       res.status(201).json({
         success: true,
-        message: 'Conta criada com sucesso',
+        message: tr('Conta criada com sucesso'),
         data: result,
       });
     } catch (error) {
@@ -34,8 +35,8 @@ class AuthController {
       res.status(201).json({
         success: true,
         message: result.pendingAuthorization
-          ? 'Membro cadastrado. A conta fica ativa depois da autorização do responsável.'
-          : 'Membro cadastrado com sucesso',
+          ? tr('Membro cadastrado. A conta fica ativa depois da autorização do responsável.')
+          : tr('Membro cadastrado com sucesso'),
         data: result,
       });
     } catch (error) {
@@ -65,7 +66,7 @@ class AuthController {
 
       res.status(200).json({
         success: true,
-        message: 'Login realizado com sucesso',
+        message: tr('Login realizado com sucesso'),
         data: result,
       });
     } catch (error) {

@@ -12,21 +12,22 @@ const { requireChurch } = require('../../shared/utils/church.util');
 const points = require('../points/points.service');
 const { shuffle } = require('./quiz.service');
 const BANK = require('./duel-questions');
+const { tr, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
 // Os dez montes: nome, desafio e segundos para responder
 const MONTES = [
-  { lv: 1, name: 'Carmelo', kind: 'Certo ou errado?', seconds: 12 },
-  { lv: 2, name: 'Tabor', kind: 'Quem foi?', seconds: 14 },
-  { lv: 3, name: 'Oliveiras', kind: 'Quem disse?', seconds: 15 },
-  { lv: 4, name: 'Moriá', kind: 'Complete o versículo', seconds: 16 },
-  { lv: 5, name: 'Nebo', kind: 'Linha do tempo', seconds: 35 },
-  { lv: 6, name: 'Gilboa', kind: 'O intruso', seconds: 20 },
-  { lv: 7, name: 'Gerizim', kind: 'Que livro é?', seconds: 22 },
-  { lv: 8, name: 'Sinai', kind: 'Palavra trocada', seconds: 30 },
-  { lv: 9, name: 'Hermom', kind: 'Detalhe de escriba', seconds: 22 },
-  { lv: 10, name: 'Ararate', kind: 'Quem é?', seconds: 32 },
+  { lv: 1, name: trKey('Carmelo'), kind: trKey('Certo ou errado?'), seconds: 12 },
+  { lv: 2, name: trKey('Tabor'), kind: trKey('Quem foi?'), seconds: 14 },
+  { lv: 3, name: trKey('Oliveiras'), kind: trKey('Quem disse?'), seconds: 15 },
+  { lv: 4, name: trKey('Moriá'), kind: trKey('Complete o versículo'), seconds: 16 },
+  { lv: 5, name: trKey('Nebo'), kind: trKey('Linha do tempo'), seconds: 35 },
+  { lv: 6, name: trKey('Gilboa'), kind: trKey('O intruso'), seconds: 20 },
+  { lv: 7, name: trKey('Gerizim'), kind: trKey('Que livro é?'), seconds: 22 },
+  { lv: 8, name: trKey('Sinai'), kind: trKey('Palavra trocada'), seconds: 30 },
+  { lv: 9, name: trKey('Hermom'), kind: trKey('Detalhe de escriba'), seconds: 22 },
+  { lv: 10, name: trKey('Ararate'), kind: trKey('Quem é?'), seconds: 32 },
 ];
 const ONE_MONTE = 7;           // perguntas quando se escolhe um monte só (na subida é uma por monte)
 const RISK = 6;                // deste monte em diante, errar tira pontos
@@ -44,7 +45,7 @@ const MASCOTS = ['leao', 'aguia', 'cordeiro', 'peixe'];
 const BY_ID = new Map(Object.entries(BANK).flatMap(([lv, list]) => list.map((q) => [q.id, { ...q, lv: Number(lv) }])));
 
 const parse = (text, fallback) => { try { return JSON.parse(text); } catch { return fallback; } };
-const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'Jovem';
+const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || tr('Jovem');
 const bare = (word) => word.replace(/[.,;:!?()]/g, '');
 
 /* ─── Relógio ────────────────────────────────────────────────── */
@@ -83,7 +84,7 @@ const teamsFor = async (churchId) => {
 const myTeam = (user, { teams, rootOf }) => teams.find((t) => t.id === rootOf[user.congregationId]) || null;
 const requirePlayer = (user) => {
   const churchId = requireChurch(user);
-  if (user.role === 'guardian') throw new ForbiddenError('O duelo é para os jovens');
+  if (user.role === 'guardian') throw new ForbiddenError(tr('O duelo é para os jovens'));
   return churchId;
 };
 
@@ -107,7 +108,7 @@ const read = (id) => {
 const load = async (user, id) => {
   const churchId = requireChurch(user);
   const duel = await read(String(id || ''));
-  if (!duel || duel.churchId !== churchId) throw new NotFoundError('Este duelo não existe mais');
+  if (!duel || duel.churchId !== churchId) throw new NotFoundError(tr('Este duelo não existe mais'));
   return duel;
 };
 
@@ -155,7 +156,7 @@ const finish = (duel, clock, now) => {
 /* ─── O que cada celular vê ──────────────────────────────────── */
 const questionOf = (item, spent) => {
   const q = BY_ID.get(item.id);
-  if (!q) throw new ValidationError('Pergunta não encontrada');
+  if (!q) throw new ValidationError(tr('Pergunta não encontrada'));
   if (item.lv === 8) {
     const words = q.v.split(' ');
     const at = words.findIndex((w) => bare(w) === q.c);
@@ -375,12 +376,12 @@ const draw = (level, recent, rand = Math.random) => {
 const create = async (user, { rivalId = null, level = 0 } = {}, { now = new Date(), rand = Math.random } = {}) => {
   const churchId = requirePlayer(user);
   const lv = Number(level);
-  if (!Number.isInteger(lv) || lv < 0 || lv > MONTES.length) throw new ValidationError('Monte inválido');
+  if (!Number.isInteger(lv) || lv < 0 || lv > MONTES.length) throw new ValidationError(tr('Monte inválido'));
   const all = await teamsFor(churchId);
   const mine = myTeam(user, all);
-  if (!mine) throw new ValidationError('Escolha a sua igreja no placar, no início da Fourux, para jogar');
+  if (!mine) throw new ValidationError(tr('Escolha a sua igreja no placar, no início da Fourux, para jogar'));
   const rival = rivalId ? all.teams.find((t) => t.id === String(rivalId)) : null;
-  if (rivalId && (!rival || rival.id === mine.id)) throw new ValidationError('Escolha outra igreja para desafiar');
+  if (rivalId && (!rival || rival.id === mine.id)) throw new ValidationError(tr('Escolha outra igreja para desafiar'));
   // Um desafio de cada vez: o anterior que não começou sai da lista
   await prisma().duel.deleteMany({ where: { hostId: user.id, startedAt: null } });
   cache.clear();
@@ -401,17 +402,17 @@ const join = async (user, id, { now = new Date() } = {}) => {
   requirePlayer(user);
   let duel = await load(user, id);
   if (duel.players.some((p) => p.userId === user.id)) return state(user, id, { now });
-  if (duel.finishedAt || (duel.startedAt && clockOf(duel, now).phase === 'fim')) throw new ValidationError('Este duelo já terminou');
+  if (duel.finishedAt || (duel.startedAt && clockOf(duel, now).phase === 'fim')) throw new ValidationError(tr('Este duelo já terminou'));
   const mine = myTeam(user, await teamsFor(duel.churchId));
-  if (!mine) throw new ValidationError('Escolha a sua igreja no placar, no início da Fourux, para jogar');
+  if (!mine) throw new ValidationError(tr('Escolha a sua igreja no placar, no início da Fourux, para jogar'));
   if (!duel.teamB && mine.id !== duel.teamA) {
     await prisma().duel.updateMany({ where: { id: duel.id, teamB: null }, data: { teamB: mine.id, teamBName: mine.name } });
     forget(duel.id);
     duel = await load(user, id);
   }
   const side = mine.id === duel.teamA ? 'a' : mine.id === duel.teamB ? 'b' : null;
-  if (!side) throw new ValidationError(`Este duelo é entre ${duel.teamAName} e ${duel.teamBName}. Você pode assistir.`);
-  if (duel.players.filter((p) => p.side === side).length >= MAX_SIDE) throw new ValidationError('A sua igreja já está completa neste duelo');
+  if (!side) throw new ValidationError(tr('Este duelo é entre {0} e {1}. Você pode assistir.', duel.teamAName, duel.teamBName));
+  if (duel.players.filter((p) => p.side === side).length >= MAX_SIDE) throw new ValidationError(tr('A sua igreja já está completa neste duelo'));
   try {
     await prisma().duelPlayer.create({ data: { duelId: duel.id, userId: user.id, side, seenAt: now } });
   } catch (error) {
@@ -425,7 +426,7 @@ const start = async (user, id, { now = new Date() } = {}) => {
   forget(String(id));
   const duel = await load(user, id);
   if (!duel.startedAt) {
-    if (!canStart(duel, user, now)) throw new ValidationError('Falta alguém da outra igreja entrar');
+    if (!canStart(duel, user, now)) throw new ValidationError(tr('Falta alguém da outra igreja entrar'));
     await prisma().duel.updateMany({ where: { id: duel.id, startedAt: null }, data: { startedAt: now } });
     forget(duel.id);
   }
@@ -455,13 +456,13 @@ const validChoice = (item, choice) => {
 const answer = async (user, id, { index, choice: raw } = {}, { now = new Date() } = {}) => {
   const duel = await load(user, id);
   const me = duel.players.find((p) => p.userId === user.id);
-  if (!me) throw new ValidationError('Entre no duelo para responder');
-  if (!duel.startedAt) throw new ValidationError('O duelo ainda não começou');
+  if (!me) throw new ValidationError(tr('Entre no duelo para responder'));
+  if (!duel.startedAt) throw new ValidationError(tr('O duelo ainda não começou'));
   const clock = clockOf(duel, now);
-  if (clock.index !== index || !['pergunta', 'fechando'].includes(clock.phase)) throw new ValidationError('O tempo desta pergunta acabou');
+  if (clock.index !== index || !['pergunta', 'fechando'].includes(clock.phase)) throw new ValidationError(tr('O tempo desta pergunta acabou'));
   const item = duel.items[index];
   const choice = validChoice(item, raw);
-  if (choice === null) throw new ValidationError('Resposta inválida');
+  if (choice === null) throw new ValidationError(tr('Resposta inválida'));
 
   const ok = JSON.stringify(choice) === JSON.stringify(rightOf(item));
   const total = MONTES[item.lv - 1].seconds * 1000;
@@ -481,7 +482,7 @@ const answer = async (user, id, { index, choice: raw } = {}, { now = new Date() 
     ]);
   } catch (error) {
     if (error?.code !== 'P2002') throw error;
-    throw new ValidationError('Você já respondeu esta pergunta');
+    throw new ValidationError(tr('Você já respondeu esta pergunta'));
   }
   forget(duel.id);
 

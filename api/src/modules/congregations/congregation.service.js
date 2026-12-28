@@ -4,6 +4,7 @@
 const { getPrismaClient } = require('../../config/database');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, hasCargo } = require('../../shared/utils/church.util');
+const { tr } = require('../../shared/i18n');
 
 const MAX_CONGREGATIONS = 20;
 const NAME_MAX = 60;
@@ -13,32 +14,32 @@ const prisma = () => getPrismaClient();
 
 const churchOf = async (user) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) } });
-  if (!church) throw new NotFoundError('Comunidade não encontrada');
+  if (!church) throw new NotFoundError(tr('Comunidade não encontrada'));
   return church;
 };
 
 const secretaryChurch = async (user) => {
   const church = await churchOf(user);
-  if (!hasCargo(user, church, 'secretario')) throw new ForbiddenError('Só a liderança e a secretaria organizam as igrejas');
+  if (!hasCargo(user, church, 'secretario')) throw new ForbiddenError(tr('Só a liderança e a secretaria organizam as igrejas'));
   return church;
 };
 
 const nameOf = (value) => {
   const name = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
-  if (!name) throw new ValidationError('Informe o nome da igreja');
-  if (name.length > NAME_MAX) throw new ValidationError(`Nome da igreja: no máximo ${NAME_MAX} caracteres`);
+  if (!name) throw new ValidationError(tr('Informe o nome da igreja'));
+  if (name.length > NAME_MAX) throw new ValidationError(tr('Nome da igreja: no máximo {0} caracteres', NAME_MAX));
   return name;
 };
 
 const congregationOf = async (churchId, id) => {
   if (!id) return null;
   const found = await prisma().congregation.findFirst({ where: { id: String(id), churchId }, select: { id: true, name: true } });
-  if (!found) throw new ValidationError('Igreja não encontrada nesta comunidade');
+  if (!found) throw new ValidationError(tr('Igreja não encontrada nesta comunidade'));
   return found;
 };
 
 const sameName = (error) => {
-  if (error?.code === 'P2002') throw new ValidationError('Já existe uma igreja com esse nome');
+  if (error?.code === 'P2002') throw new ValidationError(tr('Já existe uma igreja com esse nome'));
   throw error;
 };
 
@@ -52,7 +53,7 @@ const attendanceScope = async (user) => {
   if (user?.cargo === 'auxiliar' && user.churchId === church.id && user.congregationId) {
     return { church, congregationId: user.congregationId };
   }
-  throw new ForbiddenError('A chamada é só para a secretaria e para os auxiliares de cada igreja');
+  throw new ForbiddenError(tr('A chamada é só para a secretaria e para os auxiliares de cada igreja'));
 };
 
 /** Lista das igrejas com quantos jovens ativos tem cada uma (e quantos ainda sem igreja). */
@@ -76,7 +77,7 @@ const list = async (user) => {
 const create = async (user, body = {}) => {
   const church = await secretaryChurch(user);
   const count = await prisma().congregation.count({ where: { churchId: church.id } });
-  if (count >= MAX_CONGREGATIONS) throw new ValidationError(`No máximo ${MAX_CONGREGATIONS} igrejas por comunidade`);
+  if (count >= MAX_CONGREGATIONS) throw new ValidationError(tr('No máximo {0} igrejas por comunidade', MAX_CONGREGATIONS));
   return prisma().congregation.create({ data: { name: nameOf(body.name), churchId: church.id }, select: { id: true, name: true } }).catch(sameName);
 };
 
@@ -109,12 +110,12 @@ const scoreWith = async (user, id, targetId) => {
   if (!targetId) {
     return prisma().congregation.update({ where: { id }, data: { scoreWithId: null }, select: { id: true, name: true, scoreWithId: true } });
   }
-  if (targetId === id) throw new ValidationError('Escolha outra igreja');
+  if (targetId === id) throw new ValidationError(tr('Escolha outra igreja'));
   const target = await prisma().congregation.findFirst({ where: { id: String(targetId), churchId: church.id }, select: { id: true, name: true, scoreWithId: true } });
-  if (!target) throw new NotFoundError('Igreja não encontrada');
-  if (target.scoreWithId) throw new ValidationError(`${target.name} já pontua junto com outra igreja`);
+  if (!target) throw new NotFoundError(tr('Igreja não encontrada'));
+  if (target.scoreWithId) throw new ValidationError(tr('{0} já pontua junto com outra igreja', target.name));
   const joined = await prisma().congregation.count({ where: { scoreWithId: id } });
-  if (joined) throw new ValidationError('Outra igreja já pontua junto com esta. Desfaça isso antes.');
+  if (joined) throw new ValidationError(tr('Outra igreja já pontua junto com esta. Desfaça isso antes.'));
   return prisma().congregation.update({ where: { id }, data: { scoreWithId: target.id }, select: { id: true, name: true, scoreWithId: true } });
 };
 
@@ -122,7 +123,7 @@ const scoreWith = async (user, id, targetId) => {
 const assign = async (user, memberId, congregationId) => {
   const church = await secretaryChurch(user);
   const member = await prisma().user.findFirst({ where: { id: String(memberId), churchId: church.id }, select: { id: true, cargo: true } });
-  if (!member) throw new NotFoundError('Membro não encontrado nesta comunidade');
+  if (!member) throw new NotFoundError(tr('Membro não encontrado nesta comunidade'));
   const congregation = await congregationOf(church.id, congregationId || null);
   const data = { congregationId: congregation?.id || null };
   // Sem igreja, o auxiliar perde o cargo
@@ -136,12 +137,12 @@ const assign = async (user, memberId, congregationId) => {
 const chooseMine = async (user, congregationId) => {
   const church = await churchOf(user);
   const congregation = await congregationOf(church.id, congregationId);
-  if (!congregation) throw new ValidationError('Escolha a sua igreja');
+  if (!congregation) throw new ValidationError(tr('Escolha a sua igreja'));
   const { count } = await prisma().user.updateMany({
     where: { id: user.id, churchId: church.id, congregationId: null },
     data: { congregationId: congregation.id },
   });
-  if (!count) throw new ValidationError('A sua igreja já está escolhida. Para mudar, fale com a secretaria.');
+  if (!count) throw new ValidationError(tr('A sua igreja já está escolhida. Para mudar, fale com a secretaria.'));
   await require('../points/points.service').claimForCongregation(user.id, congregation.id);
   return { congregationId: congregation.id, name: congregation.name };
 };

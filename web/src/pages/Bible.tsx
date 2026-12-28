@@ -279,7 +279,7 @@ const Bible = () => {
     // Controlos no ecrã bloqueado (para ouvir deitado, com o telemóvel desligado)
     if ('mediaSession' in navigator) {
       try {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: `${book.name} ${chapter}`, artist: tr('Bíblia Livre'), album: tr('Fourux') });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: `${book.name} ${chapter}`, artist: tr('Bíblia Livre'), album: 'Fourux' });
         navigator.mediaSession.setActionHandler('pause', () => { player.pause(); setVoiceState('paused'); });
         navigator.mediaSession.setActionHandler('play', () => { void player.play(); setVoiceState('playing'); });
         navigator.mediaSession.setActionHandler('nexttrack', () => { const n = nextRef.current; if (n) { keepReading.current = true; go(n.book, n.chapter); } });

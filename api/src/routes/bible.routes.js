@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const marks = require('../modules/bible/marks.service');
 const tts = require('../modules/bible/tts.service');
+const { trKey } = require('../shared/i18n');
 
 // Bíblia: grifos e anotações pessoais e o áudio dos capítulos com voz humana
 const router = express.Router();
@@ -40,7 +41,7 @@ const audioLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req) => `bible-audio:${req.user.id}`,
-  message: { success: false, message: 'Muitos capítulos em pouco tempo. Tente de novo mais tarde.', statusCode: 429 },
+  message: { success: false, message: trKey('Muitos capítulos em pouco tempo. Tente de novo mais tarde.'), statusCode: 429 },
 });
 
 // Partes do capítulo: que versículos cada uma lê (o site pede a parte onde a leitura começa)

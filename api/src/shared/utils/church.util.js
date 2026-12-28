@@ -1,7 +1,8 @@
 const { ValidationError, NotFoundError, ForbiddenError } = require('../errors/AppError');
+const { tr, trKey } = require('../i18n');
 
 const NO_CHURCH_MESSAGE =
-  'Você ainda não faz parte de uma comunidade. Crie uma no Painel do Líder ou peça ao seu líder para adicioná-lo.';
+  trKey('Você ainda não faz parte de uma comunidade. Crie uma no Painel do Líder ou peça ao seu líder para adicioná-lo.');
 
 const isAdmin = (user) => user?.role === 'admin';
 const isLeaderOrAdmin = (user) => user?.role === 'leader' || user?.role === 'admin';
@@ -13,7 +14,7 @@ const requireChurch = (user) => {
 };
 
 // Registos de outra comunidade comportam-se como inexistentes (admins têm acesso total)
-const assertSameChurch = (user, entityChurchId, notFoundMessage = 'Registro não encontrado') => {
+const assertSameChurch = (user, entityChurchId, notFoundMessage = tr('Registro não encontrado')) => {
   if (isAdmin(user)) return;
   if (!entityChurchId || entityChurchId !== user?.churchId) {
     throw new NotFoundError(notFoundMessage);
@@ -21,12 +22,12 @@ const assertSameChurch = (user, entityChurchId, notFoundMessage = 'Registro não
 };
 
 // Autor do registo, líder da comunidade ou admin
-const assertOwnerOrLeader = (user, ownerId, message = 'Você não tem permissão para esta ação') => {
+const assertOwnerOrLeader = (user, ownerId, message = tr('Você não tem permissão para esta ação')) => {
   if (ownerId === user?.id || isLeaderOrAdmin(user)) return;
   throw new ForbiddenError(message);
 };
 
-const assertLeader = (user, message = 'Apenas líderes podem realizar esta ação') => {
+const assertLeader = (user, message = tr('Apenas líderes podem realizar esta ação')) => {
   if (!isLeaderOrAdmin(user)) throw new ForbiddenError(message);
 };
 

@@ -78,8 +78,10 @@ export const switchLanguage = (next: Lang, { pending = false } = {}) => {
     localStorage.setItem(LANG_KEY, next);
     if (pending) localStorage.setItem(PENDING_KEY, next);
     else localStorage.removeItem(PENDING_KEY);
-  } catch { /* sem armazenamento: fica em português */ }
-  if (next !== lang) window.location.reload();
+  } catch { /* sem armazenamento */ }
+  // Só recarrega se a escolha ficou mesmo guardada (senão a página ficaria a recarregar sem parar).
+  // Espera um instante: quem acabou de entrar ainda está a mudar de página.
+  if (next !== lang && stored() === next) window.setTimeout(() => window.location.reload(), 0);
 };
 
 /** A escolha feita antes de entrar, uma só vez. */

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import jovens480 from '../assets/auth-jovens-480.webp';
 import jovens840 from '../assets/auth-jovens-840.webp';
 import Icon from './Icon';
+import { LanguageSwitch } from './Language';
 import { prefersReducedMotion } from '../lib/motion';
 import { tr, trx } from '../lib/i18n';
 
@@ -78,7 +79,7 @@ const AuthVisual = ({ cta }: { cta?: AuthLayoutProps['cta'] }) => {
 
   return (
     <aside className="auth-visual" ref={ref} onPointerMove={follow} aria-label={tr('Sobre a Fourux')}>
-      <span className="auth-visual-brand" aria-hidden="true"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} />{tr('fourux')}</span>
+      <span className="auth-visual-brand" aria-hidden="true"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} />fourux</span>
       <div className="auth-visual-copy">
         <h2 className="auth-visual-title">
           <span className="visually-hidden">{`${HEADLINE} ${ENDINGS[0]}`}</span>
@@ -144,8 +145,9 @@ const AuthLayout = ({ title, subtitle, cta, children }: AuthLayoutProps) => {
   return (
     <div className={`auth${intro.current ? ' is-intro' : ''}`}>
       <main className="auth-side">
-        <span className="auth-brand"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} />{tr('fourux')}</span>
+        <span className="auth-brand"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} />fourux</span>
         <div className="auth-form">
+          <LanguageSwitch />
           <h1 className="auth-title">{title}</h1>
           <p className="auth-subtitle">{subtitle}</p>
           {children}

@@ -2,6 +2,7 @@ const { getPrismaClient } = require('../../config/database');
 const { ValidationError, NotFoundError } = require('../../shared/errors/AppError');
 const { requireChurch } = require('../../shared/utils/church.util');
 const { notifyUsers, preview } = require('../../shared/utils/notifier');
+const { perLang, tr } = require('../../shared/i18n');
 
 // Rádio Fourux: uma só para todas as comunidades. O administrador cola o link da transmissão;
 // os jovens ouvem dentro da plataforma e mandam pedidos de oração e de louvor, que só o administrador vê.
@@ -30,15 +31,15 @@ class RadioService {
 
   async config() {
     const c = await this.prisma.radioConfig.findUnique({ where: { id: 'radio' } });
-    return { name: c?.name || 'Rádio Fourux', streamUrl: c?.streamUrl || null, live: !!c?.streamUrl };
+    return { name: c?.name || tr('Rádio Fourux'), streamUrl: c?.streamUrl || null, live: !!c?.streamUrl };
   }
 
   // Administrador: link da transmissão (vazio desliga a rádio)
   async setConfig({ streamUrl, name }) {
     const raw = text(streamUrl);
     const url = raw ? httpsUrl(raw) : null;
-    if (raw && !url) throw new ValidationError('Cole o link da transmissão começando com https:// (link http não toca no site)');
-    const title = text(name).slice(0, 40) || 'Rádio Fourux';
+    if (raw && !url) throw new ValidationError(tr('Cole o link da transmissão começando com https:// (link http não toca no site)'));
+    const title = text(name).slice(0, 40) || tr('Rádio Fourux');
     await this.prisma.radioConfig.upsert({
       where: { id: 'radio' },
       create: { id: 'radio', name: title, streamUrl: url },
@@ -49,15 +50,15 @@ class RadioService {
 
   async request(user, { kind, text: body, dedication, anonymous }) {
     const churchId = requireChurch(user);
-    if (!KINDS.includes(kind)) throw new ValidationError('Escolha: pedido de oração ou de louvor');
+    if (!KINDS.includes(kind)) throw new ValidationError(tr('Escolha: pedido de oração ou de louvor'));
     const content = text(body);
     const min = kind === 'oracao' ? 3 : 2;
-    if (content.length < min) throw new ValidationError(kind === 'oracao' ? 'Escreva o seu pedido de oração' : 'Escreva o nome do louvor');
-    if (content.length > LIMITS[kind]) throw new ValidationError(`O pedido pode ter no máximo ${LIMITS[kind]} caracteres`);
+    if (content.length < min) throw new ValidationError(kind === 'oracao' ? tr('Escreva o seu pedido de oração') : tr('Escreva o nome do louvor'));
+    if (content.length > LIMITS[kind]) throw new ValidationError(tr('O pedido pode ter no máximo {0} caracteres', LIMITS[kind]));
     const forWho = kind === 'louvor' ? text(dedication).slice(0, MAX_DEDICATION) : '';
 
     const recent = await this.prisma.radioRequest.count({ where: { userId: user.id, createdAt: { gte: new Date(Date.now() - HOUR) } } });
-    if (recent >= PER_HOUR) throw new ValidationError(`Você já mandou ${PER_HOUR} pedidos nesta hora. Tente de novo mais tarde.`);
+    if (recent >= PER_HOUR) throw new ValidationError(tr('Você já mandou {0} pedidos nesta hora. Tente de novo mais tarde.', PER_HOUR));
 
     const saved = await this.prisma.radioRequest.create({
       data: { kind, text: content, dedication: forWho || null, anonymous: anonymous === true, churchId, userId: user.id },
@@ -65,12 +66,12 @@ class RadioService {
 
     // Só o administrador recebe (no sininho da administração)
     const admins = await this.prisma.user.findMany({ where: { role: 'admin' }, select: { id: true } });
-    await notifyUsers(admins.map((a) => a.id), {
+    await notifyUsers(admins.map((a) => a.id), perLang(() => ({
       type: 'radio_request',
-      title: kind === 'oracao' ? 'Pedido de oração para a rádio' : 'Pedido de louvor para a rádio',
+      title: kind === 'oracao' ? tr('Pedido de oração para a rádio') : tr('Pedido de louvor para a rádio'),
       body: preview(content),
       linkType: 'radio',
-    });
+    })));
     return { id: saved.id, kind: saved.kind, status: saved.status, createdAt: saved.createdAt };
   }
 
@@ -101,15 +102,15 @@ class RadioService {
       anonymous: r.anonymous,
       status: r.status,
       createdAt: r.createdAt,
-      name: r.user?.name || 'Alguém',
+      name: r.user?.name || tr('Alguém'),
       church: r.user?.church?.name || null,
     }));
   }
 
   async mark(id, status) {
-    if (!['new', 'read'].includes(status)) throw new ValidationError('Situação inválida');
+    if (!['new', 'read'].includes(status)) throw new ValidationError(tr('Situação inválida'));
     const row = await this.prisma.radioRequest.findUnique({ where: { id: String(id) } });
-    if (!row) throw new NotFoundError('Pedido não encontrado');
+    if (!row) throw new NotFoundError(tr('Pedido não encontrado'));
     await this.prisma.radioRequest.update({ where: { id: row.id }, data: { status } });
     return { id: row.id, status };
   }

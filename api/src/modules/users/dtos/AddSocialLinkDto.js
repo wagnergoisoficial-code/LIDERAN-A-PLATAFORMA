@@ -1,5 +1,6 @@
 const { ValidationError } = require('../../../shared/errors/AppError');
 const ValidationUtil = require('../../../shared/utils/validation.util');
+const { tr } = require('../../../shared/i18n');
 
 class AddSocialLinkDto {
   constructor(data) {
@@ -11,11 +12,11 @@ class AddSocialLinkDto {
     const validPlatforms = ['whatsapp', 'linkedin', 'facebook', 'instagram'];
     
     if (!this.platform || !validPlatforms.includes(this.platform)) {
-      throw new ValidationError('Plataforma inválida. Use: whatsapp, linkedin, facebook, instagram');
+      throw new ValidationError(tr('Plataforma inválida. Use: whatsapp, linkedin, facebook, instagram'));
     }
 
     if (!this.url || !this.url.startsWith('http')) {
-      throw new ValidationError('URL deve ser válida e começar com http:// ou https://');
+      throw new ValidationError(tr('URL deve ser válida e começar com http:// ou https://'));
     }
 
     return true;

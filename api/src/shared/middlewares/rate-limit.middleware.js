@@ -1,5 +1,6 @@
 const rateLimit = require('express-rate-limit');
 const config = require('../../config/environment');
+const { trKey } = require('../i18n');
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
@@ -13,7 +14,7 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
   // O duelo ao vivo e a Conquista de Canaã têm limite próprio, por pessoa: numa reunião, todos os celulares saem pelo mesmo IP
   skip: (req) => req.method === 'OPTIONS' || /^\/games\/(duel|canaa)(\/|$)/.test(req.path),
-  message: tooMany('Muitos pedidos em pouco tempo. Aguarde um momento e tente novamente.'),
+  message: tooMany(trKey('Muitos pedidos em pouco tempo. Aguarde um momento e tente novamente.')),
 });
 
 // Força bruta no login: conta só as tentativas falhadas, por IP...
@@ -23,7 +24,7 @@ const loginIpLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   skipSuccessfulRequests: true,
-  message: tooMany('Muitas tentativas de login. Tente novamente em 15 minutos.'),
+  message: tooMany(trKey('Muitas tentativas de login. Tente novamente em 15 minutos.')),
 });
 
 // ...e por conta, para travar ataques distribuídos contra o mesmo e-mail
@@ -34,7 +35,7 @@ const loginAccountLimiter = rateLimit({
   legacyHeaders: false,
   skipSuccessfulRequests: true,
   keyGenerator: (req) => `login:${String(req.body?.email || '').trim().toLowerCase()}`,
-  message: tooMany('Muitas tentativas de login para esta conta. Tente novamente em 15 minutos.'),
+  message: tooMany(trKey('Muitas tentativas de login para esta conta. Tente novamente em 15 minutos.')),
 });
 
 // Criação de contas por IP
@@ -43,7 +44,7 @@ const registerLimiter = rateLimit({
   limit: 20,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: tooMany('Muitas contas criadas a partir desta rede. Tente novamente mais tarde.'),
+  message: tooMany(trKey('Muitas contas criadas a partir desta rede. Tente novamente mais tarde.')),
 });
 
 module.exports = { apiLimiter, loginIpLimiter, loginAccountLimiter, registerLimiter };

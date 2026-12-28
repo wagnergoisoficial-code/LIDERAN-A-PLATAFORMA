@@ -8,6 +8,7 @@ const { getChapter } = require('../bible/bible-text');
 const { findBook } = require('../bible/books');
 const points = require('../points/points.service');
 const { BANK } = require('./question-bank');
+const { tr } = require('../../shared/i18n');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -48,14 +49,14 @@ const parseOptions = (raw) => {
 
 const churchOf = async (user) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
-  if (!church) throw new NotFoundError('Comunidade não encontrada');
+  if (!church) throw new NotFoundError(tr('Comunidade não encontrada'));
   return church;
 };
 
 // Quem escreve as perguntas: o Vértice e a liderança
 const managerChurch = async (user) => {
   const church = await churchOf(user);
-  if (!hasCargo(user, church, 'vertice')) throw new ForbiddenError('Só o Vértice e a liderança escrevem a pergunta do dia');
+  if (!hasCargo(user, church, 'vertice')) throw new ForbiddenError(tr('Só o Vértice e a liderança escrevem a pergunta do dia'));
   return church;
 };
 
@@ -126,7 +127,7 @@ const answer = async (user, option, now = new Date()) => {
   const question = await ensureQuestion(churchId, points.dayOf(now));
   const index = Number(option);
   if (!Number.isInteger(index) || index < 0 || index >= parseOptions(question.options).length) {
-    throw new ValidationError('Escolha uma das respostas');
+    throw new ValidationError(tr('Escolha uma das respostas'));
   }
   let awarded = null;
   try {
@@ -149,8 +150,8 @@ const answer = async (user, option, now = new Date()) => {
 
 const cleanText = (value, { min, max, label }) => {
   const text = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
-  if (text.length < min) throw new ValidationError(`${label}: escreva pelo menos ${min} letras`);
-  if (text.length > max) throw new ValidationError(`${label}: no máximo ${max} letras`);
+  if (text.length < min) throw new ValidationError(tr('{0}: escreva pelo menos {1} letras', label, min));
+  if (text.length > max) throw new ValidationError(tr('{0}: no máximo {1} letras', label, max));
   return text;
 };
 
@@ -182,19 +183,19 @@ const schedule = async (user, dto = {}, now = new Date()) => {
   const church = await managerChurch(user);
   const todayDay = points.dayOf(now);
   const day = dto.day || todayDay;
-  if (!DAY.test(day) || day < todayDay) throw new ValidationError('Escolha hoje ou um dia que ainda vai chegar');
-  if (day > addDays(todayDay, MAX_AHEAD_DAYS)) throw new ValidationError(`Dá para agendar até ${MAX_AHEAD_DAYS} dias à frente`);
+  if (!DAY.test(day) || day < todayDay) throw new ValidationError(tr('Escolha hoje ou um dia que ainda vai chegar'));
+  if (day > addDays(todayDay, MAX_AHEAD_DAYS)) throw new ValidationError(tr('Dá para agendar até {0} dias à frente', MAX_AHEAD_DAYS));
 
-  const question = cleanText(dto.question, { min: 5, max: 160, label: 'Pergunta' });
+  const question = cleanText(dto.question, { min: 5, max: 160, label: tr('Pergunta') });
   const raw = Array.isArray(dto.options) ? dto.options : [];
   const options = raw.map((o) => (typeof o === 'string' ? o.trim().replace(/\s+/g, ' ') : '')).filter(Boolean);
-  if (options.length < 2 || options.length > 4) throw new ValidationError('Escreva de 2 a 4 respostas');
-  if (options.some((o) => o.length > 60)) throw new ValidationError('Cada resposta: no máximo 60 letras');
-  if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) throw new ValidationError('As respostas não podem ser iguais');
+  if (options.length < 2 || options.length > 4) throw new ValidationError(tr('Escreva de 2 a 4 respostas'));
+  if (options.some((o) => o.length > 60)) throw new ValidationError(tr('Cada resposta: no máximo 60 letras'));
+  if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) throw new ValidationError(tr('As respostas não podem ser iguais'));
   let answerIndex = null;
   if (dto.answerIndex !== undefined && dto.answerIndex !== null && dto.answerIndex !== '') {
     answerIndex = Number(dto.answerIndex);
-    if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex >= options.length) throw new ValidationError('Marque qual é a resposta certa');
+    if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex >= options.length) throw new ValidationError(tr('Marque qual é a resposta certa'));
   }
 
   const existing = await prisma().dailyQuestion.findUnique({
@@ -202,7 +203,7 @@ const schedule = async (user, dto = {}, now = new Date()) => {
     include: { _count: { select: { answers: true } } },
   });
   if (existing?._count.answers) {
-    throw new ValidationError('A pergunta deste dia já tem respostas. Escolha outro dia.');
+    throw new ValidationError(tr('A pergunta deste dia já tem respostas. Escolha outro dia.'));
   }
   const data = { question, options: JSON.stringify(options), answerIndex, reference: null, createdById: user.id };
   const saved = existing
@@ -214,8 +215,8 @@ const schedule = async (user, dto = {}, now = new Date()) => {
 const remove = async (user, id) => {
   const church = await managerChurch(user);
   const found = await prisma().dailyQuestion.findUnique({ where: { id }, include: { _count: { select: { answers: true } } } });
-  if (!found || found.churchId !== church.id) throw new NotFoundError('Pergunta não encontrada');
-  if (found._count.answers) throw new ValidationError('Essa pergunta já tem respostas e não pode ser apagada');
+  if (!found || found.churchId !== church.id) throw new NotFoundError(tr('Pergunta não encontrada'));
+  if (found._count.answers) throw new ValidationError(tr('Essa pergunta já tem respostas e não pode ser apagada'));
   await prisma().dailyQuestion.delete({ where: { id } });
 };
 

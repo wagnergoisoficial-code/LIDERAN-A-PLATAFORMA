@@ -1,4 +1,4 @@
-import { tr } from '../lib/i18n';
+import { tr, lang } from '../lib/i18n';
 /**
  * API Service following the Youth Church Portal integration guide
  */
@@ -13,6 +13,7 @@ const getHeaders = () => {
   const token = localStorage.getItem(TOKEN_KEY);
   return {
     'Content-Type': 'application/json',
+    'X-Idioma': lang,
     ...(token && { 'Authorization': tr('Bearer {0}', token) })
   };
 };
@@ -20,6 +21,7 @@ const getHeaders = () => {
 const getHeadersWithoutContentType = () => {
   const token = localStorage.getItem(TOKEN_KEY);
   return {
+    'X-Idioma': lang,
     ...(token && { 'Authorization': tr('Bearer {0}', token) })
   };
 };
@@ -169,6 +171,10 @@ export const api = {
   // Dados atuais do utilizador + token renovado
   me: () =>
     request('/auth/me'),
+
+  // Português ou inglês, guardado na conta: vale em qualquer aparelho e nos avisos do celular
+  setLanguage: (language: 'pt' | 'en') =>
+    request('/users/language', { method: 'PUT', body: JSON.stringify({ language }) }),
 
   // Users
   getUsers: () => 

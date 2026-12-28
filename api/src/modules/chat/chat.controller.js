@@ -1,4 +1,5 @@
 const chatService = require('./chat.service');
+const { tr } = require('../../shared/i18n');
 
 class ChatController {
   async sendMessage(req, res, next) {
@@ -8,7 +9,7 @@ class ChatController {
       res.status(201).json({
         success: true,
         data: message,
-        message: 'Mensagem enviada',
+        message: tr('Mensagem enviada'),
       });
     } catch (err) {
       next(err);
@@ -40,7 +41,7 @@ class ChatController {
 
       res.status(200).json({
         success: true,
-        message: 'Mensagem apagada',
+        message: tr('Mensagem apagada'),
         data: result,
       });
     } catch (err) {

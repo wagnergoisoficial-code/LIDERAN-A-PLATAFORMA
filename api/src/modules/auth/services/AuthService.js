@@ -16,6 +16,7 @@ const {
   ForbiddenError,
   ValidationError,
 } = require('../../../shared/errors/AppError');
+const { perLang, tr } = require('../../../shared/i18n');
 
 // Authentication service with business logic
 class AuthService {
@@ -27,7 +28,7 @@ class AuthService {
     const existingUser = await this.userRepository.findByEmail(registerDto.email);
 
     if (existingUser) {
-      throw new ConflictError('Este e-mail já está cadastrado');
+      throw new ConflictError(tr('Este e-mail já está cadastrado'));
     }
 
     const hashedPassword = await bcrypt.hash(registerDto.password, 10);
@@ -39,16 +40,17 @@ class AuthService {
       role: registerDto.role,
       ...(registerDto.birthDate && { birthDate: registerDto.birthDate, age: ageFrom(registerDto.birthDate) }),
       ...(registerDto.gender && { gender: registerDto.gender }),
+      ...(registerDto.language && { language: registerDto.language }),
     });
 
     const admins = await getPrismaClient().user.findMany({ where: { role: 'admin' }, select: { id: true } });
-    await notifyUsers(admins.map((a) => a.id), {
+    await notifyUsers(admins.map((a) => a.id), perLang(() => ({
       type: 'leader_signup',
-      title: 'Novo líder na Fourux',
-      body: `${user.name} criou uma conta de líder (${user.email})`,
+      title: tr('Novo líder na Fourux'),
+      body: tr('{0} criou uma conta de líder ({1})', user.name, user.email),
       linkId: user.id,
       linkType: 'admin_user',
-    });
+    })));
 
     return this.formatAuthResponse(user, this.signToken(user));
   }
@@ -57,13 +59,13 @@ class AuthService {
     const user = await this.userRepository.findByEmail(loginDto.email);
 
     if (!user) {
-      throw new AuthenticationError('E-mail ou senha inválidos');
+      throw new AuthenticationError(tr('E-mail ou senha inválidos'));
     }
 
     const isPasswordValid = await bcrypt.compare(loginDto.password, user.password);
 
     if (!isPasswordValid) {
-      throw new AuthenticationError('E-mail ou senha inválidos');
+      throw new AuthenticationError(tr('E-mail ou senha inválidos'));
     }
 
     // Só depois da senha certa se revela que a conta está suspensa, bloqueada ou à espera dos pais
@@ -77,7 +79,7 @@ class AuthService {
     const user = await this.userRepository.findById(userId);
 
     if (!user) {
-      throw new AuthenticationError('Sessão inválida. Faça login novamente.');
+      throw new AuthenticationError(tr('Sessão inválida. Faça login novamente.'));
     }
 
     return this.formatAuthResponse(user, this.signToken(user));
@@ -90,17 +92,17 @@ class AuthService {
     const church = await prisma.church.findUnique({ where: { id: registerMemberDto.churchId } });
 
     if (!church) {
-      throw new NotFoundError('Comunidade não encontrada');
+      throw new NotFoundError(tr('Comunidade não encontrada'));
     }
 
     if (!hasCargo(requester, church, 'secretario')) {
-      throw new ForbiddenError('Apenas a liderança e a secretaria desta comunidade podem cadastrar membros');
+      throw new ForbiddenError(tr('Apenas a liderança e a secretaria desta comunidade podem cadastrar membros'));
     }
 
     const existingUser = await this.userRepository.findByEmail(registerMemberDto.email);
 
     if (existingUser) {
-      throw new ConflictError('Este e-mail já está cadastrado');
+      throw new ConflictError(tr('Este e-mail já está cadastrado'));
     }
 
     // Menor cadastrado pela liderança: fica ligado ao responsável, à espera da autorização dos pais.
@@ -126,6 +128,8 @@ class AuthService {
           title: registerMemberDto.title,
           location: registerMemberDto.location,
           status: needsGuardian ? 'pending_authorization' : 'active',
+          // Só o próprio jovem escolhe: quando é a liderança que cadastra, o feed pergunta
+          ...(registerMemberDto.selfSignup && registerMemberDto.language && { language: registerMemberDto.language }),
         },
       });
 
@@ -151,7 +155,7 @@ class AuthService {
       : null;
     const leader = church?.leaderID ? await prisma.user.findUnique({ where: { id: church.leaderID } }) : null;
     if (!church || !leader || (leader.role !== 'admin' && !leader.leaderVerifiedAt)) {
-      throw new NotFoundError('Este convite não é válido. Peça um link novo ao seu líder.');
+      throw new NotFoundError(tr('Este convite não é válido. Peça um link novo ao seu líder.'));
     }
     return { church, leader };
   }
@@ -172,7 +176,7 @@ class AuthService {
     const list = await this.congregationsOf(churchId);
     if (!list.length) return null;
     const found = list.find((c) => c.id === String(congregationId || ''));
-    if (!found) throw new ValidationError('Escolha de qual igreja você é');
+    if (!found) throw new ValidationError(tr('Escolha de qual igreja você é'));
     return found.id;
   }
 
@@ -190,13 +194,13 @@ class AuthService {
     if (congregation) {
       user = await getPrismaClient().user.update({ where: { id: user.id }, data: { congregationId: congregation } });
     }
-    await notifyUser(leader.id, {
+    await notifyUser(leader.id, perLang(() => ({
       type: 'member_joined',
-      title: `${user.name} entrou pelo link de convite`,
+      title: tr('{0} entrou pelo link de convite', user.name),
       body: church.name,
       linkId: user.id,
       linkType: 'member',
-    });
+    })));
     // "Qual é o seu cargo?" respondido no cadastro: vira pedido para a liderança (a conta já está criada)
     let saved = user;
     if (cargoTitle) {
@@ -228,7 +232,7 @@ class AuthService {
     const church = await prisma.church.findUnique({ where: { id: call.churchId } });
     const leader = church?.leaderID ? await prisma.user.findUnique({ where: { id: church.leaderID } }) : null;
     if (!church || !leader || (leader.role !== 'admin' && !leader.leaderVerifiedAt)) {
-      throw new NotFoundError('Esta comunidade ainda não aceita cadastros pelo QR. Fale com o seu líder.');
+      throw new NotFoundError(tr('Esta comunidade ainda não aceita cadastros pelo QR. Fale com o seu líder.'));
     }
     const dto = new RegisterMemberDto({ ...rest, churchId: church.id });
     dto.selfSignup = true; // a partir de 13 anos o jovem cria a conta sozinho
@@ -243,13 +247,13 @@ class AuthService {
     }
     await prisma.rollCallPresence.create({ data: { rollCallId: call.id, userId: user.id } }).catch(() => {});
     const award = await points.award({ userId: user.id, action: 'presenca', refId: call.id, day: new Date(call.date).toISOString().slice(0, 10) });
-    await notifyUser(leader.id, {
+    await notifyUser(leader.id, perLang(() => ({
       type: 'member_joined',
-      title: `${user.name} criou a conta pelo QR do culto`,
+      title: tr('{0} criou a conta pelo QR do culto', user.name),
       body: church.name,
       linkId: user.id,
       linkType: 'member',
-    });
+    })));
     return { ...this.formatAuthResponse(saved, this.signToken(saved)), checkIn: { title: call.title, points: award?.points || 0, congregation: award?.congregation || null } };
   }
 
@@ -283,6 +287,7 @@ class AuthService {
       congregationId: user.congregationId || null,
       birthDate: user.birthDate || null,
       gender: user.gender || null,
+      language: user.language || null,
     };
   }
 

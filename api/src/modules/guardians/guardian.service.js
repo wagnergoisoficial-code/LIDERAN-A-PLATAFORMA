@@ -6,6 +6,7 @@ const { isUploadUrl } = require('../../shared/utils/url.util');
 const { notifyUser } = require('../../shared/utils/notifier');
 const { PASSWORD_RULE_MESSAGE } = require('../auth/dtos/RegisterDto');
 const { ValidationError, ConflictError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
+const { perLang, tr } = require('../../shared/i18n');
 
 const RELATIONSHIPS = ['pai', 'mae', 'tutor', 'outro'];
 const USER_SUMMARY = { id: true, name: true, email: true, profileImage: true };
@@ -26,7 +27,7 @@ class GuardianService {
       relationship: RELATIONSHIPS.includes(input.relationship) ? input.relationship : 'outro',
     };
     if (!ValidationUtil.isValidEmail(guardian.email)) {
-      throw new ValidationError('Informe um e-mail válido para o responsável');
+      throw new ValidationError(tr('Informe um e-mail válido para o responsável'));
     }
     return guardian;
   }
@@ -38,17 +39,17 @@ class GuardianService {
 
     if (existing) {
       if (existing.role !== 'guardian') {
-        throw new ConflictError('Este e-mail já pertence a um membro. Use outro e-mail para a conta do responsável.');
+        throw new ConflictError(tr('Este e-mail já pertence a um membro. Use outro e-mail para a conta do responsável.'));
       }
       return { account: existing, relationship: guardian.relationship, created: false };
     }
 
-    if (guardian.name.length < 2) throw new ValidationError('Informe o nome do responsável');
+    if (guardian.name.length < 2) throw new ValidationError(tr('Informe o nome do responsável'));
     if (!guardian.password || !ValidationUtil.validatePassword(guardian.password)) {
-      throw new ValidationError(`Senha do responsável: ${PASSWORD_RULE_MESSAGE.toLowerCase()}`);
+      throw new ValidationError(tr('Senha do responsável: {0}', PASSWORD_RULE_MESSAGE.toLowerCase()));
     }
     if (guardian.confirmPassword !== undefined && guardian.password !== guardian.confirmPassword) {
-      throw new ValidationError('As senhas do responsável não conferem');
+      throw new ValidationError(tr('As senhas do responsável não conferem'));
     }
 
     const account = await tx.user.create({
@@ -74,8 +75,8 @@ class GuardianService {
   // Liga (ou cria) um responsável para um menor já cadastrado
   async addGuardian(minorId, input, requester) {
     const minor = await this.prisma.user.findUnique({ where: { id: minorId }, select: MINOR_SELECT });
-    if (!minor) throw new NotFoundError('Membro não encontrado');
-    if (!isMinor(minor)) throw new ValidationError('Só membros menores de 18 anos têm responsável');
+    if (!minor) throw new NotFoundError(tr('Membro não encontrado'));
+    if (!isMinor(minor)) throw new ValidationError(tr('Só membros menores de 18 anos têm responsável'));
 
     return this.prisma.$transaction(async (tx) => {
       const { account, relationship } = await this.resolveGuardian(tx, input, requester);
@@ -87,15 +88,15 @@ class GuardianService {
   // Regista a autorização dos pais e ativa a conta do menor.
   // method: leader_confirmation (líder com o termo assinado) ou guardian_app (o próprio responsável)
   async authorize(minorId, { actor, method, guardianId, proofUrl }) {
-    if (proofUrl && !isUploadUrl(proofUrl)) throw new ValidationError('Foto do termo inválida');
+    if (proofUrl && !isUploadUrl(proofUrl)) throw new ValidationError(tr('Foto do termo inválida'));
 
     const links = await this.prisma.guardianship.findMany({ where: { minorId } });
     if (!links.length) {
-      throw new ValidationError('Cadastre primeiro um responsável para este menor');
+      throw new ValidationError(tr('Cadastre primeiro um responsável para este menor'));
     }
 
     const target = guardianId ? links.find((l) => l.guardianId === guardianId) : links[0];
-    if (!target) throw new ForbiddenError('Você não é responsável por este membro');
+    if (!target) throw new ForbiddenError(tr('Você não é responsável por este membro'));
 
     const now = new Date();
     const [minor] = await this.prisma.$transaction([
@@ -122,13 +123,13 @@ class GuardianService {
     if (method === 'guardian_app') {
       const member = await this.prisma.user.findUnique({ where: { id: minorId }, select: { leaderId: true } });
       if (member?.leaderId) {
-        await notifyUser(member.leaderId, {
+        await notifyUser(member.leaderId, perLang(() => ({
           type: 'minor_authorized',
-          title: 'Autorização recebida',
-          body: `${actor.name} autorizou o cadastro de ${minor.name}`,
+          title: tr('Autorização recebida'),
+          body: tr('{0} autorizou o cadastro de {1}', actor.name, minor.name),
           linkType: 'member',
           linkId: minorId,
-        });
+        })));
       }
     }
 
@@ -184,7 +185,7 @@ class GuardianService {
     const link = await this.prisma.guardianship.findUnique({
       where: { guardianId_minorId: { guardianId: guardian.id, minorId } },
     });
-    if (!link) throw new NotFoundError('Membro não encontrado');
+    if (!link) throw new NotFoundError(tr('Membro não encontrado'));
     return link;
   }
 
@@ -196,7 +197,7 @@ class GuardianService {
       where: { id: conversationId, participants: { some: { userId: minorId } } },
       include: { participants: { include: { user: { select: USER_SUMMARY } } } },
     });
-    if (!conversation) throw new NotFoundError('Conversa não encontrada');
+    if (!conversation) throw new NotFoundError(tr('Conversa não encontrada'));
 
     const messages = await this.prisma.directMessage.findMany({
       where: { conversationId },

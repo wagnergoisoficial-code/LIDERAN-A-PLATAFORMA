@@ -2,6 +2,7 @@ const { SECTORS } = require('../../../shared/utils/sector.util');
 const { ValidationError } = require('../../../shared/errors/AppError');
 const ValidationUtil = require('../../../shared/utils/validation.util');
 const { normalizeBackground } = require('../../../shared/utils/background.util');
+const { tr } = require('../../../shared/i18n');
 
 const MAX_LENGTH = 5000;
 const TYPES = ['post', 'donation'];
@@ -30,23 +31,23 @@ class CreatePostDto {
 
   validate() {
     if (!this.content && !this.imageUrl) {
-      throw new ValidationError('Escreva algo ou selecione uma imagem');
+      throw new ValidationError(tr('Escreva algo ou selecione uma imagem'));
     }
 
     if (this.content.length > MAX_LENGTH) {
-      throw new ValidationError(`A publicação pode ter no máximo ${MAX_LENGTH} caracteres`);
+      throw new ValidationError(tr('A publicação pode ter no máximo {0} caracteres', MAX_LENGTH));
     }
 
     if (ValidationUtil.isEmpty(this.userId)) {
-      throw new ValidationError('Usuário não identificado');
+      throw new ValidationError(tr('Usuário não identificado'));
     }
 
     if (!TYPES.includes(this.type)) {
-      throw new ValidationError('Tipo de publicação inválido');
+      throw new ValidationError(tr('Tipo de publicação inválido'));
     }
 
     if (this.sector && (!SECTORS[this.sector] || this.type !== 'post')) {
-      throw new ValidationError('Setor inválido');
+      throw new ValidationError(tr('Setor inválido'));
     }
 
     // A cor só vale para texto sem imagem; doações mostram o local, sem cor
@@ -54,12 +55,12 @@ class CreatePostDto {
 
     if (this.isDonation) {
       if (this.location.length < 3 || this.location.length > 200) {
-        throw new ValidationError('Indique onde buscar a doação (bairro, cidade ou ponto de referência)');
+        throw new ValidationError(tr('Indique onde buscar a doação (bairro, cidade ou ponto de referência)'));
       }
       const hasPoint = this.latitude !== null || this.longitude !== null;
       const valid = Number.isFinite(this.latitude) && Number.isFinite(this.longitude)
         && Math.abs(this.latitude) <= 90 && Math.abs(this.longitude) <= 180;
-      if (hasPoint && !valid) throw new ValidationError('Localização inválida');
+      if (hasPoint && !valid) throw new ValidationError(tr('Localização inválida'));
     }
 
     return true;

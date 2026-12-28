@@ -1,3 +1,4 @@
+const { tr } = require('../../../shared/i18n');
 class EventController {
   constructor(eventService) {
     this.eventService = eventService;
@@ -27,7 +28,7 @@ class EventController {
   async create(req, res, next) {
     try {
       const event = await this.eventService.createEvent(req.body, req.user);
-      res.status(201).json({ success: true, message: 'Evento criado', data: this.format(event, req.user.id) });
+      res.status(201).json({ success: true, message: tr('Evento criado'), data: this.format(event, req.user.id) });
     } catch (e) { next(e); }
   }
 
@@ -48,14 +49,14 @@ class EventController {
   async update(req, res, next) {
     try {
       const event = await this.eventService.updateEvent(req.params.id, req.body, req.user);
-      res.json({ success: true, message: 'Evento atualizado', data: this.format(event, req.user.id) });
+      res.json({ success: true, message: tr('Evento atualizado'), data: this.format(event, req.user.id) });
     } catch (e) { next(e); }
   }
 
   async remove(req, res, next) {
     try {
       await this.eventService.deleteEvent(req.params.id, req.user);
-      res.json({ success: true, message: 'Evento excluído' });
+      res.json({ success: true, message: tr('Evento excluído') });
     } catch (e) { next(e); }
   }
 
@@ -64,7 +65,7 @@ class EventController {
       const { status } = req.body; // going, maybe, not_going, none
       await this.eventService.rsvp(req.params.id, req.user, status || 'going');
       const event = await this.eventService.getEventById(req.params.id, req.user);
-      res.json({ success: true, message: 'Presença atualizada', data: this.format(event, req.user.id) });
+      res.json({ success: true, message: tr('Presença atualizada'), data: this.format(event, req.user.id) });
     } catch (e) { next(e); }
   }
 }

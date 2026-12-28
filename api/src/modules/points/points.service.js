@@ -4,49 +4,50 @@
 const { getPrismaClient } = require('../../config/database');
 const { requireChurch, canManageChurch, hasCargo } = require('../../shared/utils/church.util');
 const { ValidationError, ForbiddenError } = require('../../shared/errors/AppError');
+const { tr, trKey } = require('../../shared/i18n');
 
 const TIME_ZONE = 'America/New_York';
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 // group: ações que partilham o mesmo limite por dia
 const RULES = {
-  presenca: { points: 10, cap: 3, group: 'presenca', label: 'Presença no culto' },
-  biblia: { points: 2, cap: 10, group: 'biblia', label: 'Ler um capítulo da Bíblia' },
-  voto: { points: 2, cap: 20, group: 'voto', label: 'Votar numa ideia ou enquete' },
-  publicacao: { points: 3, cap: 2, group: 'publicacao', label: 'Publicar no feed' },
-  comentario: { points: 1, cap: 5, group: 'interacao', label: 'Comentar a publicação de alguém' },
-  oracao: { points: 1, cap: 5, group: 'interacao', label: 'Orar pelo pedido de alguém' },
-  visitante: { points: 50, cap: 5, group: 'visitante', label: 'Levar um visitante ao culto (a secretaria confirma)' },
-  palavra: { points: 1, cap: 1, group: 'palavra', label: 'Enviar uma palavra profética' },
-  pergunta: { points: 3, cap: 1, group: 'pergunta', label: 'Responder a pergunta do dia' },
-  live: { points: 10, cap: 2, group: 'live', label: 'Digitar a palavra-código da live' },
+  presenca: { points: 10, cap: 3, group: 'presenca', label: trKey('Presença no culto') },
+  biblia: { points: 2, cap: 10, group: 'biblia', label: trKey('Ler um capítulo da Bíblia') },
+  voto: { points: 2, cap: 20, group: 'voto', label: trKey('Votar numa ideia ou enquete') },
+  publicacao: { points: 3, cap: 2, group: 'publicacao', label: trKey('Publicar no feed') },
+  comentario: { points: 1, cap: 5, group: 'interacao', label: trKey('Comentar a publicação de alguém') },
+  oracao: { points: 1, cap: 5, group: 'interacao', label: trKey('Orar pelo pedido de alguém') },
+  visitante: { points: 50, cap: 5, group: 'visitante', label: trKey('Levar um visitante ao culto (a secretaria confirma)') },
+  palavra: { points: 1, cap: 1, group: 'palavra', label: trKey('Enviar uma palavra profética') },
+  pergunta: { points: 3, cap: 1, group: 'pergunta', label: trKey('Responder a pergunta do dia') },
+  live: { points: 10, cap: 2, group: 'live', label: trKey('Digitar a palavra-código da live') },
   // Chama Viva: cada dia aceso da dupla e os marcos (7, 21, 40 e 100 dias)
-  curtida: { points: 1, cap: 5, group: 'curtida', label: 'Curtir a publicação de alguém' },
-  story: { points: 2, cap: 1, group: 'story', label: 'Postar um story' },
+  curtida: { points: 1, cap: 5, group: 'curtida', label: trKey('Curtir a publicação de alguém') },
+  story: { points: 2, cap: 1, group: 'story', label: trKey('Postar um story') },
   // Missão do dia: publicar, curtir, postar story e ler a Bíblia no mesmo dia
-  missao: { points: 5, cap: 1, group: 'missao', label: 'Missão do dia: publicar, curtir, story e Bíblia no mesmo dia' },
+  missao: { points: 5, cap: 1, group: 'missao', label: trKey('Missão do dia: publicar, curtir, story e Bíblia no mesmo dia') },
   // Desafio do dia (6h às 21h): a maior pontuação do dia; 7 dias seguidos dá bônus
-  desafio: { points: 30, cap: 1, group: 'desafio', label: 'Desafio do dia (das 6h às 21h)' },
-  desafio_7: { points: 20, cap: 1, group: 'desafio_marco', label: 'Desafio do dia: 7 dias seguidos' },
-  chama: { points: 2, cap: 1, group: 'chama', label: 'Dia de Chama Viva acesa (dupla)' },
-  chama_7: { points: 10, cap: 1, group: 'chama_marco', label: 'Chama Viva: 7 dias' },
-  chama_21: { points: 25, cap: 1, group: 'chama_marco', label: 'Chama Viva: 21 dias' },
-  chama_40: { points: 50, cap: 1, group: 'chama_marco', label: 'Chama Viva: 40 dias' },
-  chama_100: { points: 100, cap: 1, group: 'chama_marco', label: 'Chama Viva: 100 dias' },
+  desafio: { points: 30, cap: 1, group: 'desafio', label: trKey('Desafio do dia (das 6h às 21h)') },
+  desafio_7: { points: 20, cap: 1, group: 'desafio_marco', label: trKey('Desafio do dia: 7 dias seguidos') },
+  chama: { points: 2, cap: 1, group: 'chama', label: trKey('Dia de Chama Viva acesa (dupla)') },
+  chama_7: { points: 10, cap: 1, group: 'chama_marco', label: trKey('Chama Viva: 7 dias') },
+  chama_21: { points: 25, cap: 1, group: 'chama_marco', label: trKey('Chama Viva: 21 dias') },
+  chama_40: { points: 50, cap: 1, group: 'chama_marco', label: trKey('Chama Viva: 40 dias') },
+  chama_100: { points: 100, cap: 1, group: 'chama_marco', label: trKey('Chama Viva: 100 dias') },
   // Árvore da Mocidade: quem você trouxe veio ao culto (fruto dourado) e os marcos de 1, 5 e 10 dourados
-  fruto_dourado: { points: 20, cap: 20, group: 'fruto', label: 'Fruto dourado: quem você trouxe veio ao culto' },
-  fruto_1: { points: 20, cap: 3, group: 'fruto_marco', label: 'Árvore: 1º fruto dourado' },
-  fruto_5: { points: 50, cap: 3, group: 'fruto_marco', label: 'Árvore: 5 frutos dourados' },
-  fruto_10: { points: 100, cap: 3, group: 'fruto_marco', label: 'Árvore: 10 frutos dourados' },
+  fruto_dourado: { points: 20, cap: 20, group: 'fruto', label: trKey('Fruto dourado: quem você trouxe veio ao culto') },
+  fruto_1: { points: 20, cap: 3, group: 'fruto_marco', label: trKey('Árvore: 1º fruto dourado') },
+  fruto_5: { points: 50, cap: 3, group: 'fruto_marco', label: trKey('Árvore: 5 frutos dourados') },
+  fruto_10: { points: 100, cap: 3, group: 'fruto_marco', label: trKey('Árvore: 10 frutos dourados') },
   // Quiz da Bíblia (Jogos): cada acerto vale o número do nível (1 no fácil a 5 no ultra difícil), até 20 pontos por dia
-  quiz: { points: 5, minPoints: 1, variable: true, maxPoints: 20, cap: 20, group: 'quiz', label: 'Quiz da Bíblia: cada acerto vale o nível (1 a 5 pontos)' },
+  quiz: { points: 5, minPoints: 1, variable: true, maxPoints: 20, cap: 20, group: 'quiz', label: trKey('Quiz da Bíblia: cada acerto vale o nível (1 a 5 pontos)') },
   // Duelo de igrejas ao vivo (Jogos): quem respondeu pelo menos metade das perguntas ganha por jogar; a igreja vencedora ganha mais
-  duelo: { points: 5, cap: 2, group: 'duelo', label: 'Duelo de igrejas: jogar até o fim' },
-  duelo_vitoria: { points: 10, cap: 1, group: 'duelo_vitoria', label: 'Duelo de igrejas: a sua igreja venceu' },
+  duelo: { points: 5, cap: 2, group: 'duelo', label: trKey('Duelo de igrejas: jogar até o fim') },
+  duelo_vitoria: { points: 10, cap: 1, group: 'duelo_vitoria', label: trKey('Duelo de igrejas: a sua igreja venceu') },
   // Conquista de Canaã (Jogos): uma jogada por noite; no fim da semana, a igreja que ficou na frente ganha mais.
   // testing: ainda não aparece na lista de como ganhar pontos (só duas igrejas estão jogando)
-  canaa: { points: 5, cap: 1, group: 'canaa', label: 'Conquista de Canaã: a jogada da noite', testing: true },
-  canaa_vitoria: { points: 20, cap: 1, group: 'canaa_vitoria', label: 'Conquista de Canaã: a sua igreja venceu a semana', testing: true },
+  canaa: { points: 5, cap: 1, group: 'canaa', label: trKey('Conquista de Canaã: a jogada da noite'), testing: true },
+  canaa_vitoria: { points: 20, cap: 1, group: 'canaa_vitoria', label: trKey('Conquista de Canaã: a sua igreja venceu a semana'), testing: true },
 };
 
 const prisma = () => getPrismaClient();
@@ -275,8 +276,8 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
  */
 const reset = async (user, confirm, { flame = false } = {}) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
-  if (!church || !canManageChurch(user, church)) throw new ForbiddenError('Só o líder pode zerar os pontos');
-  if (String(confirm || '').trim().toUpperCase() !== 'ZERAR') throw new ValidationError('Para confirmar, escreva ZERAR');
+  if (!church || !canManageChurch(user, church)) throw new ForbiddenError(tr('Só o líder pode zerar os pontos'));
+  if (String(confirm || '').trim().toUpperCase() !== 'ZERAR') throw new ValidationError(tr('Para confirmar, escreva ZERAR'));
   const { count } = await prisma().pointEvent.deleteMany({ where: { churchId: church.id } });
   // Também os testes da Chama Viva: duplas, convites, dias e missões da comunidade (todos recomeçam do zero)
   let pairs = 0;
@@ -302,14 +303,14 @@ const me = async (user, { now = new Date() } = {}) => {
     month,
     total: sum?._sum?.points || 0,
     congregation: who?.congregation?.name || null,
-    recent: recent.map((e) => ({ action: e.action, label: RULES[e.action]?.label || 'Pontos', points: e.points, at: e.createdAt })),
+    recent: recent.map((e) => ({ action: e.action, label: RULES[e.action]?.label || tr('Pontos'), points: e.points, at: e.createdAt })),
   };
 };
 
 /* ─── Pontos de cada jovem (liderança e secretaria) ──────────── */
 const staffChurch = async (user) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
-  if (!church || !hasCargo(user, church, 'secretario')) throw new ForbiddenError('Só a liderança e a secretaria veem os pontos de cada jovem');
+  if (!church || !hasCargo(user, church, 'secretario')) throw new ForbiddenError(tr('Só a liderança e a secretaria veem os pontos de cada jovem'));
   return church;
 };
 
@@ -345,7 +346,7 @@ const memberDetail = async (user, memberId, { now = new Date() } = {}) => {
     where: { id: String(memberId), churchId: church.id },
     select: { id: true, name: true, profileImage: true, congregation: { select: { name: true } } },
   });
-  if (!person) throw new ValidationError('Jovem não encontrado');
+  if (!person) throw new ValidationError(tr('Jovem não encontrado'));
   const month = monthOf(now);
   const where = { userId: person.id, churchId: church.id, day: monthBounds(month) };
   const [byAction, recent] = await Promise.all([
@@ -357,9 +358,9 @@ const memberDetail = async (user, memberId, { now = new Date() } = {}) => {
     person: { id: person.id, name: person.name, profileImage: person.profileImage || null, congregation: person.congregation?.name || null },
     total: byAction.reduce((s, r) => s + (r._sum?.points || 0), 0),
     byAction: byAction
-      .map((r) => ({ action: r.action, label: RULES[r.action]?.label || 'Pontos', points: r._sum?.points || 0, times: r._count?._all || 0 }))
+      .map((r) => ({ action: r.action, label: RULES[r.action]?.label || tr('Pontos'), points: r._sum?.points || 0, times: r._count?._all || 0 }))
       .sort((a, b) => b.points - a.points),
-    recent: recent.map((e) => ({ label: RULES[e.action]?.label || 'Pontos', points: e.points, at: e.createdAt, counted: !!e.congregationId })),
+    recent: recent.map((e) => ({ label: RULES[e.action]?.label || tr('Pontos'), points: e.points, at: e.createdAt, counted: !!e.congregationId })),
   };
 };
 

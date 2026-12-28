@@ -1,4 +1,5 @@
 const ChurchService = require('../services/ChurchService');
+const { tr } = require('../../../shared/i18n');
 
 class ChurchController {
   async createChurch(req, res, next) {
@@ -11,7 +12,7 @@ class ChurchController {
 
       res.status(201).json({
         success: true,
-        message: 'Comunidade criada com sucesso',
+        message: tr('Comunidade criada com sucesso'),
         data: church,
         session,
       });
@@ -49,7 +50,7 @@ class ChurchController {
 
       res.status(200).json({
         success: true,
-        message: 'Comunidade atualizada',
+        message: tr('Comunidade atualizada'),
         data: church,
       });
     } catch (error) {
@@ -63,7 +64,7 @@ class ChurchController {
 
       res.status(200).json({
         success: true,
-        message: 'Comunidade excluída',
+        message: tr('Comunidade excluída'),
         session,
       });
     } catch (error) {
@@ -77,7 +78,7 @@ class ChurchController {
       const member = await ChurchService.setMemberRole(memberId, churchId, req.body.role, req.user);
       res.status(200).json({
         success: true,
-        message: member.role === 'leader' ? `${member.name} agora é líder` : `${member.name} deixou de ser líder`,
+        message: member.role === 'leader' ? tr('{0} agora é líder', member.name) : tr('{0} deixou de ser líder', member.name),
         data: member,
       });
     } catch (error) {
@@ -90,7 +91,7 @@ class ChurchController {
       const invite = await ChurchService.getInvite(req.params.churchId, req.user, { regenerate: req.method === 'POST' });
       res.status(200).json({
         success: true,
-        message: req.method === 'POST' ? 'Novo link de convite gerado: o anterior deixou de funcionar' : undefined,
+        message: req.method === 'POST' ? tr('Novo link de convite gerado: o anterior deixou de funcionar') : undefined,
         data: invite,
       });
     } catch (error) {
@@ -104,7 +105,7 @@ class ChurchController {
 
       res.status(200).json({
         success: true,
-        message: `${church.name} agora é a sua comunidade ativa`,
+        message: tr('{0} agora é a sua comunidade ativa', church.name),
         data: church,
         session,
       });
@@ -128,7 +129,7 @@ class ChurchController {
 
       res.status(200).json({
         success: true,
-        message: 'Membro adicionado à comunidade',
+        message: tr('Membro adicionado à comunidade'),
         data: member,
       });
     } catch (error) {
@@ -152,7 +153,7 @@ class ChurchController {
 
       res.status(200).json({
         success: true,
-        message: 'Membro removido da comunidade',
+        message: tr('Membro removido da comunidade'),
       });
     } catch (error) {
       next(error);
@@ -167,7 +168,7 @@ class ChurchController {
 
       res.status(200).json({
         success: true,
-        message: 'Membro atualizado',
+        message: tr('Membro atualizado'),
         data: member,
       });
     } catch (error) {
@@ -180,7 +181,7 @@ class ChurchController {
       const { churchId, memberId } = req.params;
       const { action, days, reason, reportId } = req.body;
       const member = await ChurchService.moderateMember(memberId, churchId, { action, days, reason, reportId }, req.user);
-      res.status(200).json({ success: true, message: 'Estado do membro atualizado', data: member });
+      res.status(200).json({ success: true, message: tr('Estado do membro atualizado'), data: member });
     } catch (error) {
       next(error);
     }
@@ -190,7 +191,7 @@ class ChurchController {
     try {
       const { churchId, memberId } = req.params;
       const member = await ChurchService.authorizeMinor(memberId, churchId, req.uploadedImageUrl || null, req.user);
-      res.status(200).json({ success: true, message: 'Autorização registrada: a conta do menor está ativa', data: member });
+      res.status(200).json({ success: true, message: tr('Autorização registrada: a conta do menor está ativa'), data: member });
     } catch (error) {
       next(error);
     }
@@ -200,7 +201,7 @@ class ChurchController {
     try {
       const { churchId, memberId } = req.params;
       const member = await ChurchService.addGuardian(memberId, churchId, req.body, req.user);
-      res.status(201).json({ success: true, message: 'Responsável vinculado ao membro', data: member });
+      res.status(201).json({ success: true, message: tr('Responsável vinculado ao membro'), data: member });
     } catch (error) {
       next(error);
     }

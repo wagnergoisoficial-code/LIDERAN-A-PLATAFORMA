@@ -1,3 +1,4 @@
+const { tr } = require('../../../shared/i18n');
 class NotificationController {
   constructor(notificationService) {
     this.notificationService = notificationService;
@@ -16,14 +17,14 @@ class NotificationController {
   async markRead(req, res, next) {
     try {
       await this.notificationService.markRead(req.params.id, req.user.id);
-      res.json({ success: true, message: 'Marked as read' });
+      res.json({ success: true, message: tr('Marked as read') });
     } catch (e) { next(e); }
   }
 
   async markAllRead(req, res, next) {
     try {
       await this.notificationService.markAllRead(req.user.id);
-      res.json({ success: true, message: 'All marked as read' });
+      res.json({ success: true, message: tr('All marked as read') });
     } catch (e) { next(e); }
   }
 }

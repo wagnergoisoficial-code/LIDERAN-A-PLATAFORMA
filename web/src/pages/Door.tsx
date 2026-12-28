@@ -43,7 +43,7 @@ const Door = () => {
   return (
     <main className="checkin-page">
       <div className="checkin-card card" role="status" aria-live="polite">
-        <div className="checkin-brand">{tr('Fourux')}</div>
+        <div className="checkin-brand">Fourux</div>
 
         {state === 'loading' && (
           <>

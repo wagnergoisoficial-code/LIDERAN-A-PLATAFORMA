@@ -12,29 +12,30 @@ const { requireChurch, canManageChurch } = require('../../shared/utils/church.ut
 const { ValidationError, ForbiddenError, NotFoundError } = require('../../shared/errors/AppError');
 const points = require('../points/points.service');
 const { notifyUser } = require('../../shared/utils/notifier');
+const { perLang, tr, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
 const LEVELS = [
-  { key: 'semente', name: 'Semente', min: 0 },
-  { key: 'broto', name: 'Broto', min: 1 },
-  { key: 'jovem', name: 'Árvore jovem', min: 3 },
-  { key: 'frutifera', name: 'Árvore frutífera', min: 5 },
-  { key: 'grande', name: 'Árvore grande', min: 10 },
-  { key: 'floresta', name: 'Floresta', min: 25 },
+  { key: 'semente', name: trKey('Semente'), min: 0 },
+  { key: 'broto', name: trKey('Broto'), min: 1 },
+  { key: 'jovem', name: trKey('Árvore jovem'), min: 3 },
+  { key: 'frutifera', name: trKey('Árvore frutífera'), min: 5 },
+  { key: 'grande', name: trKey('Árvore grande'), min: 10 },
+  { key: 'floresta', name: trKey('Floresta'), min: 25 },
 ];
 const MILESTONES = [
-  { count: 1, action: 'fruto_1', seal: 'Primeiro fruto' },
+  { count: 1, action: 'fruto_1', seal: trKey('Primeiro fruto') },
   { count: 5, action: 'fruto_5', seal: '5 frutos dourados' },
   { count: 10, action: 'fruto_10', seal: '10 frutos dourados' },
 ];
 const ORIGINS = ['pessoa', 'sozinho', 'familia', 'outra'];
-const ORIGIN_LABELS = { sozinho: 'Veio sozinho(a)', familia: 'Veio com a família', outra: 'Outra pessoa trouxe' };
+const ORIGIN_LABELS = { sozinho: trKey('Veio sozinho(a)'), familia: trKey('Veio com a família'), outra: trKey('Outra pessoa trouxe') };
 const PERSON = { id: true, name: true, gender: true, profileImage: true, status: true, churchId: true, role: true };
 // Quem aparece na árvore (responsáveis e o administrador da plataforma ficam de fora)
 const YOUTH_ROLES = ['member', 'leader'];
 
-const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'Alguém';
+const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || tr('Alguém');
 const art = (gender) => (gender === 'feminino' ? 'a' : gender === 'masculino' ? 'o' : 'o(a)');
 const person = (u) => (u ? { id: u.id, name: u.name, gender: u.gender || null, profileImage: u.profileImage || null } : null);
 
@@ -194,7 +195,7 @@ const state = async (user, deviceId = null) => {
 const profile = async (viewer, userId) => {
   const churchId = requireChurch(viewer);
   const target = await prisma().user.findUnique({ where: { id: String(userId) }, select: { ...PERSON, treeOrigin: true } });
-  if (!target || target.churchId !== churchId || !YOUTH_ROLES.includes(target.role)) throw new NotFoundError('Pessoa não encontrada');
+  if (!target || target.churchId !== churchId || !YOUTH_ROLES.includes(target.role)) throw new NotFoundError(tr('Pessoa não encontrada'));
   const links = await confirmedLinks(churchId);
   const kids = childrenMap(links);
   const fruits = (kids.get(target.id) || []);
@@ -240,21 +241,21 @@ const people = async (user, q) => {
 /** Resposta a "Quem te trouxe?": uma pessoa (vai pedir o "Sim" dela) ou sozinho, família, outra pessoa. */
 const choose = async (user, { type, userId } = {}, deviceId = null) => {
   const churchId = requireChurch(user);
-  if (!ORIGINS.includes(type)) throw new ValidationError('Escolha uma das opções');
+  if (!ORIGINS.includes(type)) throw new ValidationError(tr('Escolha uma das opções'));
   const me = await prisma().user.findUnique({ where: { id: user.id }, select: { ...PERSON } });
-  if (!YOUTH_ROLES.includes(me?.role)) throw new ForbiddenError('A Árvore da Mocidade é para os jovens');
+  if (!YOUTH_ROLES.includes(me?.role)) throw new ForbiddenError(tr('A Árvore da Mocidade é para os jovens'));
   await rememberDevice(user.id, deviceId);
   const confirmed = await prisma().treeLink.findFirst({ where: { childId: user.id, churchId, status: 'confirmed' }, select: { id: true } });
-  if (confirmed) throw new ValidationError('Quem te trouxe já está confirmado na sua árvore');
+  if (confirmed) throw new ValidationError(tr('Quem te trouxe já está confirmado na sua árvore'));
 
   let target = null;
   if (type === 'pessoa') {
     target = await prisma().user.findUnique({ where: { id: String(userId || '') }, select: PERSON });
     if (!target || target.id === user.id || target.churchId !== churchId || target.status !== 'active' || !YOUTH_ROLES.includes(target.role)) {
-      throw new ValidationError('Escolha alguém da mocidade');
+      throw new ValidationError(tr('Escolha alguém da mocidade'));
     }
     if ((await ancestorsOf(target.id, churchId)).has(user.id)) {
-      throw new ValidationError(`${firstName(target.name)} é um fruto da sua árvore`);
+      throw new ValidationError(tr('{0} é um fruto da sua árvore', firstName(target.name)));
     }
   }
 
@@ -266,15 +267,15 @@ const choose = async (user, { type, userId } = {}, deviceId = null) => {
   const link = await prisma().treeLink.create({
     data: { source: 'choice', status: 'pending', churchId, childId: user.id, parentId: target.id },
   });
-  await notifyUser(target.id, {
+  await notifyUser(target.id, perLang(() => ({
     type: 'tree',
-    title: `Você trouxe ${art(me.gender)} ${firstName(me.name)}?`,
-    body: 'Responda na sua Árvore da Mocidade',
+    title: tr('Você trouxe {0} {1}?', art(me.gender), firstName(me.name)),
+    body: tr('Responda na sua Árvore da Mocidade'),
     linkId: link.id,
     linkType: 'tree',
     push: true,
     tag: `tree-${link.id}`,
-  });
+  })));
   return { origin: type, pending: { linkId: link.id, person: person(target) } };
 };
 
@@ -285,7 +286,7 @@ const answer = async (user, linkId, yes) => {
     where: { id: String(linkId), parentId: user.id, churchId, status: 'pending' },
     include: { child: { select: { ...PERSON, email: true, treeOrigin: true } } },
   });
-  if (!link || !link.child) throw new NotFoundError('Este pedido já não está à espera');
+  if (!link || !link.child) throw new NotFoundError(tr('Este pedido já não está à espera'));
 
   if (!yes) {
     await prisma().treeLink.update({ where: { id: link.id }, data: { status: 'rejected' } });
@@ -300,13 +301,13 @@ const answer = async (user, linkId, yes) => {
     return { confirmed: false, blocked: true };
   }
   await prisma().treeLink.update({ where: { id: link.id }, data: { status: 'confirmed', confirmedAt: new Date() } });
-  await notifyUser(link.child.id, {
+  await notifyUser(link.child.id, perLang(() => ({
     type: 'tree',
-    title: `${firstName(user.name)} confirmou: foi quem te trouxe`,
-    body: 'Veja a sua Árvore da Mocidade',
+    title: tr('{0} confirmou: foi quem te trouxe', firstName(user.name)),
+    body: tr('Veja a sua Árvore da Mocidade'),
     linkId: link.id,
     linkType: 'tree',
-  });
+  })));
   const golden = await onPresence(link.child.id);
   return { confirmed: true, golden: !!golden };
 };
@@ -334,15 +335,15 @@ const onInviteSignup = async ({ childId, inviterId, deviceId }) => {
     });
     await prisma().user.update({ where: { id: child.id }, data: { treeOrigin: 'pessoa' } });
     if (!reason) {
-      await notifyUser(inviter.id, {
+      await notifyUser(inviter.id, perLang(() => ({
         type: 'tree',
-        title: 'Nasceu um fruto na sua árvore 🌱',
-        body: `${child.name} criou a conta pelo seu convite`,
+        title: tr('Nasceu um fruto na sua árvore 🌱'),
+        body: tr('{0} criou a conta pelo seu convite', child.name),
         linkId: link.id,
         linkType: 'tree',
         push: true,
         tag: `tree-${link.id}`,
-      });
+      })));
     }
     return link;
   } catch (error) {
@@ -373,15 +374,15 @@ const onPresence = async (childId) => {
     const mark = MILESTONES.find((m) => m.count === goldens);
     const extra = mark ? await points.award({ userId: link.parentId, action: mark.action, refId: `${link.parentId}:${mark.action}` }) : null;
     const total = (got?.points || 0) + (extra?.points || 0);
-    await notifyUser(link.parentId, {
+    await notifyUser(link.parentId, perLang(() => ({
       type: 'tree',
-      title: 'Fruto dourado! ✨',
-      body: `${firstName(link.child.name)} veio ao culto.${total ? ` +${total} pontos.` : ''}${mark ? ` Selo: ${mark.seal}.` : ''}`,
+      title: tr('Fruto dourado! ✨'),
+      body: tr('{0} veio ao culto.{1}{2}', firstName(link.child.name), total ? tr(' +{0} pontos.', total) : '', mark ? tr(' Selo: {0}.', mark.seal) : ''),
       linkId: link.id,
       linkType: 'tree',
       push: true,
       tag: `tree-${link.id}`,
-    });
+    })));
     return { linkId: link.id, points: total, seal: mark?.seal || null };
   } catch (error) {
     console.error('Não foi possível dourar o fruto:', error.message);
@@ -393,7 +394,7 @@ const onPresence = async (childId) => {
 
 const leaderChurch = async (user) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
-  if (!church || !canManageChurch(user, church)) throw new ForbiddenError('A árvore da igreja é só para a liderança');
+  if (!church || !canManageChurch(user, church)) throw new ForbiddenError(tr('A árvore da igreja é só para a liderança'));
   return church;
 };
 
@@ -433,7 +434,7 @@ const church = async (user, now = new Date()) => {
     .filter((m) => !hasRoot.has(m.id) && !(kids.get(m.id) || []).length)
     .map((m) => ({
       person: person(m),
-      answer: pendingChild.has(m.id) ? 'Aguardando confirmação' : (ORIGIN_LABELS[m.treeOrigin] || (m.treeOrigin === 'pessoa' ? 'Aguardando confirmação' : 'Ainda não respondeu')),
+      answer: pendingChild.has(m.id) ? tr('Aguardando confirmação') : (ORIGIN_LABELS[m.treeOrigin] || (m.treeOrigin === 'pessoa' ? tr('Aguardando confirmação') : tr('Ainda não respondeu'))),
     }));
 
   const month = points.monthOf(now);
@@ -466,7 +467,7 @@ const church = async (user, now = new Date()) => {
 const remove = async (user, linkId) => {
   const { id: churchId } = await leaderChurch(user);
   const link = await prisma().treeLink.findFirst({ where: { id: String(linkId), churchId, status: { in: ['confirmed', 'blocked', 'pending'] } } });
-  if (!link) throw new NotFoundError('Fruto não encontrado');
+  if (!link) throw new NotFoundError(tr('Fruto não encontrado'));
   await prisma().treeLink.update({ where: { id: link.id }, data: { status: 'removed', removedById: user.id, removedAt: new Date() } });
   if (link.childId) await prisma().user.updateMany({ where: { id: link.childId, treeOrigin: 'pessoa' }, data: { treeOrigin: null } });
   if (link.parentId && link.goldenAt) {
@@ -486,22 +487,22 @@ const release = async (user, linkId) => {
     where: { id: String(linkId), churchId, status: 'blocked' },
     include: { child: { select: PERSON } },
   });
-  if (!link) throw new NotFoundError('Fruto não encontrado');
+  if (!link) throw new NotFoundError(tr('Fruto não encontrado'));
   if (link.childId) {
     const other = await prisma().treeLink.findFirst({ where: { childId: link.childId, churchId, status: 'confirmed' }, select: { id: true } });
-    if (other) throw new ValidationError('Esta pessoa já tem quem a trouxe confirmado');
+    if (other) throw new ValidationError(tr('Esta pessoa já tem quem a trouxe confirmado'));
   }
   await prisma().treeLink.update({ where: { id: link.id }, data: { status: 'confirmed', confirmedAt: new Date(), blockReason: null } });
   if (link.parentId && link.child) {
-    await notifyUser(link.parentId, {
+    await notifyUser(link.parentId, perLang(() => ({
       type: 'tree',
-      title: 'Nasceu um fruto na sua árvore 🌱',
-      body: `${link.child.name} entrou na sua árvore`,
+      title: tr('Nasceu um fruto na sua árvore 🌱'),
+      body: tr('{0} entrou na sua árvore', link.child.name),
       linkId: link.id,
       linkType: 'tree',
       push: true,
       tag: `tree-${link.id}`,
-    });
+    })));
   }
   await onPresence(link.childId);
   return { released: true };

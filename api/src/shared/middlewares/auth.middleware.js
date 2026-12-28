@@ -4,6 +4,7 @@ const config = require('../../config/environment');
 const { getPrismaClient } = require('../../config/database');
 const { AuthenticationError } = require('../errors/AppError');
 const { assertAccountActive } = require('../utils/account-status.util');
+const { tr } = require('../i18n');
 
 // Authentication middleware
 // O token só identifica o utilizador: comunidade e cargo são lidos da base de dados
@@ -13,7 +14,7 @@ const authMiddleware = async (req, res, next) => {
     const token = req.headers.authorization?.split(' ')[1];
 
     if (!token) {
-      throw new AuthenticationError('Sessão não encontrada. Faça login novamente.');
+      throw new AuthenticationError(tr('Sessão não encontrada. Faça login novamente.'));
     }
 
     const decoded = jwt.verify(token, config.jwt.secret);
@@ -21,12 +22,12 @@ const authMiddleware = async (req, res, next) => {
       where: { id: decoded.id },
       select: {
         id: true, name: true, email: true, role: true, churchId: true, profileImage: true,
-        birthDate: true, age: true, gender: true, status: true, cargo: true, cargoTitle: true, cargoTitles: true, congregationId: true, suspendedUntil: true, statusReason: true, leaderVerifiedAt: true,
+        birthDate: true, age: true, gender: true, language: true, status: true, cargo: true, cargoTitle: true, cargoTitles: true, congregationId: true, suspendedUntil: true, statusReason: true, leaderVerifiedAt: true,
       },
     });
 
     if (!user) {
-      throw new AuthenticationError('Sessão inválida. Faça login novamente.');
+      throw new AuthenticationError(tr('Sessão inválida. Faça login novamente.'));
     }
 
     // Contas suspensas, bloqueadas ou à espera da autorização dos pais deixam de ter acesso de imediato
@@ -36,9 +37,9 @@ const authMiddleware = async (req, res, next) => {
     next();
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {
-      next(new AuthenticationError('Sessão expirada. Faça login novamente.'));
+      next(new AuthenticationError(tr('Sessão expirada. Faça login novamente.')));
     } else if (error instanceof jwt.JsonWebTokenError) {
-      next(new AuthenticationError('Sessão inválida. Faça login novamente.'));
+      next(new AuthenticationError(tr('Sessão inválida. Faça login novamente.')));
     } else {
       next(error);
     }

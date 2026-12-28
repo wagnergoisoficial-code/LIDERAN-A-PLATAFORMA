@@ -1,5 +1,6 @@
 const { ValidationError } = require('../../../shared/errors/AppError');
 const ValidationUtil = require('../../../shared/utils/validation.util');
+const { tr } = require('../../../shared/i18n');
 
 // Login DTO with validation
 class LoginDto {
@@ -10,15 +11,15 @@ class LoginDto {
 
   validate() {
     if (ValidationUtil.isEmpty(this.email)) {
-      throw new ValidationError('Informe o e-mail');
+      throw new ValidationError(tr('Informe o e-mail'));
     }
 
     if (!ValidationUtil.validateEmail(this.email)) {
-      throw new ValidationError('E-mail inválido');
+      throw new ValidationError(tr('E-mail inválido'));
     }
 
     if (ValidationUtil.isEmpty(this.password)) {
-      throw new ValidationError('Informe a senha');
+      throw new ValidationError(tr('Informe a senha'));
     }
 
     return true;

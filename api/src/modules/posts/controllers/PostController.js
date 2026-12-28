@@ -1,5 +1,6 @@
 const CreatePostDto = require('../dtos/CreatePostDto');
 const { formatTags } = require('../../tags/tag.service');
+const { tr } = require('../../../shared/i18n');
 
 class PostController {
   constructor(postService) {
@@ -72,7 +73,7 @@ class PostController {
 
       res.status(201).json({
         success: true,
-        message: 'Publicação criada',
+        message: tr('Publicação criada'),
         data: this.formatPostForResponse(post, req.user.id),
       });
     } catch (error) {
@@ -109,7 +110,7 @@ class PostController {
   async deletePost(req, res, next) {
     try {
       await this.postService.deletePost(req.params.id, req.user);
-      res.json({ success: true, message: 'Publicação excluída' });
+      res.json({ success: true, message: tr('Publicação excluída') });
     } catch (error) {
       next(error);
     }
@@ -119,7 +120,7 @@ class PostController {
     try {
       const donated = req.body.donated !== false;
       const post = await this.postService.setDonated(req.params.id, donated, req.user);
-      res.json({ success: true, message: donated ? 'Doação marcada como entregue' : 'Doação disponível de novo', data: { donatedAt: post.donatedAt } });
+      res.json({ success: true, message: donated ? tr('Doação marcada como entregue') : tr('Doação disponível de novo'), data: { donatedAt: post.donatedAt } });
     } catch (error) {
       next(error);
     }
@@ -129,7 +130,7 @@ class PostController {
     try {
       const isPinned = !!req.body.isPinned;
       await this.postService.togglePin(req.params.id, isPinned, req.user);
-      res.json({ success: true, message: isPinned ? 'Publicação fixada' : 'Publicação desafixada' });
+      res.json({ success: true, message: isPinned ? tr('Publicação fixada') : tr('Publicação desafixada') });
     } catch (error) {
       next(error);
     }
@@ -138,7 +139,7 @@ class PostController {
   async react(req, res, next) {
     try {
       await this.postService.reactToPost(req.params.id, req.user, req.body.type);
-      res.json({ success: true, message: 'Reação adicionada' });
+      res.json({ success: true, message: tr('Reação adicionada') });
     } catch (error) {
       next(error);
     }
@@ -147,7 +148,7 @@ class PostController {
   async unreact(req, res, next) {
     try {
       await this.postService.removeReaction(req.params.id, req.user, req.body.type);
-      res.json({ success: true, message: 'Reação removida' });
+      res.json({ success: true, message: tr('Reação removida') });
     } catch (error) {
       next(error);
     }

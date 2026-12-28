@@ -87,6 +87,8 @@ model User {
   age               Int?
   birthDate         DateTime?
   gender            String?   // masculino | feminino
+  // Idioma da Fourux: pt | en (vazio = ainda não escolheu: português, com a pergunta no feed)
+  language          String?
   // Atende o "Precisa conversar?" (o líder marca quem é)
   counselor         Boolean   @default(false)
   // Árvore da Mocidade: resposta a "Quem te trouxe?" (pessoa | sozinho | familia | outra); vazio = ainda não respondeu

@@ -62,11 +62,14 @@ const byLanguage = async (prisma, ids, payload) => {
 const languageMiddleware = (req, res, next) => {
   const asked = String(req.headers['x-idioma'] || '');
   req.lang = isLang(asked) ? asked : 'pt';
+  // Avisos guardados em constantes (ex.: "Muitas tentativas…"): traduzidos ao sair
+  if (req.lang !== 'pt') {
+    const json = res.json.bind(res);
+    res.json = (body) => json(body && typeof body.message === 'string'
+      ? { ...body, message: inLang(req.lang, () => trData(body.message)) }
+      : body);
+  }
   inLang(req.lang, () => next());
 };
 
-/** Os envios de ficheiros (multer) perdem o idioma pelo caminho: volta a pô-lo. */
-const keepLanguage = (middleware) => (req, res, next) =>
-  middleware(req, res, (error) => inLang(req.lang, () => next(error)));
-
-module.exports = { LANGS, isLang, currentLang, locale, inLang, tr, trKey, trData, perLang, byLanguage, languageMiddleware, keepLanguage };
+module.exports = { LANGS, isLang, currentLang, locale, inLang, tr, trKey, trData, perLang, byLanguage, languageMiddleware };

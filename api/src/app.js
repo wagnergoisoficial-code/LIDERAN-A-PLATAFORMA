@@ -49,6 +49,7 @@ const treeRoutes = require('./routes/tree.routes');
 const storyRoutes = require('./routes/story.routes');
 const tagRoutes = require('./routes/tag.routes');
 const radioRoutes = require('./routes/radio.routes');
+const { languageMiddleware } = require('./shared/i18n');
 
 class App {
   constructor() {
@@ -82,7 +83,7 @@ class App {
         },
         credentials: true,
         methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Idioma'],
         maxAge: 600,
       })
     );
@@ -90,6 +91,9 @@ class App {
     // Corpos de pedido com tamanho limitado (uploads têm limite próprio)
     this.app.use(express.json({ limit: '100kb' }));
     this.app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+
+    // Português ou inglês, conforme o que a pessoa vê na tela (depois de ler o corpo, que perde o contexto)
+    this.app.use(languageMiddleware);
 
     // Registo de pedidos: simples em desenvolvimento, com estado e duração em produção
     if (config.isDevelopment()) {

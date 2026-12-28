@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import UIkit from 'uikit';
 import AuthLayout, { PasswordInput } from '../components/AuthLayout';
 import { celebrate, shake } from '../lib/motion';
-import { tr, trx } from '../lib/i18n';
+import { tr, trx, lang } from '../lib/i18n';
 
 // Mesma regra do backend
 const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -40,7 +40,7 @@ const Register = () => {
     }
     setLoading(true);
     try {
-      const response = await api.register({ name, email, birthDate, gender, password, confirmPassword });
+      const response = await api.register({ name, email, birthDate, gender, password, confirmPassword, language: lang });
       if (response.success) {
         login(response.data.user, response.data.token);
         celebrate(submitRef.current);

@@ -1,12 +1,13 @@
 // Setores que postam no feed em nome do setor (de dentro do seu painel).
 // O post aparece no feed com o nome do setor em destaque e o nome de quem postou por baixo.
 const { canManageChurch, hasCargo } = require('./church.util');
+const { trKey } = require('../i18n');
 
 const SECTORS = {
-  lideranca: { label: 'Liderança', cargo: null },
-  secretaria: { label: 'Secretaria', cargo: 'secretario' },
-  vertice: { label: 'Vértice', cargo: 'vertice' },
-  ester: { label: 'Projeto Ester', cargo: 'ester' },
+  lideranca: { label: trKey('Liderança'), cargo: null },
+  secretaria: { label: trKey('Secretaria'), cargo: 'secretario' },
+  vertice: { label: trKey('Vértice'), cargo: 'vertice' },
+  ester: { label: trKey('Projeto Ester'), cargo: 'ester' },
 };
 
 /** Liderança: só o líder; os outros setores: quem tem o cargo (e a liderança). */

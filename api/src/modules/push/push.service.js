@@ -5,6 +5,7 @@
 const webpush = require('web-push');
 const { getPrismaClient } = require('../../config/database');
 const { ValidationError } = require('../../shared/errors/AppError');
+const { tr, byLanguage } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 const SETTING = 'vapid';
@@ -43,7 +44,7 @@ const subscribe = async (user, subscription, userAgent) => {
   let url;
   try { url = new URL(endpoint); } catch { url = null; }
   if (!url || url.protocol !== 'https:' || typeof p256dh !== 'string' || typeof auth !== 'string' || !p256dh || !auth || endpoint.length > 1000) {
-    throw new ValidationError('Não foi possível ativar as notificações neste aparelho');
+    throw new ValidationError(tr('Não foi possível ativar as notificações neste aparelho'));
   }
   const data = { userId: user.id, p256dh, auth, userAgent: userAgent ? String(userAgent).slice(0, 200) : null };
   await prisma().pushSubscription.upsert({ where: { endpoint }, create: { endpoint, ...data }, update: data });
@@ -73,10 +74,19 @@ const urlFor = (linkType, linkId) => {
 /**
  * Envia para todos os aparelhos das pessoas. Nunca faz falhar a ação principal.
  * payload: { title, body, url, tag } — tag junta notificações da mesma conversa numa só.
+ * Com perLang, cada pessoa recebe no idioma da sua conta.
  */
 const sendToUsers = async (userIds, payload) => {
   const ids = [...new Set((userIds || []).filter(Boolean))];
   if (!ids.length || !prisma().pushSubscription) return { sent: 0 };
+  let sent = 0;
+  for (const group of await byLanguage(prisma(), ids, payload)) {
+    sent += (await sendGroup(group.ids, group.payload)).sent;
+  }
+  return { sent };
+};
+
+const sendGroup = async (ids, payload) => {
   try {
     const subs = await prisma().pushSubscription.findMany({ where: { userId: { in: ids } } });
     if (!subs.length) return { sent: 0 };

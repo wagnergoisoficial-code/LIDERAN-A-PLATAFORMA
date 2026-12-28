@@ -5,6 +5,7 @@ const { panelWhere } = require('../../shared/utils/cargo-titles');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, hasCargo } = require('../../shared/utils/church.util');
 const { notifyUser, notifyUsers } = require('../../shared/utils/notifier');
+const { locale, perLang, tr } = require('../../shared/i18n');
 
 const MAX_CENTS = 1000000000;
 const MAX_PENDING_PER_PERSON = 10;
@@ -15,35 +16,35 @@ const prisma = () => getPrismaClient();
 const text = (value, max, label, required = false) => {
   const clean = typeof value === 'string' ? value.trim() : '';
   if (!clean) {
-    if (required) throw new ValidationError(`Informe ${label}`);
+    if (required) throw new ValidationError(tr('Informe {0}', label));
     return null;
   }
-  if (clean.length > max) throw new ValidationError(`${label[0].toUpperCase()}${label.slice(1)}: no máximo ${max} caracteres`);
+  if (clean.length > max) throw new ValidationError(tr('{0}{1}: no máximo {2} caracteres', label[0].toUpperCase(), label.slice(1), max));
   return clean;
 };
 
 const centsOf = (value, label = 'o valor') => {
   const cents = Math.round(Number(String(value ?? '').replace(',', '.')) * 100);
-  if (!Number.isFinite(cents) || cents <= 0 || cents > MAX_CENTS) throw new ValidationError(`Informe ${label} (maior que zero)`);
+  if (!Number.isFinite(cents) || cents <= 0 || cents > MAX_CENTS) throw new ValidationError(tr('Informe {0} (maior que zero)', label));
   return cents;
 };
 
 const dateOf = (value) => {
   if (value === undefined || value === null || value === '') return null;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) throw new ValidationError('Data inválida');
+  if (Number.isNaN(date.getTime())) throw new ValidationError(tr('Data inválida'));
   return date;
 };
 
 const memberChurch = async (user) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) } });
-  if (!church) throw new NotFoundError('Comunidade não encontrada');
+  if (!church) throw new NotFoundError(tr('Comunidade não encontrada'));
   return church;
 };
 
 const treasuryChurch = async (user) => {
   const church = await memberChurch(user);
-  if (!hasCargo(user, church, 'tesoureiro')) throw new ForbiddenError('Só a tesouraria e a liderança têm acesso');
+  if (!hasCargo(user, church, 'tesoureiro')) throw new ForbiddenError(tr('Só a tesouraria e a liderança têm acesso'));
   return church;
 };
 
@@ -57,7 +58,7 @@ const currencyOf = (church) => {
 
 const money = (cents, currency) => {
   try {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(cents / 100);
+    return new Intl.NumberFormat(locale(), { style: 'currency', currency }).format(cents / 100);
   } catch {
     return `${(cents / 100).toFixed(2)} ${currency}`;
   }
@@ -104,7 +105,7 @@ const listCampaigns = async (user) => {
 
 const campaignData = (body) => ({
   title: text(body.title, 80, 'o nome da campanha', true),
-  description: text(body.description, 500, 'a descrição'),
+  description: text(body.description, 500, tr('a descrição')),
   goalCents: centsOf(body.goal, 'a meta'),
   endsAt: dateOf(body.endsAt),
 });
@@ -112,7 +113,7 @@ const campaignData = (body) => ({
 const createCampaign = async (user, body = {}) => {
   const church = await treasuryChurch(user);
   const open = await prisma().campaign.count({ where: { churchId: church.id, closedAt: null } });
-  if (open >= 10) throw new ValidationError('No máximo 10 campanhas abertas ao mesmo tempo');
+  if (open >= 10) throw new ValidationError(tr('No máximo 10 campanhas abertas ao mesmo tempo'));
   const campaign = await prisma().campaign.create({
     data: { ...campaignData(body), createdById: user.id, churchId: church.id },
     select: CAMPAIGN_SELECT,
@@ -124,7 +125,7 @@ const createCampaign = async (user, body = {}) => {
 const updateCampaign = async (user, id, body = {}) => {
   const church = await treasuryChurch(user);
   const found = await prisma().campaign.findFirst({ where: { id, churchId: church.id }, select: { id: true } });
-  if (!found) throw new NotFoundError('Campanha não encontrada');
+  if (!found) throw new NotFoundError(tr('Campanha não encontrada'));
   const data = body.closed === undefined ? campaignData(body) : { closedAt: body.closed ? new Date() : null };
   const campaign = await prisma().campaign.update({ where: { id }, data, select: CAMPAIGN_SELECT });
   return (await withRaised([campaign]))[0];
@@ -136,7 +137,7 @@ const campaignOf = async (churchId, campaignId, { openOnly = false } = {}) => {
     where: { id: String(campaignId), churchId, ...(openOnly && { closedAt: null }) },
     select: { id: true, title: true },
   });
-  if (!campaign) throw new ValidationError(openOnly ? 'Esta campanha já não está aberta' : 'Campanha não encontrada');
+  if (!campaign) throw new ValidationError(openOnly ? tr('Esta campanha já não está aberta') : tr('Campanha não encontrada'));
   return campaign;
 };
 
@@ -159,7 +160,7 @@ const createClaim = async (user, body = {}, proof = null) => {
   const campaign = await campaignOf(church.id, body.campaignId, { openOnly: true });
   const pending = await prisma().donationClaim.count({ where: { userId: user.id, status: 'pending' } });
   if (pending >= MAX_PENDING_PER_PERSON) {
-    throw new ValidationError('Você já tem doações à espera de confirmação. Aguarde a tesouraria confirmar.');
+    throw new ValidationError(tr('Você já tem doações à espera de confirmação. Aguarde a tesouraria confirmar.'));
   }
   const claim = await prisma().donationClaim.create({
     data: {
@@ -180,12 +181,12 @@ const createClaim = async (user, body = {}, proof = null) => {
     where: { churchId: church.id, status: 'active', OR: [...panelWhere('tesoureiro'), { role: 'leader' }] },
     select: { id: true },
   });
-  await notifyUsers([...reviewers.map((r) => r.id), church.leaderID].filter((id) => id && id !== user.id), {
+  await notifyUsers([...reviewers.map((r) => r.id), church.leaderID].filter((id) => id && id !== user.id), perLang(() => ({
     type: 'donation',
-    title: `${user.name} avisou uma doação de ${money(amountCents, currencyOf(church))}`,
-    body: campaign ? `Campanha: ${campaign.title}. Confirme em Tesouraria → Confirmar doações.` : 'Confirme em Tesouraria → Confirmar doações.',
+    title: tr('{0} avisou uma doação de {1}', user.name, money(amountCents, currencyOf(church))),
+    body: campaign ? tr('Campanha: {0}. Confirme em Tesouraria → Confirmar doações.', campaign.title) : tr('Confirme em Tesouraria → Confirmar doações.'),
     linkType: 'donations',
-  });
+  })));
   return formatClaim(claim);
 };
 
@@ -204,7 +205,7 @@ const myClaims = async (user) => {
 /** Para a tesouraria: as doações avisadas (por padrão, só as que esperam confirmação). */
 const listClaims = async (user, status = 'pending') => {
   const church = await treasuryChurch(user);
-  if (status !== 'all' && !STATUSES.includes(status)) throw new ValidationError('Estado inválido');
+  if (status !== 'all' && !STATUSES.includes(status)) throw new ValidationError(tr('Estado inválido'));
   const rows = await prisma().donationClaim.findMany({
     where: { churchId: church.id, ...(status !== 'all' && { status }) },
     select: { ...CLAIM_SELECT, user: { select: { id: true, name: true, profileImage: true } } },
@@ -221,8 +222,8 @@ const claimProof = async (user, id) => {
     where: { id, churchId: church.id },
     select: { userId: true, proofMime: true, proofData: true },
   });
-  if (!claim?.proofData) throw new NotFoundError('Comprovante não encontrado');
-  if (claim.userId !== user.id && !hasCargo(user, church, 'tesoureiro')) throw new NotFoundError('Comprovante não encontrado');
+  if (!claim?.proofData) throw new NotFoundError(tr('Comprovante não encontrado'));
+  if (claim.userId !== user.id && !hasCargo(user, church, 'tesoureiro')) throw new NotFoundError(tr('Comprovante não encontrado'));
   return { mimeType: claim.proofMime, data: claim.proofData };
 };
 
@@ -231,8 +232,8 @@ const pendingClaim = async (churchId, id) => {
     where: { id, churchId },
     select: { id: true, status: true, userId: true, amountCents: true, campaignId: true, note: true, user: { select: { name: true } } },
   });
-  if (!claim) throw new NotFoundError('Doação não encontrada');
-  if (claim.status !== 'pending') throw new ValidationError('Esta doação já foi revista');
+  if (!claim) throw new NotFoundError(tr('Doação não encontrada'));
+  if (claim.status !== 'pending') throw new ValidationError(tr('Esta doação já foi revista'));
   return claim;
 };
 
@@ -244,7 +245,7 @@ const confirmClaim = async (user, id, body = {}) => {
   const church = await treasuryChurch(user);
   const claim = await pendingClaim(church.id, id);
   const amountCents = body.amount !== undefined && body.amount !== '' ? centsOf(body.amount) : claim.amountCents;
-  const category = text(body.category, 60, 'a categoria') || (claim.campaignId ? 'Campanha' : 'Oferta');
+  const category = text(body.category, 60, 'a categoria') || (claim.campaignId ? tr('Campanha') : tr('Oferta'));
   const date = dateOf(body.date) || new Date();
 
   const entry = await prisma().$transaction(async (tx) => {
@@ -252,14 +253,14 @@ const confirmClaim = async (user, id, body = {}) => {
       where: { id: claim.id, status: 'pending' },
       data: { status: 'confirmed', reviewedById: user.id, reviewedAt: new Date(), amountCents },
     });
-    if (!count) throw new ValidationError('Esta doação já foi revista');
+    if (!count) throw new ValidationError(tr('Esta doação já foi revista'));
     const created = await tx.financeEntry.create({
       data: {
         kind: 'entrada',
         category,
         amountCents,
         date,
-        description: `Doação avisada pelo app${claim.note ? `: ${claim.note}` : ''}`.slice(0, 300),
+        description: tr('Doação avisada pelo app{0}', claim.note ? `: ${claim.note}` : '').slice(0, 300),
         memberId: claim.userId,
         campaignId: claim.campaignId,
         createdById: user.id,
@@ -270,11 +271,11 @@ const confirmClaim = async (user, id, body = {}) => {
     return created;
   });
 
-  await notifyUser(claim.userId, {
+  await notifyUser(claim.userId, perLang(() => ({
     type: 'donation',
-    title: `A sua doação de ${money(amountCents, currencyOf(church))} foi confirmada`,
-    body: 'Obrigado pela sua oferta!',
-  });
+    title: tr('A sua doação de {0} foi confirmada', money(amountCents, currencyOf(church))),
+    body: tr('Obrigado pela sua oferta!'),
+  })));
   return { id: claim.id, status: 'confirmed', amountCents, financeEntryId: entry.id };
 };
 
@@ -287,12 +288,12 @@ const rejectClaim = async (user, id, body = {}) => {
     where: { id: claim.id, status: 'pending' },
     data: { status: 'rejected', reason, reviewedById: user.id, reviewedAt: new Date() },
   });
-  if (!count) throw new ValidationError('Esta doação já foi revista');
-  await notifyUser(claim.userId, {
+  if (!count) throw new ValidationError(tr('Esta doação já foi revista'));
+  await notifyUser(claim.userId, perLang(() => ({
     type: 'donation',
-    title: `A tesouraria não confirmou a sua doação de ${money(claim.amountCents, currencyOf(church))}`,
+    title: tr('A tesouraria não confirmou a sua doação de {0}', money(claim.amountCents, currencyOf(church))),
     body: reason,
-  });
+  })));
   return { id: claim.id, status: 'rejected', reason };
 };
 

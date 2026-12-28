@@ -9,6 +9,7 @@ const { notifyUser } = require('../../shared/utils/notifier');
 const { labelOf } = require('../cargos/cargo-title.service');
 const conversationService = require('../conversations/conversation.service');
 const { dayOf } = require('../points/points.service');
+const { perLang, tr } = require('../../shared/i18n');
 
 const HOUR_MS = 60 * 60 * 1000;
 const QUARTER = /^(\d{4})-Q([1-4])$/;
@@ -29,7 +30,7 @@ const shiftQuarter = (quarter, n) => {
 
 const leaderChurch = async (user) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
-  if (!church || !canManageChurch(user, church)) throw new ForbiddenError('Só o líder cuida da lista de conselheiros');
+  if (!church || !canManageChurch(user, church)) throw new ForbiddenError(tr('Só o líder cuida da lista de conselheiros'));
   return church;
 };
 
@@ -47,28 +48,28 @@ const counselors = async (user) => {
 const ask = async (user, { counselorId, content } = {}) => {
   const churchId = requireChurch(user);
   const text = typeof content === 'string' ? content.trim() : '';
-  if (text.length < 2) throw new ValidationError('Escreva uma mensagem (pode ser só um oi)');
-  if (text.length > 1000) throw new ValidationError('A mensagem pode ter no máximo 1000 caracteres');
+  if (text.length < 2) throw new ValidationError(tr('Escreva uma mensagem (pode ser só um oi)'));
+  if (text.length > 1000) throw new ValidationError(tr('A mensagem pode ter no máximo 1000 caracteres'));
   const counselor = counselorId ? await prisma().user.findUnique({
     where: { id: String(counselorId) },
     select: { id: true, churchId: true, counselor: true, status: true },
   }) : null;
   if (!counselor || counselor.churchId !== churchId || !counselor.counselor || counselor.id === user.id || counselor.status !== 'active') {
-    throw new NotFoundError('Escolha uma das pessoas da lista');
+    throw new NotFoundError(tr('Escolha uma das pessoas da lista'));
   }
 
   const conversation = await conversationService.start(user, counselor.id);
   // Sem o aviso de "nova mensagem": o aviso abaixo já vai para o celular do conselheiro
   await conversationService.send(user, conversation.id, text, {}, { push: false });
   await prisma().counselRequest.create({ data: { churchId, youthId: user.id, counselorId: counselor.id, conversationId: conversation.id } });
-  await notifyUser(counselor.id, {
+  await notifyUser(counselor.id, perLang(() => ({
     type: 'counsel',
-    title: `💬 ${user.name} precisa conversar com você`,
-    body: 'Responda no PV. Uma resposta no mesmo dia faz diferença.',
+    title: tr('💬 {0} precisa conversar com você', user.name),
+    body: tr('Responda no PV. Uma resposta no mesmo dia faz diferença.'),
     linkId: conversation.id,
     linkType: 'conversation',
     push: true,
-  });
+  })));
   return { conversationId: conversation.id };
 };
 
@@ -82,9 +83,9 @@ const manage = async (user) => {
 const setCounselor = async (user, memberId, value) => {
   const church = await leaderChurch(user);
   const member = await prisma().user.findUnique({ where: { id: String(memberId || '') }, select: { id: true, churchId: true, status: true, role: true } });
-  if (!member || member.churchId !== church.id) throw new NotFoundError('Membro não encontrado');
+  if (!member || member.churchId !== church.id) throw new NotFoundError(tr('Membro não encontrado'));
   const on = value === true;
-  if (on && (member.status !== 'active' || member.role === 'guardian')) throw new ValidationError('Só membros ativos podem atender o "Precisa conversar?"');
+  if (on && (member.status !== 'active' || member.role === 'guardian')) throw new ValidationError(tr('Só membros ativos podem atender o "Precisa conversar?"'));
   await prisma().user.update({ where: { id: member.id }, data: { counselor: on } });
   return manage(user);
 };

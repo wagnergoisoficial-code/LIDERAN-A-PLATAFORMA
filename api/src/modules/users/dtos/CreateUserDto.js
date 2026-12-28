@@ -1,5 +1,6 @@
 const { ValidationError } = require('../../../shared/errors/AppError');
 const ValidationUtil = require('../../../shared/utils/validation.util');
+const { tr } = require('../../../shared/i18n');
 
 // Create User DTO - for leaders/admins creating members
 class CreateUserDto {
@@ -12,33 +13,33 @@ class CreateUserDto {
 
   validate() {
     if (ValidationUtil.isEmpty(this.name)) {
-      throw new ValidationError('Nome é obrigatório');
+      throw new ValidationError(tr('Nome é obrigatório'));
     }
 
     if (this.name.trim().length < 2) {
-      throw new ValidationError('Nome deve ter pelo menos 2 caracteres');
+      throw new ValidationError(tr('Nome deve ter pelo menos 2 caracteres'));
     }
 
     if (ValidationUtil.isEmpty(this.email)) {
-      throw new ValidationError('Email é obrigatório');
+      throw new ValidationError(tr('Email é obrigatório'));
     }
 
     if (!ValidationUtil.validateEmail(this.email)) {
-      throw new ValidationError('Email inválido');
+      throw new ValidationError(tr('Email inválido'));
     }
 
     if (ValidationUtil.isEmpty(this.password)) {
-      throw new ValidationError('Senha é obrigatória');
+      throw new ValidationError(tr('Senha é obrigatória'));
     }
 
     if (!ValidationUtil.validatePassword(this.password)) {
       throw new ValidationError(
-        'A senha deve ter pelo menos 8 caracteres, com letra maiúscula, minúscula e número'
+        tr('A senha deve ter pelo menos 8 caracteres, com letra maiúscula, minúscula e número')
       );
     }
 
     if (!['member', 'leader', 'admin'].includes(this.role)) {
-      throw new ValidationError('Cargo inválido');
+      throw new ValidationError(tr('Cargo inválido'));
     }
 
     return true;

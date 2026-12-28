@@ -1,4 +1,5 @@
 const { ValidationError } = require('../../../shared/errors/AppError');
+const { tr } = require('../../../shared/i18n');
 
 class CreateDevotionalDto {
   constructor(data = {}) {
@@ -9,11 +10,11 @@ class CreateDevotionalDto {
 
   validate() {
     if (this.title.length < 3) {
-      throw new ValidationError('O título deve ter pelo menos 3 caracteres');
+      throw new ValidationError(tr('O título deve ter pelo menos 3 caracteres'));
     }
 
     if (this.content.length < 10) {
-      throw new ValidationError('A reflexão deve ter pelo menos 10 caracteres');
+      throw new ValidationError(tr('A reflexão deve ter pelo menos 10 caracteres'));
     }
 
     return true;

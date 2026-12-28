@@ -7,13 +7,14 @@ const { ValidationError, NotFoundError } = require('../../shared/errors/AppError
 const { notifyUser, notifyUsers } = require('../../shared/utils/notifier');
 const { attendanceScope } = require('./congregation.service');
 const points = require('../points/points.service');
+const { perLang, tr } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
 const clean = (value, max, label, required = false) => {
   const text = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
-  if (required && text.length < 2) throw new ValidationError(`Escreva ${label}`);
-  if (text.length > max) throw new ValidationError(`${label[0].toUpperCase()}${label.slice(1)}: no máximo ${max} letras`);
+  if (required && text.length < 2) throw new ValidationError(tr('Escreva {0}', label));
+  if (text.length > max) throw new ValidationError(tr('{0}{1}: no máximo {2} letras', label[0].toUpperCase(), label.slice(1), max));
   return text || null;
 };
 
@@ -39,12 +40,12 @@ const registerFromQr = async (call, body = {}) => {
     select: { id: true },
   });
   if (team.length) {
-    await notifyUsers(team.map((t) => t.id), {
+    await notifyUsers(team.map((t) => t.id), perLang(() => ({
       type: 'visitor',
-      title: `Visitante no culto: ${name}`,
-      body: invitedByText ? `Convidado por ${invitedByText}. Confirme na Presença.` : 'Confirme na Presença.',
+      title: tr('Visitante no culto: {0}', name),
+      body: invitedByText ? tr('Convidado por {0}. Confirme na Presença.', invitedByText) : tr('Confirme na Presença.'),
       linkType: 'visitors',
-    });
+    })));
   }
   return { id: visitor.id, name, repeated: false };
 };
@@ -66,14 +67,14 @@ const findVisitor = async (user, id) => {
     where: { id: String(id || ''), churchId: church.id, ...(congregationId && { rollCall: { congregationId } }) },
     select: { ...VISITOR_SELECT, churchId: true, invitedById: true },
   });
-  if (!visitor) throw new NotFoundError('Visitante não encontrado');
+  if (!visitor) throw new NotFoundError(tr('Visitante não encontrado'));
   return { church, visitor };
 };
 
 const memberOf = async (churchId, memberId) => {
   if (!memberId) return null;
   const member = await prisma().user.findFirst({ where: { id: String(memberId), churchId }, select: { id: true, name: true } });
-  if (!member) throw new ValidationError('Escolha quem convidou entre os membros da comunidade');
+  if (!member) throw new ValidationError(tr('Escolha quem convidou entre os membros da comunidade'));
   return member;
 };
 
@@ -94,11 +95,11 @@ const confirm = async (user, id, { invitedById } = {}) => {
   if (inviter) {
     award = await points.award({ userId: inviter.id, action: 'visitante', refId: visitor.id, day: dayOfCall(visitor.rollCall) });
     if (award) {
-      await notifyUser(inviter.id, {
+      await notifyUser(inviter.id, perLang(() => ({
         type: 'visitor',
-        title: `${visitor.name} foi ao culto por você: +${award.points} pontos`,
-        body: award.congregation ? `Pontos para a ${award.congregation}. Obrigado por convidar!` : 'Obrigado por convidar!',
-      });
+        title: tr('{0} foi ao culto por você: +{1} pontos', visitor.name, award.points),
+        body: award.congregation ? tr('Pontos para a {0}. Obrigado por convidar!', award.congregation) : tr('Obrigado por convidar!'),
+      })));
     }
   }
   return { ...updated, points: award?.points || 0 };
@@ -118,7 +119,7 @@ const addManually = async (user, rollCallId, body = {}) => {
     where: { id: String(rollCallId || ''), churchId: church.id, ...(congregationId && { congregationId }) },
     select: { id: true, date: true, churchId: true, congregationId: true },
   });
-  if (!call) throw new NotFoundError('Chamada não encontrada');
+  if (!call) throw new NotFoundError(tr('Chamada não encontrada'));
   const name = clean(body.name, 60, 'o nome do visitante', true);
   const visitor = await prisma().visitor.create({ data: { name, rollCallId: call.id, churchId: church.id }, select: { id: true } });
   return confirm(user, visitor.id, { invitedById: body.invitedById });

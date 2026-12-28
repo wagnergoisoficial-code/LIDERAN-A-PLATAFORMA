@@ -1,6 +1,7 @@
 const { NotFoundError } = require('../../../shared/errors/AppError');
 const { requireChurch, assertSameChurch, assertLeader, isLeaderOrAdmin, panelsOfUser } = require('../../../shared/utils/church.util');
 const { notifyChurch, preview } = require('../../../shared/utils/notifier');
+const { perLang, tr } = require('../../../shared/i18n');
 
 const ACTIVE_HOURS = 24;
 
@@ -12,7 +13,7 @@ class DevotionalService {
   async createDevotional(dto, user) {
     // O Vértice (conselho jovem) também escreve devocionais, com o selo "Vértice" no feed
     const vertice = panelsOfUser(user).includes('vertice') && !!user.churchId && !isLeaderOrAdmin(user);
-    if (!vertice) assertLeader(user, 'Apenas líderes e o Vértice podem publicar devocionais');
+    if (!vertice) assertLeader(user, tr('Apenas líderes e o Vértice podem publicar devocionais'));
     const churchId = requireChurch(user);
 
     const devotional = await this.devotionalRepository.create({
@@ -26,13 +27,13 @@ class DevotionalService {
       activatedAt: new Date(),
     });
 
-    await notifyChurch(churchId, user.id, {
+    await notifyChurch(churchId, user.id, perLang(() => ({
       type: 'new_devotional',
-      title: `Novo devocional: ${devotional.title}`,
+      title: tr('Novo devocional: {0}', devotional.title),
       body: devotional.verse || preview(devotional.content),
       linkId: devotional.id,
       linkType: 'devotional',
-    });
+    })));
 
     return this.format(devotional, user.id);
   }
@@ -47,16 +48,16 @@ class DevotionalService {
     const devotional = await this.devotionalRepository.findById(id);
 
     if (!devotional) {
-      throw new NotFoundError('Devocional não encontrado');
+      throw new NotFoundError(tr('Devocional não encontrado'));
     }
 
-    assertSameChurch(user, devotional.churchId, 'Devocional não encontrado');
+    assertSameChurch(user, devotional.churchId, tr('Devocional não encontrado'));
     return devotional;
   }
 
   async deleteDevotional(id, user) {
     const devotional = await this.findInChurch(id, user);
-    if (devotional.userId !== user.id) assertLeader(user, 'Apenas líderes podem excluir devocionais');
+    if (devotional.userId !== user.id) assertLeader(user, tr('Apenas líderes podem excluir devocionais'));
     return this.devotionalRepository.delete(id);
   }
 

@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const { uploadImageMiddleware } = require('../shared/middlewares/upload.middleware');
 const stories = require('../modules/stories/story.service');
+const { tr, trKey } = require('../shared/i18n');
 
 // Stories de 24 horas: a barra do feed, postar (foto ou texto), visto por e apagar
 const router = express.Router();
@@ -14,17 +15,17 @@ const handle = (fn) => async (req, res, next) => {
 const postLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false,
   keyGenerator: (req) => `story:${req.user.id}`,
-  message: { success: false, message: 'Muitos stories seguidos. Espere um pouco.', statusCode: 429 },
+  message: { success: false, message: trKey('Muitos stories seguidos. Espere um pouco.'), statusCode: 429 },
 });
 // Antes de guardar a foto: só quem pode postar envia
 const canPost = (req, res, next) => (stories.canPost(req.user)
   ? next()
-  : res.status(403).json({ success: false, message: 'Os stories são para os jovens da comunidade', statusCode: 403 }));
+  : res.status(403).json({ success: false, message: tr('Os stories são para os jovens da comunidade'), statusCode: 403 }));
 
 const musicLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false,
   keyGenerator: (req) => `story-music:${req.user.id}`,
-  message: { success: false, message: 'Muitas buscas de música. Espere um pouco.', statusCode: 429 },
+  message: { success: false, message: trKey('Muitas buscas de música. Espere um pouco.'), statusCode: 429 },
 });
 
 // Música: a biblioteca do culto e a busca no Openverse (licença cc0 ou by)
@@ -46,7 +47,7 @@ router.get('/', handle(async (req, res) => {
 }));
 router.post('/', postLimiter, canPost, uploadImageMiddleware, handle(async (req, res) => {
   const data = await stories.create(req.user, req.body || {}, req.uploadedImageUrl || null);
-  res.status(201).json({ success: true, message: 'Story publicado', data });
+  res.status(201).json({ success: true, message: tr('Story publicado'), data });
 }));
 router.post('/:id/view', handle(async (req, res) => {
   res.json({ success: true, data: await stories.view(req.user, req.params.id) });
@@ -62,7 +63,7 @@ const interactLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req) => `story-interact:${req.user.id}`,
-  message: { success: false, message: 'Muitas interações seguidas. Espere um pouco.', statusCode: 429 },
+  message: { success: false, message: trKey('Muitas interações seguidas. Espere um pouco.'), statusCode: 429 },
 });
 router.post('/:id/reactions', interactLimiter, handle(async (req, res) => {
   res.json({ success: true, data: await stories.react(req.user, req.params.id, req.body?.type) });
@@ -81,10 +82,10 @@ router.delete('/comments/:commentId', handle(async (req, res) => {
   res.json({ success: true, data: await stories.removeComment(req.user, req.params.commentId) });
 }));
 router.post('/:id/repost', interactLimiter, handle(async (req, res) => {
-  res.status(201).json({ success: true, message: 'Repostado no seu story', data: await stories.repost(req.user, req.params.id) });
+  res.status(201).json({ success: true, message: tr('Repostado no seu story'), data: await stories.repost(req.user, req.params.id) });
 }));
 router.delete('/:id', handle(async (req, res) => {
-  res.json({ success: true, message: 'Story apagado', data: await stories.remove(req.user, req.params.id) });
+  res.json({ success: true, message: tr('Story apagado'), data: await stories.remove(req.user, req.params.id) });
 }));
 
 module.exports = router;

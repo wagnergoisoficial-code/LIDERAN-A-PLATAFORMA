@@ -2,13 +2,14 @@
 const fs = require('fs');
 const path = require('path');
 const { findBook } = require('./books');
+const { tr } = require('../../shared/i18n');
 
 const SOURCE = path.join(__dirname, '..', '..', '..', '..', 'public', 'bible-data', 'livre');
 const cache = new Map();
 
 const readBook = (book) => {
   if (!cache.has(book.id)) {
-    cache.set(book.id, JSON.parse(fs.readFileSync(path.join(SOURCE, `${book.number}.json`), 'utf8')));
+    cache.set(book.id, JSON.parse(fs.readFileSync(path.join(SOURCE, tr('{0}.json', book.number)), 'utf8')));
   }
   return cache.get(book.id);
 };

@@ -4816,6 +4816,25 @@ button.year-event:hover { background: var(--bg-surface); }
 .push-share { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--bg-surface); vertical-align: middle; }
 .push-actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
 
+/* ─── Idioma ────────────────────────────────────────────────── */
+.lang-switch { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); }
+.lang-switch > svg { flex: none; margin-right: 4px; }
+.lang-option { min-height: 36px; padding: 6px 12px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.lang-option:hover { color: var(--text); }
+.lang-option.is-on { border-color: var(--border-strong); background: var(--bg-surface); color: var(--text); }
+.auth-form > .lang-switch { margin: 0 0 24px -2px; }
+.lang-switch.is-menu { display: flex; padding: 6px 12px; }
+.checkin-card > .lang-switch { justify-content: center; margin-bottom: 12px; }
+.lang-card { display: flex; gap: 14px; margin: 0 0 16px; padding: 16px; }
+.lang-card-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-light); color: var(--accent); }
+[data-theme="dark"] .lang-card-icon { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.lang-card-body { min-width: 0; flex: 1; }
+.lang-card-body h2 { margin: 0 0 2px; font-size: 1.05rem; }
+.lang-card-body p { margin: 0; color: var(--text-muted); }
+.lang-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.lang-card-actions .uk-button { padding-inline: 10px; }
+.lang-card .lang-card-note { margin-top: 10px; font-size: 13px; }
+
 /* ─── Chama Viva ────────────────────────────────────────────── */
 .flame-svg { display: block; overflow: visible; }
 .flame-svg:not(.is-out) .flame-outer { transform-origin: 50% 100%; animation: flame-flicker 1.6s ease-in-out infinite; }

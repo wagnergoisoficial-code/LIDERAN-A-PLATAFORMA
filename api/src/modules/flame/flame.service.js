@@ -14,6 +14,7 @@ const { notifyUser, notifyUsers } = require('../../shared/utils/notifier');
 const points = require('../points/points.service');
 const dailyQuestion = require('../engage/daily-question.service');
 const conversationService = require('../conversations/conversation.service');
+const { perLang, tr } = require('../../shared/i18n');
 
 const TIME_ZONE = 'America/New_York';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -45,8 +46,8 @@ const hoursLeft = (now = new Date()) => {
   const { hour, minute } = clockOf(now);
   return Math.max(0, Math.floor((24 * 60 - (hour * 60 + minute)) / 60));
 };
-const leftText = (hours) => (hours >= 2 ? `Faltam ${hours} horas` : hours === 1 ? 'Falta 1 hora' : 'Falta menos de 1 hora');
-const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'Seu amigo';
+const leftText = (hours) => (hours >= 2 ? tr('Faltam {0} horas', hours) : hours === 1 ? tr('Falta 1 hora') : tr('Falta menos de 1 hora'));
+const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || tr('Seu amigo');
 
 /* ─── Versículo do dia: um por dia da lista de versículos que a Fourux já sugere ao publicar ── */
 let versesCache = null;
@@ -74,7 +75,7 @@ const verseOfDay = (day) => {
 const eligible = (u, churchId) => !!u && u.churchId === churchId && u.status === 'active' && u.role !== 'guardian' && u.role !== 'admin';
 
 const assertCanPair = (user) => {
-  if (user.role === 'guardian' || user.role === 'admin') throw new ForbiddenError('A Chama Viva é para os jovens da comunidade');
+  if (user.role === 'guardian' || user.role === 'admin') throw new ForbiddenError(tr('A Chama Viva é para os jovens da comunidade'));
 };
 
 const activePairOf = (userId) => prisma().flamePair.findFirst({
@@ -229,14 +230,14 @@ const onDone = async (user, day, now) => {
   if (MILESTONES.includes(count)) {
     for (const id of ids) await points.award({ userId: id, action: `chama_${count}`, refId: `${pair.id}:${pair.runStart}:${count}`, now });
   }
-  await notifyUser(partnerId, {
+  await notifyUser(partnerId, perLang(() => ({
     type: 'flame',
-    title: `🔥 A chama subiu para ${count}!`,
-    body: `${firstName(user.name)} também fez a missão. ${count === 1 ? 'A chama de vocês acendeu.' : `São ${count} dias seguidos.`}`,
+    title: tr('🔥 A chama subiu para {0}!', count),
+    body: tr('{0} também fez a missão. {1}', firstName(user.name), count === 1 ? tr('A chama de vocês acendeu.') : tr('São {0} dias seguidos.', count)),
     linkId: pair.id,
     linkType: 'flame',
     push: true,
-  });
+  })));
   return { pairId: pair.id, lit: true, count };
 };
 
@@ -294,35 +295,35 @@ const invite = async (user, toUserId, now = new Date()) => {
   const churchId = requireChurch(user);
   assertCanPair(user);
   const today = dayOf(now);
-  if (!toUserId || toUserId === user.id) throw new ValidationError('Escolha um amigo da sua comunidade');
+  if (!toUserId || toUserId === user.id) throw new ValidationError(tr('Escolha um amigo da sua comunidade'));
   const other = await prisma().user.findUnique({ where: { id: String(toUserId) }, select: { ...PERSON, churchId: true, status: true, role: true } });
   // Só gente da mesma comunidade: de fora nem aparece
-  if (!other || other.churchId !== churchId) throw new NotFoundError('Só dá para formar dupla com alguém da sua comunidade');
-  if (!eligible(other, churchId)) throw new ValidationError(`${firstName(other.name)} não pode formar dupla agora`);
+  if (!other || other.churchId !== churchId) throw new NotFoundError(tr('Só dá para formar dupla com alguém da sua comunidade'));
+  if (!eligible(other, churchId)) throw new ValidationError(tr('{0} não pode formar dupla agora', firstName(other.name)));
   await conversationService.assertNotBlocked(user.id, other.id);
-  if (await inCooldown(user.id, today)) throw new ValidationError('Você encerrou uma dupla hoje. Amanhã já pode formar outra.');
-  if (await activePairOf(user.id)) throw new ValidationError('Você já tem uma dupla. Encerre a atual para formar outra.');
-  if (await activePairOf(other.id)) throw new ValidationError(`${firstName(other.name)} já está numa dupla`);
+  if (await inCooldown(user.id, today)) throw new ValidationError(tr('Você encerrou uma dupla hoje. Amanhã já pode formar outra.'));
+  if (await activePairOf(user.id)) throw new ValidationError(tr('Você já tem uma dupla. Encerre a atual para formar outra.'));
+  if (await activePairOf(other.id)) throw new ValidationError(tr('{0} já está numa dupla', firstName(other.name)));
   const theirs = await prisma().flamePair.findFirst({ where: { status: 'pending', inviterId: other.id, inviteeId: user.id } });
-  if (theirs) throw new ValidationError(`${firstName(other.name)} já te convidou. É só aceitar.`);
+  if (theirs) throw new ValidationError(tr('{0} já te convidou. É só aceitar.', firstName(other.name)));
 
   // Um convite enviado de cada vez: o anterior é trocado por este
   await prisma().flamePair.updateMany({ where: { status: 'pending', inviterId: user.id }, data: { status: 'canceled' } });
   const pair = await prisma().flamePair.create({ data: { churchId, status: 'pending', inviterId: user.id, inviteeId: other.id } });
-  await notifyUser(other.id, {
+  await notifyUser(other.id, perLang(() => ({
     type: 'flame',
-    title: `🔥 ${user.name} te chamou para a Chama Viva`,
-    body: 'Aceite para acender a chama de vocês.',
+    title: tr('🔥 {0} te chamou para a Chama Viva', user.name),
+    body: tr('Aceite para acender a chama de vocês.'),
     linkId: pair.id,
     linkType: 'flame',
     push: true,
-  });
+  })));
   return { id: pair.id };
 };
 
 const pendingFor = async (pairId, field, user) => {
   const pair = await prisma().flamePair.findUnique({ where: { id: String(pairId || '') }, include: { inviter: { select: PERSON }, invitee: { select: PERSON } } });
-  if (!pair || pair[field] !== user.id || pair.status !== 'pending') throw new NotFoundError('Convite não encontrado');
+  if (!pair || pair[field] !== user.id || pair.status !== 'pending') throw new NotFoundError(tr('Convite não encontrado'));
   return pair;
 };
 
@@ -330,11 +331,11 @@ const accept = async (user, pairId, now = new Date()) => {
   assertCanPair(user);
   const today = dayOf(now);
   const pair = await pendingFor(pairId, 'inviteeId', user);
-  if (await inCooldown(user.id, today)) throw new ValidationError('Você encerrou uma dupla hoje. Amanhã já pode aceitar.');
-  if (await activePairOf(user.id)) throw new ValidationError('Você já tem uma dupla. Encerre a atual para aceitar.');
+  if (await inCooldown(user.id, today)) throw new ValidationError(tr('Você encerrou uma dupla hoje. Amanhã já pode aceitar.'));
+  if (await activePairOf(user.id)) throw new ValidationError(tr('Você já tem uma dupla. Encerre a atual para aceitar.'));
   if (await activePairOf(pair.inviterId)) {
     await prisma().flamePair.update({ where: { id: pair.id }, data: { status: 'canceled' } });
-    throw new ValidationError(`${firstName(pair.inviter.name)} já formou outra dupla`);
+    throw new ValidationError(tr('{0} já formou outra dupla', firstName(pair.inviter.name)));
   }
   await prisma().flamePair.update({
     where: { id: pair.id },
@@ -345,27 +346,27 @@ const accept = async (user, pairId, now = new Date()) => {
     where: { status: 'pending', id: { not: pair.id }, OR: [{ inviterId: { in: [user.id, pair.inviterId] } }, { inviteeId: { in: [user.id, pair.inviterId] } }] },
     data: { status: 'canceled' },
   });
-  await notifyUser(pair.inviterId, {
+  await notifyUser(pair.inviterId, perLang(() => ({
     type: 'flame',
-    title: `🔥 ${user.name} aceitou! A chama de vocês começa hoje`,
-    body: 'Façam os dois a missão de hoje (1 minuto) para acender.',
+    title: tr('🔥 {0} aceitou! A chama de vocês começa hoje', user.name),
+    body: tr('Façam os dois a missão de hoje (1 minuto) para acender.'),
     linkId: pair.id,
     linkType: 'flame',
     push: true,
-  });
+  })));
   return { id: pair.id };
 };
 
 const decline = async (user, pairId) => {
   const pair = await pendingFor(pairId, 'inviteeId', user);
   await prisma().flamePair.update({ where: { id: pair.id }, data: { status: 'declined' } });
-  await notifyUser(pair.inviterId, {
+  await notifyUser(pair.inviterId, perLang(() => ({
     type: 'flame',
-    title: 'Chama Viva',
-    body: `O convite para ${firstName(user.name)} não foi aceito desta vez. Chame outro amigo.`,
+    title: tr('Chama Viva'),
+    body: tr('O convite para {0} não foi aceito desta vez. Chame outro amigo.', firstName(user.name)),
     linkId: pair.id,
     linkType: 'flame',
-  });
+  })));
 };
 
 const cancel = async (user, pairId) => {
@@ -375,7 +376,7 @@ const cancel = async (user, pairId) => {
 
 const memberPair = async (user, pairId) => {
   const pair = await activePairOf(user.id);
-  if (!pair || (pairId && pair.id !== pairId)) throw new NotFoundError('Dupla não encontrada');
+  if (!pair || (pairId && pair.id !== pairId)) throw new NotFoundError(tr('Dupla não encontrada'));
   return pair;
 };
 
@@ -392,7 +393,7 @@ const end = async (user, pairId, now = new Date()) => {
     where: { id: pair.id },
     data: { status: 'ended', endedById: user.id, endedAt: now, cooldownDay: away ? null : today, record: Math.max(pair.record, todayCount) },
   });
-  await notifyUser(partnerId, { type: 'flame', title: 'A dupla foi encerrada', body: 'Você já pode formar outra dupla na Chama Viva.', linkId: pair.id, linkType: 'flame' });
+  await notifyUser(partnerId, perLang(() => ({ type: 'flame', title: tr('A dupla foi encerrada'), body: tr('Você já pode formar outra dupla na Chama Viva.'), linkId: pair.id, linkType: 'flame' })));
   return { record: Math.max(pair.record, todayCount), cooldown: !away };
 };
 
@@ -411,23 +412,23 @@ const nudge = async (user, pairId, now = new Date()) => {
   const pair = await memberPair(user, pairId);
   const partnerId = partnerIdOf(pair, user.id);
   const done = await doneSet([user.id, partnerId], today);
-  if (!done.has(user.id)) throw new ValidationError('Faça a sua missão primeiro');
-  if (done.has(partnerId)) throw new ValidationError('Vocês dois já fizeram hoje 🔥');
+  if (!done.has(user.id)) throw new ValidationError(tr('Faça a sua missão primeiro'));
+  if (done.has(partnerId)) throw new ValidationError(tr('Vocês dois já fizeram hoje 🔥'));
   const mine = await prisma().flameMission.findUnique({ where: { userId_day: { userId: user.id, day: today } } });
-  if ((mine?.nudges || 0) >= NUDGES_PER_DAY) throw new ValidationError('Você já chamou 3 vezes hoje');
+  if ((mine?.nudges || 0) >= NUDGES_PER_DAY) throw new ValidationError(tr('Você já chamou 3 vezes hoje'));
   await prisma().flameMission.update({ where: { id: mine.id }, data: { nudges: { increment: 1 } } });
 
   const left = leftText(hoursLeft(now));
   const conversation = await conversationService.start(user, partnerId);
-  await conversationService.send(user, conversation.id, `Salva a chama! 🔥 ${left} para a meia-noite. Faz a missão de hoje na Fourux (1 minuto) 🙏`, { kind: 'chama' }, { push: false });
-  await notifyUser(partnerId, {
+  await conversationService.send(user, conversation.id, tr('Salva a chama! 🔥 {0} para a meia-noite. Faz a missão de hoje na Fourux (1 minuto) 🙏', left), { kind: 'chama' }, { push: false });
+  await notifyUser(partnerId, perLang(() => ({
     type: 'flame',
-    title: `Salva a chama! 🔥 ${left}`,
-    body: `${firstName(user.name)} já fez a missão de hoje. Só falta você.`,
+    title: tr('Salva a chama! 🔥 {0}', left),
+    body: tr('{0} já fez a missão de hoje. Só falta você.', firstName(user.name)),
     linkId: pair.id,
     linkType: 'flame',
     push: true,
-  });
+  })));
   return { nudgesLeft: NUDGES_PER_DAY - (mine.nudges + 1), conversationId: conversation.id };
 };
 
@@ -444,7 +445,7 @@ const candidates = async (user) => {
   return members.map((m) => ({
     ...m,
     available: !paired.has(m.id),
-    note: paired.has(m.id) ? 'Já tem dupla' : mine?.inviteeId === m.id ? 'Convite enviado' : null,
+    note: paired.has(m.id) ? tr('Já tem dupla') : mine?.inviteeId === m.id ? tr('Convite enviado') : null,
   }));
 };
 
@@ -471,7 +472,7 @@ const ranking = async (user, now = new Date()) => {
 const profile = async (viewer, userId, now = new Date()) => {
   const churchId = requireChurch(viewer);
   const person = await prisma().user.findUnique({ where: { id: String(userId || '') }, select: { id: true, churchId: true } });
-  if (!person || person.churchId !== churchId) throw new NotFoundError('Membro não encontrado');
+  if (!person || person.churchId !== churchId) throw new NotFoundError(tr('Membro não encontrado'));
   const today = dayOf(now);
   const all = await prisma().flamePair.findMany({
     where: { status: { in: ['active', 'ended'] }, OR: [{ inviterId: person.id }, { inviteeId: person.id }] },
@@ -515,11 +516,11 @@ const runReminders = async (now = new Date()) => {
     if (done.size) continue;
     const graceUsed = !!(await prisma().flameDay.findFirst({ where: { pairId: pair.id, state: 'grace', day: { gte: weekOf(today), lte: today } }, select: { id: true } }));
     const message = pair.count === 0
-      ? { title: '🔥 A chama de vocês ainda não acendeu', body: 'Façam os dois a missão de hoje (1 minuto).' }
+      ? { title: tr('🔥 A chama de vocês ainda não acendeu'), body: tr('Façam os dois a missão de hoje (1 minuto).') }
       : graceUsed
-        ? { title: '🔥 A chama de vocês apaga à meia-noite', body: `${pair.count} ${pair.count === 1 ? 'dia' : 'dias'} de chama. Façam a missão de hoje (1 minuto).` }
-        : { title: '🔥 Ninguém fez a missão hoje', body: 'Se ninguém fizer até a meia-noite, vocês gastam a folga da semana.' };
-    await notifyUsers(ids, { type: 'flame', ...message, linkId: pair.id, linkType: 'flame', push: true });
+        ? { title: tr('🔥 A chama de vocês apaga à meia-noite'), body: tr('{0} {1} de chama. Façam a missão de hoje (1 minuto).', pair.count, pair.count === 1 ? 'dia' : 'dias') }
+        : { title: tr('🔥 Ninguém fez a missão hoje'), body: tr('Se ninguém fizer até a meia-noite, vocês gastam a folga da semana.') };
+    await notifyUsers(ids, perLang(() => ({ type: 'flame', ...message, linkId: pair.id, linkType: 'flame', push: true })));
     sent += 1;
   }
   return { sent };

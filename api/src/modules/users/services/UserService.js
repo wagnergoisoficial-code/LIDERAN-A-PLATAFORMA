@@ -4,6 +4,7 @@ const { NotFoundError, ConflictError, ForbiddenError, ValidationError } = requir
 const { requireChurch, isAdmin } = require('../../../shared/utils/church.util');
 const bcrypt = require('bcrypt');
 const { ageFrom, SELF_SIGNUP_MIN_AGE, UNDER_SELF_SIGNUP_MESSAGE } = require('../../../shared/utils/minor.util');
+const { tr } = require('../../../shared/i18n');
 
 const parseSkills = (value) => {
   if (!value) return [];
@@ -30,7 +31,7 @@ class UserService {
     const user = await this.userRepository.findById(id);
 
     if (!user) {
-      throw new NotFoundError('Usuário não encontrado');
+      throw new NotFoundError(tr('Usuário não encontrado'));
     }
 
     return user;
@@ -41,11 +42,11 @@ class UserService {
     const user = await this.userRepository.findByIdWithProfile(id);
 
     if (!user) {
-      throw new NotFoundError('Usuário não encontrado');
+      throw new NotFoundError(tr('Usuário não encontrado'));
     }
 
     if (requester && !this.canViewProfile(requester, user)) {
-      throw new NotFoundError('Usuário não encontrado');
+      throw new NotFoundError(tr('Usuário não encontrado'));
     }
 
     const profile = this.formatProfile(user);
@@ -66,7 +67,7 @@ class UserService {
   // Líderes cadastram membros/líderes na sua comunidade. Administrador há um só (criado no arranque)
   async createUser(createUserDto, requester) {
     if (createUserDto.role === 'admin') {
-      throw new ForbiddenError('A Fourux tem um único administrador');
+      throw new ForbiddenError(tr('A Fourux tem um único administrador'));
     }
 
     const churchId = requireChurch(requester);
@@ -74,7 +75,7 @@ class UserService {
     const existingUser = await this.userRepository.findByEmail(createUserDto.email);
 
     if (existingUser) {
-      throw new ConflictError('Este e-mail já está cadastrado');
+      throw new ConflictError(tr('Este e-mail já está cadastrado'));
     }
 
     const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
@@ -103,7 +104,7 @@ class UserService {
     const user = await this.userRepository.findById(userId);
 
     if (!user) {
-      throw new NotFoundError('Usuário não encontrado');
+      throw new NotFoundError(tr('Usuário não encontrado'));
     }
 
     const clean = (value) => (typeof value === 'string' ? value.trim() || null : value ?? null);
@@ -111,12 +112,12 @@ class UserService {
 
     if (dto.name !== undefined) {
       const name = String(dto.name || '').trim();
-      if (name.length < 2) throw new ValidationError('O nome deve ter pelo menos 2 caracteres');
+      if (name.length < 2) throw new ValidationError(tr('O nome deve ter pelo menos 2 caracteres'));
       updateData.name = name;
     }
     if (dto.age !== undefined) {
       updateData.age = dto.age === null || dto.age === '' ? null : parseInt(dto.age, 10);
-      if (updateData.age !== null && Number.isNaN(updateData.age)) throw new ValidationError('Idade inválida');
+      if (updateData.age !== null && Number.isNaN(updateData.age)) throw new ValidationError(tr('Idade inválida'));
     }
     if (dto.bio !== undefined) updateData.bio = clean(dto.bio);
     if (dto.location !== undefined) updateData.location = clean(dto.location);
@@ -134,9 +135,9 @@ class UserService {
     // A data de nascimento é definida uma vez pelo próprio; depois só a liderança ou a secretaria a corrige
     if (dto.birthDate) {
       const birthDate = new Date(dto.birthDate);
-      if (Number.isNaN(birthDate.getTime()) || birthDate > new Date()) throw new ValidationError('Data de nascimento inválida');
+      if (Number.isNaN(birthDate.getTime()) || birthDate > new Date()) throw new ValidationError(tr('Data de nascimento inválida'));
       if (user.birthDate && new Date(user.birthDate).getTime() !== birthDate.getTime()) {
-        throw new ValidationError('A data de nascimento já foi definida. Peça à secretaria para corrigir.');
+        throw new ValidationError(tr('A data de nascimento já foi definida. Peça à secretaria para corrigir.'));
       }
       if (!user.birthDate) {
         if (ageFrom(birthDate) < SELF_SIGNUP_MIN_AGE) throw new ValidationError(UNDER_SELF_SIGNUP_MESSAGE);
@@ -167,7 +168,7 @@ class UserService {
     });
 
     if (!link || link.userId !== userId) {
-      throw new NotFoundError('Link social não encontrado');
+      throw new NotFoundError(tr('Link social não encontrado'));
     }
 
     return await this.userRepository.removeSocialLink(linkId);
@@ -185,14 +186,14 @@ class UserService {
 
   async blockUser(blockerId, blockedId) {
     if (blockerId === blockedId) {
-      throw new ConflictError('Você não pode bloquear a si mesmo');
+      throw new ConflictError(tr('Você não pode bloquear a si mesmo'));
     }
 
     await this.getUserById(blockerId);
     await this.getUserById(blockedId);
 
     if (await this.userRepository.isUserBlocked(blockerId, blockedId)) {
-      throw new ConflictError('Este usuário já está bloqueado');
+      throw new ConflictError(tr('Este usuário já está bloqueado'));
     }
 
     return await this.userRepository.blockUser(blockerId, blockedId);

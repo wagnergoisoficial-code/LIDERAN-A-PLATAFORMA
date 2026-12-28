@@ -6,6 +6,7 @@ const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared
 const { requireChurch, hasCargo } = require('../../shared/utils/church.util');
 const { notifyChurch } = require('../../shared/utils/notifier');
 const points = require('../points/points.service');
+const { perLang, tr } = require('../../shared/i18n');
 
 const HOUR_MS = 60 * 60 * 1000;
 const DEFAULT_HOURS = 3;
@@ -21,7 +22,7 @@ const normalize = (value) => String(value || '')
 
 const churchOf = async (user) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
-  if (!church) throw new NotFoundError('Comunidade não encontrada');
+  if (!church) throw new NotFoundError(tr('Comunidade não encontrada'));
   return church;
 };
 
@@ -29,7 +30,7 @@ const canManage = (user, church) => hasCargo(user, church, 'vertice');
 
 const managerChurch = async (user) => {
   const church = await churchOf(user);
-  if (!canManage(user, church)) throw new ForbiddenError('Só o Vértice e a liderança criam a palavra-código');
+  if (!canManage(user, church)) throw new ForbiddenError(tr('Só o Vértice e a liderança criam a palavra-código'));
   return church;
 };
 
@@ -40,10 +41,10 @@ const linkOf = (value) => {
   try {
     url = new URL(link);
   } catch {
-    throw new ValidationError('O link da live precisa ser do YouTube');
+    throw new ValidationError(tr('O link da live precisa ser do YouTube'));
   }
   if (url.protocol !== 'https:' || !YOUTUBE_HOSTS.includes(url.hostname.toLowerCase())) {
-    throw new ValidationError('O link da live precisa ser do YouTube');
+    throw new ValidationError(tr('O link da live precisa ser do YouTube'));
   }
   return url.toString().slice(0, 300);
 };
@@ -78,14 +79,14 @@ const active = async (user, now = new Date()) => {
 const create = async (user, dto = {}, now = new Date()) => {
   const church = await managerChurch(user);
   const raw = typeof dto.code === 'string' ? dto.code.trim() : '';
-  if (raw.length > 30) throw new ValidationError('Palavra-código: no máximo 30 letras');
+  if (raw.length > 30) throw new ValidationError(tr('Palavra-código: no máximo 30 letras'));
   const code = normalize(raw);
-  if (code.length < 3) throw new ValidationError('A palavra-código precisa de pelo menos 3 letras');
+  if (code.length < 3) throw new ValidationError(tr('A palavra-código precisa de pelo menos 3 letras'));
   const title = typeof dto.title === 'string' && dto.title.trim() ? dto.title.trim().replace(/\s+/g, ' ') : null;
-  if (title && title.length > 80) throw new ValidationError('Título: no máximo 80 letras');
+  if (title && title.length > 80) throw new ValidationError(tr('Título: no máximo 80 letras'));
   const link = linkOf(dto.link);
   const hours = dto.hours === undefined || dto.hours === null || dto.hours === '' ? DEFAULT_HOURS : Number(dto.hours);
-  if (!Number.isInteger(hours) || hours < 1 || hours > MAX_HOURS) throw new ValidationError(`A palavra vale de 1 a ${MAX_HOURS} horas`);
+  if (!Number.isInteger(hours) || hours < 1 || hours > MAX_HOURS) throw new ValidationError(tr('A palavra vale de 1 a {0} horas', MAX_HOURS));
 
   // Uma live de cada vez: a anterior deixa de valer
   await prisma().liveCode.updateMany({ where: { churchId: church.id, expiresAt: { gt: now } }, data: { expiresAt: now } });
@@ -94,24 +95,24 @@ const create = async (user, dto = {}, now = new Date()) => {
     include: { _count: { select: { claims: true } } },
   });
 
-  await notifyChurch(church.id, user.id, {
+  await notifyChurch(church.id, user.id, perLang(() => ({
     type: 'live',
-    title: title ? `🔴 Ao vivo: ${title}` : '🔴 Estamos ao vivo',
-    body: `Assista e digite a palavra-código na Fourux: +${points.RULES.live.points} pontos para a sua igreja`,
+    title: title ? tr('🔴 Ao vivo: {0}', title) : tr('🔴 Estamos ao vivo'),
+    body: tr('Assista e digite a palavra-código na Fourux: +{0} pontos para a sua igreja', points.RULES.live.points),
     linkId: live.id,
     linkType: 'live',
     push: true,
-  });
+  })));
   return format(live, { claimed: false, manager: true });
 };
 
 const claim = async (user, word, now = new Date()) => {
   const churchId = requireChurch(user);
   const live = await findActive(churchId, now);
-  if (!live) throw new ValidationError('Não há live com palavra-código agora');
+  if (!live) throw new ValidationError(tr('Não há live com palavra-código agora'));
   const typed = normalize(word);
-  if (!typed) throw new ValidationError('Digite a palavra-código');
-  if (typed !== live.code) throw new ValidationError('Não é essa a palavra. Fique de olho na live!');
+  if (!typed) throw new ValidationError(tr('Digite a palavra-código'));
+  if (typed !== live.code) throw new ValidationError(tr('Não é essa a palavra. Fique de olho na live!'));
 
   let awarded = null;
   let already = false;
@@ -128,7 +129,7 @@ const claim = async (user, word, now = new Date()) => {
 const end = async (user, id, now = new Date()) => {
   const church = await managerChurch(user);
   const live = await prisma().liveCode.findUnique({ where: { id } });
-  if (!live || live.churchId !== church.id) throw new NotFoundError('Live não encontrada');
+  if (!live || live.churchId !== church.id) throw new NotFoundError(tr('Live não encontrada'));
   if (live.expiresAt > now) await prisma().liveCode.update({ where: { id }, data: { expiresAt: now } });
 };
 

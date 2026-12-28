@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api, TOKEN_KEY, USER_KEY } from '../services/api';
 import { forgetPush } from '../lib/push';
+import { Lang, isLang, switchLanguage, takePendingLanguage } from '../lib/i18n';
 
 interface User {
   id: string;
@@ -24,6 +25,8 @@ interface User {
   birthDate?: string | null;
   // masculino | feminino
   gender?: string | null;
+  // Idioma escolhido (vazio: ainda não escolheu, o feed pergunta)
+  language?: Lang | null;
 }
 
 export interface Session {
@@ -43,6 +46,19 @@ interface AuthContextType {
   isLoading: boolean;
 }
 
+// O idioma da conta vale em qualquer aparelho. Quem tocou no botão de idioma antes de entrar
+// quis trocar: essa escolha passa para a conta.
+const syncLanguage = (user: User): User => {
+  const chosen = takePendingLanguage();
+  if (chosen && chosen !== user.language) {
+    api.setLanguage(chosen).catch(() => {});
+    return { ...user, language: chosen };
+  }
+  // Na página do QR da presença não se recarrega: o código do QR muda a cada instante
+  if (isLang(user.language) && !/^\/(presenca|porta)\//.test(window.location.pathname)) switchLanguage(user.language);
+  return user;
+};
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -50,8 +66,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const login = useCallback((userData: User, authToken: string) => {
+  const login = useCallback((account: User, authToken: string) => {
     localStorage.setItem(TOKEN_KEY, authToken);
+    const userData = syncLanguage(account);
     localStorage.setItem(USER_KEY, JSON.stringify(userData));
     setUser(userData);
     setToken(authToken);

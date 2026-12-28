@@ -7,6 +7,7 @@ const { getPrismaClient } = require('../../config/database');
 const config = require('../../config/environment');
 const { AppError, ValidationError } = require('../../shared/errors/AppError');
 const { getChapter } = require('./bible-text');
+const { locale, tr } = require('../../shared/i18n');
 
 const ENDPOINT = 'https://texttospeech.googleapis.com/v1/text:synthesize';
 // O Google aceita até 5000 bytes por pedido: fica margem para não falhar
@@ -29,7 +30,7 @@ const isEnabled = () => Boolean(settings().ttsApiKey);
 const monthKey = (date = new Date()) => date.toISOString().slice(0, 7);
 
 /** Texto lido: "João, capítulo 3." seguido dos versículos. */
-const chapterScript = (found) => [`${found.book.name}, capítulo ${found.chapter}.`, ...found.verses.map((v) => v.text)];
+const chapterScript = (found) => [tr('{0}, capítulo {1}.', found.book.name, found.chapter), ...found.verses.map((v) => v.text)];
 
 /** Junta os trechos em pedidos de até `limit` bytes, sem cortar versículos (só os enormes, entre palavras). */
 const splitForSynthesis = (parts, limit = CHUNK_BYTES) => {
@@ -88,7 +89,7 @@ const planParts = (script) => {
 
 const findChapter = (bookId, chapter) => {
   const found = getChapter(bookId, chapter);
-  if (!found) throw new ValidationError('Livro ou capítulo inválido.');
+  if (!found) throw new ValidationError(tr('Livro ou capítulo inválido.'));
   return found;
 };
 
@@ -115,7 +116,7 @@ const synthesizeChunk = async (text, fetchImpl, attempt = 1) => {
     if (attempt < 2 && transient(error)) return synthesizeChunk(text, fetchImpl, attempt + 1);
     if (error instanceof TtsUnavailableError) throw error;
     console.error('Voz do Google não respondeu:', error?.name || '', error?.message || error);
-    throw new TtsUnavailableError('A voz não está disponível agora.', 'TTS_FAILED');
+    throw new TtsUnavailableError(tr('A voz não está disponível agora.'), 'TTS_FAILED');
   }
 };
 
@@ -126,7 +127,7 @@ const synthesizeOnce = async (text, fetchImpl) => {
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': ttsApiKey },
     body: JSON.stringify({
       input: { text },
-      voice: { languageCode: 'pt-BR', name: ttsVoice },
+      voice: { languageCode: locale(), name: ttsVoice },
       audioConfig: { audioEncoding: 'MP3', ...(ttsSpeakingRate && { speakingRate: ttsSpeakingRate }) },
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -135,12 +136,12 @@ const synthesizeOnce = async (text, fetchImpl) => {
     let detail = '';
     try { detail = (await response.json())?.error?.message || ''; } catch { /* sem corpo */ }
     console.error(`Voz do Google respondeu ${response.status}: ${detail}`);
-    const error = new TtsUnavailableError('A voz não está disponível agora.', 'TTS_FAILED');
+    const error = new TtsUnavailableError(tr('A voz não está disponível agora.'), 'TTS_FAILED');
     error.retry = response.status === 429 || response.status >= 500;
     throw error;
   }
   const data = await response.json();
-  if (!data?.audioContent) throw new TtsUnavailableError('A voz não está disponível agora.', 'TTS_FAILED');
+  if (!data?.audioContent) throw new TtsUnavailableError(tr('A voz não está disponível agora.'), 'TTS_FAILED');
   return Buffer.from(data.audioContent, 'base64');
 };
 
@@ -195,7 +196,7 @@ const record = async (found, voice, part, fetchImpl) => {
   const items = script.slice(start, end);
   const chars = items.join(' ').length;
   if ((await usedThisMonth()) + chars > settings().ttsMonthlyChars) {
-    throw new TtsUnavailableError('O limite de leituras com voz deste mês acabou.', 'TTS_LIMIT');
+    throw new TtsUnavailableError(tr('O limite de leituras com voz deste mês acabou.'), 'TTS_LIMIT');
   }
 
   const audio = Buffer.concat(await synthesizeAll(splitForSynthesis(items), fetchImpl));
@@ -218,9 +219,9 @@ const getChapterAudio = async (bookId, chapter, { part = 0, fetchImpl = fetch } 
   const found = findChapter(bookId, chapter);
   const index = Number(part);
   if (!Number.isInteger(index) || index < 0 || index >= planParts(chapterScript(found)).length) {
-    throw new ValidationError('Parte do capítulo inválida.');
+    throw new ValidationError(tr('Parte do capítulo inválida.'));
   }
-  if (!isEnabled()) throw new TtsUnavailableError('A voz do servidor não está ligada.', 'TTS_OFF');
+  if (!isEnabled()) throw new TtsUnavailableError(tr('A voz do servidor não está ligada.'), 'TTS_OFF');
 
   const voice = settings().ttsVoice;
   const prisma = getPrismaClient();

@@ -7,6 +7,7 @@ const { requireChurch } = require('../../shared/utils/church.util');
 const { NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { mentionedIds, keepOnly, plainText } = require('../../shared/utils/mentions');
 const spaces = require('../../shared/utils/spaces.util');
+const { perLang, tr, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 const MAX_TAGS = 10;
@@ -59,7 +60,7 @@ const validTargets = async (user, raw) => {
   return ids.filter((id) => allowed.includes(id));
 };
 
-const WHAT = { foto: 'numa foto', post: 'numa publicação', video: 'num vídeo', story: 'no story' };
+const WHAT = { foto: 'numa foto', post: trKey('numa publicação'), video: trKey('num vídeo'), story: 'no story' };
 const LINK = { post: 'tag_post', video: 'tag_video', story: 'story' };
 
 /**
@@ -80,15 +81,15 @@ const tagOn = async (user, kind, refId, raw, { photo = false, label = '' } = {})
   }
   const what = kind === 'post' && photo ? WHAT.foto : WHAT[kind];
   for (const t of made) {
-    await notifyUser(t.userId, {
+    await notifyUser(t.userId, perLang(() => ({
       type: 'tag',
-      title: `${user.name} marcou você ${what}`,
-      body: preview(label) || 'Toque para ver na Fourux',
+      title: tr('{0} marcou você {1}', user.name, what),
+      body: preview(label) || tr('Toque para ver na Fourux'),
       linkId: refId,
       linkType: LINK[kind],
       push: true,
       tag: `tag-${refId}`,
-    });
+    })));
   }
   return made;
 };
@@ -100,8 +101,8 @@ const TAGS_INCLUDE = { select: { id: true, user: { select: { id: true, name: tru
 /** Tirar a marcação: quem foi marcado ou quem marcou. */
 const untag = async (user, id) => {
   const tag = await prisma().tag.findUnique({ where: { id: String(id) }, select: { id: true, userId: true, byId: true } });
-  if (!tag) throw new NotFoundError('Marcação não encontrada');
-  if (tag.userId !== user.id && tag.byId !== user.id) throw new ForbiddenError('Só quem foi marcado (ou quem marcou) pode tirar a marcação');
+  if (!tag) throw new NotFoundError(tr('Marcação não encontrada'));
+  if (tag.userId !== user.id && tag.byId !== user.id) throw new ForbiddenError(tr('Só quem foi marcado (ou quem marcou) pode tirar a marcação'));
   await prisma().tag.deleteMany({ where: { id: tag.id } });
   return { removed: true };
 };
@@ -149,16 +150,16 @@ const prepareMentions = async (user, text) => {
 };
 
 /** Avisa quem foi mencionado num comentário (menos quem já recebe o aviso de comentário). */
-const notifyMentions = async (user, ids, { skip = [], text, linkId, linkType, where = 'num comentário' }) => {
+const notifyMentions = async (user, ids, { skip = [], text, linkId, linkType, where = tr('num comentário') }) => {
   for (const userId of ids.filter((id) => !skip.includes(id))) {
-    await notifyUser(userId, {
+    await notifyUser(userId, perLang(() => ({
       type: 'mention',
-      title: `${user.name} mencionou você ${where}`,
+      title: tr('{0} mencionou você {1}', user.name, where),
       body: preview(plainText(text)),
       linkId,
       linkType,
       push: true,
-    });
+    })));
   }
 };
 

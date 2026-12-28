@@ -9,7 +9,7 @@ import { celebrate, shake } from '../lib/motion';
 import { NO_TITLE, titlesFor } from '../lib/cargoTitles';
 import CargoTitleOptions from '../components/CargoTitleOptions';
 import GenderChoice from '../components/GenderChoice';
-import { tr, trx } from '../lib/i18n';
+import { tr, trx, lang } from '../lib/i18n';
 
 // Mesma regra do backend
 const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -53,7 +53,7 @@ const InviteRegister: React.FC = () => {
     setLoading(true);
     try {
       const { congregationId, ...rest } = form;
-      const res = await api.registerByInvite(code, { ...rest, ...(congregationId && { congregationId }), ...(por && { por }) });
+      const res = await api.registerByInvite(code, { ...rest, language: lang, ...(congregationId && { congregationId }), ...(por && { por }) });
       login(res.data.user, res.data.token);
       celebrate(submitRef.current);
       UIkit.notification({ message: tr('Bem-vindo à {0}!', church?.name || tr('comunidade')), status: 'success', pos: 'top-right' });

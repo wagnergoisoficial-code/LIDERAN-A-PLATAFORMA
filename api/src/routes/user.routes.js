@@ -7,11 +7,13 @@ const avatarRoute = require('./user.profile.avatar');
 const socialLinksRoute = require('./user.social-links');
 const achievementsRoute = require('./user.achievements');
 const blockRoute = require('./user.block');
+const languageRoute = require('./user.language');
 
 // User Routes aggregator
 // Rotas fixas (/blocked, /profile, /social-links) vêm antes de /:id para não serem capturadas por ela.
 const userRoutes = express.Router();
 
+userRoutes.use('/', languageRoute);
 userRoutes.use('/', getAllUsersRoute);
 userRoutes.use('/', createUserRoute);
 userRoutes.use('/', blockRoute);

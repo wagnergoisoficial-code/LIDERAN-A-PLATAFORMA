@@ -1,4 +1,5 @@
 // User Controller - HTTP layer
+const { tr } = require('../../../shared/i18n');
 class UserController {
   constructor(userService) {
     this.userService = userService;
@@ -57,7 +58,7 @@ class UserController {
 
       res.status(200).json({
         success: true,
-        message: 'Perfil atualizado',
+        message: tr('Perfil atualizado'),
         data: profile,
       });
     } catch (error) {
@@ -68,14 +69,14 @@ class UserController {
   async updateProfileAvatar(req, res, next) {
     try {
       if (!req.uploadedImageUrl) {
-        return res.status(400).json({ success: false, message: 'Nenhuma imagem enviada' });
+        return res.status(400).json({ success: false, message: tr('Nenhuma imagem enviada') });
       }
 
       const profile = await this.userService.updateProfile(req.user.id, { profileImage: req.uploadedImageUrl });
 
       res.status(200).json({
         success: true,
-        message: 'Avatar atualizado com sucesso',
+        message: tr('Avatar atualizado com sucesso'),
         data: profile,
       });
     } catch (error) {
@@ -93,7 +94,7 @@ class UserController {
 
       res.status(201).json({
         success: true,
-        message: 'Rede social adicionada',
+        message: tr('Rede social adicionada'),
         data: link,
       });
     } catch (error) {
@@ -124,7 +125,7 @@ class UserController {
 
       res.status(200).json({
         success: true,
-        message: 'Rede social removida',
+        message: tr('Rede social removida'),
       });
     } catch (error) {
       next(error);
@@ -156,7 +157,7 @@ class UserController {
 
       res.status(201).json({
         success: true,
-        message: 'Usuário criado com sucesso',
+        message: tr('Usuário criado com sucesso'),
         data: user,
       });
     } catch (error) {
@@ -172,7 +173,7 @@ class UserController {
 
       res.status(200).json({
         success: true,
-        message: 'Usuário bloqueado',
+        message: tr('Usuário bloqueado'),
       });
     } catch (error) {
       next(error);
@@ -187,7 +188,7 @@ class UserController {
 
       res.status(200).json({
         success: true,
-        message: 'Usuário desbloqueado',
+        message: tr('Usuário desbloqueado'),
       });
     } catch (error) {
       next(error);

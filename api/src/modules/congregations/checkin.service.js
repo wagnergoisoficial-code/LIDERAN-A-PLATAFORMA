@@ -7,6 +7,7 @@ const config = require('../../config/environment');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { attendanceScope } = require('./congregation.service');
 const points = require('../points/points.service');
+const { tr } = require('../../shared/i18n');
 
 const WINDOW_MS = 30 * 1000;
 // A chamada só aceita presenças por QR perto do dia do encontro (o dia é guardado à meia-noite UTC)
@@ -15,7 +16,7 @@ const DAY_TOLERANCE_MS = 36 * 60 * 60 * 1000;
 const prisma = () => getPrismaClient();
 
 const sign = (rollCallId, window) =>
-  crypto.createHmac('sha256', `${config.jwt.secret}:presenca-qr`).update(`${rollCallId}:${window}`).digest('base64url').slice(0, 22);
+  crypto.createHmac('sha256', tr('{0}:presenca-qr', config.jwt.secret)).update(`${rollCallId}:${window}`).digest('base64url').slice(0, 22);
 
 const windowAt = (now) => Math.floor(now / WINDOW_MS);
 
@@ -36,7 +37,7 @@ const validToken = (rollCallId, token, now = Date.now()) => {
 // e confirmar (o QR já terá mudado quando terminar de entrar)
 const TICKET_MS = 15 * 60 * 1000;
 const ticketSig = (rollCallId, expiresAt) =>
-  crypto.createHmac('sha256', `${config.jwt.secret}:presenca-bilhete`).update(`${rollCallId}:${expiresAt}`).digest('base64url').slice(0, 27);
+  crypto.createHmac('sha256', tr('{0}:presenca-bilhete', config.jwt.secret)).update(`${rollCallId}:${expiresAt}`).digest('base64url').slice(0, 27);
 
 // Bilhete de 15 minutos para uma chamada (também usado pelo QR fixo da porta)
 const ticketFor = (rollCallId, now = Date.now()) => {
@@ -46,9 +47,9 @@ const ticketFor = (rollCallId, now = Date.now()) => {
 
 const issueTicket = async (rollCallId, token, now = Date.now()) => {
   const id = String(rollCallId || '');
-  if (!validToken(id, token, now)) throw new ValidationError('Este QR já mudou. Aponte a câmera de novo para a tela da secretaria.');
+  if (!validToken(id, token, now)) throw new ValidationError(tr('Este QR já mudou. Aponte a câmera de novo para a tela da secretaria.'));
   const call = await prisma().rollCall.findUnique({ where: { id }, select: { id: true, date: true } });
-  if (!call || !isNearToday(call.date, now)) throw new NotFoundError('Chamada não encontrada');
+  if (!call || !isNearToday(call.date, now)) throw new NotFoundError(tr('Chamada não encontrada'));
   return ticketFor(call.id, now);
 };
 
@@ -66,10 +67,10 @@ const validTicket = (rollCallId, ticket, now = Date.now()) => {
 const callForTicket = async (rollCallId, { ticket, token } = {}, now = Date.now()) => {
   const id = String(rollCallId || '');
   if (!validTicket(id, ticket, now) && !validToken(id, token, now)) {
-    throw new ValidationError('Este QR já mudou. Aponte a câmera de novo para a tela da secretaria.');
+    throw new ValidationError(tr('Este QR já mudou. Aponte a câmera de novo para a tela da secretaria.'));
   }
   const call = await prisma().rollCall.findUnique({ where: { id }, select: { id: true, date: true, title: true, churchId: true, congregationId: true } });
-  if (!call || !isNearToday(call.date, now)) throw new NotFoundError('Chamada não encontrada');
+  if (!call || !isNearToday(call.date, now)) throw new NotFoundError(tr('Chamada não encontrada'));
   return call;
 };
 
@@ -85,8 +86,8 @@ const qrToken = async (user, rollCallId, now = Date.now()) => {
       visitors: { where: { status: { not: 'rejected' } }, select: { id: true, name: true, invitedByText: true }, orderBy: { createdAt: 'asc' } },
     },
   });
-  if (!call) throw new NotFoundError('Chamada não encontrada');
-  if (!isNearToday(call.date, now)) throw new ValidationError('O QR só funciona no dia do encontro. Crie a chamada de hoje.');
+  if (!call) throw new NotFoundError(tr('Chamada não encontrada'));
+  if (!isNearToday(call.date, now)) throw new ValidationError(tr('O QR só funciona no dia do encontro. Crie a chamada de hoje.'));
   const window = windowAt(now);
   return {
     token: sign(call.id, window),
@@ -104,13 +105,13 @@ const checkIn = async (user, rollCallId, token, now = Date.now(), ticket = null)
     where: { id: String(rollCallId), churchId: user.churchId || '__sem_comunidade__' },
     select: { id: true, title: true, date: true, congregationId: true, congregation: { select: { name: true } } },
   });
-  if (!call) throw new NotFoundError('Esta chamada não é da sua comunidade');
+  if (!call) throw new NotFoundError(tr('Esta chamada não é da sua comunidade'));
   if (!validToken(call.id, token, now) && !validTicket(call.id, ticket, now)) {
-    throw new ValidationError('Este QR já mudou. Aponte a câmera de novo para a tela da secretaria.');
+    throw new ValidationError(tr('Este QR já mudou. Aponte a câmera de novo para a tela da secretaria.'));
   }
-  if (!isNearToday(call.date, now)) throw new ValidationError('Esta chamada já terminou');
+  if (!isNearToday(call.date, now)) throw new ValidationError(tr('Esta chamada já terminou'));
   if (call.congregationId && call.congregationId !== user.congregationId) {
-    throw new ForbiddenError(`Esta chamada é só da ${call.congregation?.name || 'outra igreja'}. Fale com a secretaria.`);
+    throw new ForbiddenError(tr('Esta chamada é só da {0}. Fale com a secretaria.', call.congregation?.name || 'outra igreja'));
   }
 
   const existing = await prisma().rollCallPresence.findUnique({ where: { rollCallId_userId: { rollCallId: call.id, userId: user.id } } });

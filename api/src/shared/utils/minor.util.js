@@ -1,10 +1,11 @@
 // Proteção de menores: é menor quem tem menos de 18 anos (pela data de nascimento;
 // sem data, usa-se a idade registada; sem nenhuma das duas, a pessoa conta como adulta).
+const { trKey } = require('../i18n');
 const MINOR_AGE = 18;
 // A partir desta idade o jovem cria a conta sozinho (convite ou QR do culto). Abaixo dela,
 // o líder cadastra com o responsável: nos EUA, dados de menores de 13 pedem o consentimento dos pais.
 const SELF_SIGNUP_MIN_AGE = 13;
-const UNDER_SELF_SIGNUP_MESSAGE = 'Menores de 13 anos são cadastrados pelo líder da comunidade, com a autorização dos pais. Fale com o seu líder.';
+const UNDER_SELF_SIGNUP_MESSAGE = trKey('Menores de 13 anos são cadastrados pelo líder da comunidade, com a autorização dos pais. Fale com o seu líder.');
 
 const ageFrom = (birthDate, now = new Date()) => {
   const birth = new Date(birthDate);

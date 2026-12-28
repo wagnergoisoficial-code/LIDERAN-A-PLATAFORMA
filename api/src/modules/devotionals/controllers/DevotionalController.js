@@ -1,4 +1,5 @@
 const CreateDevotionalDto = require('../dtos/CreateDevotionalDto');
+const { tr } = require('../../../shared/i18n');
 
 class DevotionalController {
   constructor(devotionalService) {
@@ -14,7 +15,7 @@ class DevotionalController {
 
       res.status(201).json({
         success: true,
-        message: 'Devocional publicado',
+        message: tr('Devocional publicado'),
         data: devotional,
       });
     } catch (error) {
@@ -37,7 +38,7 @@ class DevotionalController {
 
       res.status(200).json({
         success: true,
-        message: 'Devocional marcado como inativo',
+        message: tr('Devocional marcado como inativo'),
         data: devotional,
       });
     } catch (error) {
@@ -51,7 +52,7 @@ class DevotionalController {
 
       res.status(200).json({
         success: true,
-        message: 'Devocional reativado com sucesso',
+        message: tr('Devocional reativado com sucesso'),
         data: devotional,
       });
     } catch (error) {
@@ -62,7 +63,7 @@ class DevotionalController {
   async deleteDevotional(req, res, next) {
     try {
       await this.devotionalService.deleteDevotional(req.params.id, req.user);
-      res.status(200).json({ success: true, message: 'Devocional excluído' });
+      res.status(200).json({ success: true, message: tr('Devocional excluído') });
     } catch (error) {
       next(error);
     }

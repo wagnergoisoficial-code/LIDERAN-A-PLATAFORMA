@@ -1,8 +1,9 @@
 const ValidationUtil = require('../../../shared/utils/validation.util');
 const { ValidationError } = require('../../../shared/errors/AppError');
 const { isUploadUrl } = require('../../../shared/utils/url.util');
+const { tr, trKey } = require('../../../shared/i18n');
 
-const VALID_DAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const VALID_DAYS = ['domingo', 'segunda', trKey('terça'), 'quarta', 'quinta', 'sexta', trKey('sábado')];
 
 class CreateChurchDto {
   constructor(data = {}) {
@@ -15,19 +16,19 @@ class CreateChurchDto {
 
   validate() {
     if (ValidationUtil.isEmpty(this.name)) {
-      throw new ValidationError('Informe o nome da comunidade');
+      throw new ValidationError(tr('Informe o nome da comunidade'));
     }
 
     if (this.name.length < 2) {
-      throw new ValidationError('O nome da comunidade deve ter pelo menos 2 caracteres');
+      throw new ValidationError(tr('O nome da comunidade deve ter pelo menos 2 caracteres'));
     }
 
     if (this.imageUrl && !isUploadUrl(this.imageUrl)) {
-      throw new ValidationError('Imagem da comunidade inválida');
+      throw new ValidationError(tr('Imagem da comunidade inválida'));
     }
 
     if (this.cultosDias && this.cultosDias.some((dia) => !VALID_DAYS.includes(dia))) {
-      throw new ValidationError('Dia de culto inválido');
+      throw new ValidationError(tr('Dia de culto inválido'));
     }
 
     return true;

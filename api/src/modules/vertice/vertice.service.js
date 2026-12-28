@@ -6,6 +6,7 @@ const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared
 const { requireChurch, canManageChurch, hasCargo } = require('../../shared/utils/church.util');
 const { notifyChurch, preview } = require('../../shared/utils/notifier');
 const points = require('../points/points.service');
+const { locale, perLang, tr } = require('../../shared/i18n');
 
 const DAY = 24 * 60 * 60 * 1000;
 const VOTING_DAYS = 7;
@@ -18,20 +19,20 @@ const prisma = () => getPrismaClient();
 
 const text = (value, { min = 0, max, label }) => {
   const clean = typeof value === 'string' ? value.trim().replace(/\s+\n/g, '\n') : '';
-  if (clean.length < min) throw new ValidationError(min > 1 ? `${label}: escreva pelo menos ${min} letras` : `Escreva ${label.toLowerCase()}`);
-  if (clean.length > max) throw new ValidationError(`${label}: no máximo ${max} letras`);
+  if (clean.length < min) throw new ValidationError(min > 1 ? tr('{0}: escreva pelo menos {1} letras', label, min) : tr('Escreva {0}', label.toLowerCase()));
+  if (clean.length > max) throw new ValidationError(tr('{0}: no máximo {1} letras', label, max));
   return clean || null;
 };
 
 const churchOf = async (user) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, name: true, leaderID: true } });
-  if (!church) throw new NotFoundError('Comunidade não encontrada');
+  if (!church) throw new NotFoundError(tr('Comunidade não encontrada'));
   return church;
 };
 
 const verticeChurch = async (user) => {
   const church = await churchOf(user);
-  if (!hasCargo(user, church, 'vertice')) throw new ForbiddenError('Só o Vértice e a liderança publicam aqui');
+  if (!hasCargo(user, church, 'vertice')) throw new ForbiddenError(tr('Só o Vértice e a liderança publicam aqui'));
   return church;
 };
 
@@ -79,33 +80,33 @@ const listIdeas = async (user, now = Date.now()) => {
 
 const createIdea = async (user, body = {}, now = Date.now()) => {
   const church = await verticeChurch(user);
-  const title = text(body.title, { min: 5, max: 100, label: 'A ideia' });
-  const description = text(body.description, { max: 1000, label: 'A explicação' });
+  const title = text(body.title, { min: 5, max: 100, label: tr('A ideia') });
+  const description = text(body.description, { max: 1000, label: tr('A explicação') });
   const open = await prisma().idea.count({ where: { churchId: church.id, createdById: user.id, status: 'open', votingEndsAt: { gt: new Date(now) } } });
-  if (open >= MAX_OPEN_IDEAS) throw new ValidationError(`Você já tem ${MAX_OPEN_IDEAS} ideias em votação. Espere uma terminar.`);
+  if (open >= MAX_OPEN_IDEAS) throw new ValidationError(tr('Você já tem {0} ideias em votação. Espere uma terminar.', MAX_OPEN_IDEAS));
 
   const idea = await prisma().idea.create({
     data: { title, description, votingEndsAt: new Date(now + VOTING_DAYS * DAY), createdById: user.id, churchId: church.id },
     include: IDEA_INCLUDE,
   });
-  await notifyChurch(church.id, user.id, {
-    type: 'idea', title: `Ideia do Vértice: ${title}`, body: 'Vote Sim ou Não. A votação fica aberta 7 dias.', linkId: idea.id, linkType: 'idea',
-  });
+  await notifyChurch(church.id, user.id, perLang(() => ({
+    type: 'idea', title: tr('Ideia do Vértice: {0}', title), body: tr('Vote Sim ou Não. A votação fica aberta 7 dias.'), linkId: idea.id, linkType: 'idea',
+  })));
   return formatIdea(idea, user.id, now);
 };
 
 const findIdea = async (user, id) => {
   const church = await churchOf(user);
   const idea = await prisma().idea.findFirst({ where: { id: String(id || ''), churchId: church.id }, include: IDEA_INCLUDE });
-  if (!idea) throw new NotFoundError('Ideia não encontrada');
+  if (!idea) throw new NotFoundError(tr('Ideia não encontrada'));
   return { church, idea };
 };
 
 /** Sim (true) ou Não (false); pode mudar o voto enquanto a votação estiver aberta. */
 const vote = async (user, id, value, now = Date.now()) => {
-  if (typeof value !== 'boolean') throw new ValidationError('Vote Sim ou Não');
+  if (typeof value !== 'boolean') throw new ValidationError(tr('Vote Sim ou Não'));
   const { idea } = await findIdea(user, id);
-  if (!isOpen(idea, now)) throw new ValidationError('A votação desta ideia já terminou');
+  if (!isOpen(idea, now)) throw new ValidationError(tr('A votação desta ideia já terminou'));
   await prisma().ideaVote.upsert({
     where: { ideaId_userId: { ideaId: idea.id, userId: user.id } },
     update: { value },
@@ -119,28 +120,28 @@ const vote = async (user, id, value, now = Date.now()) => {
 /** A liderança responde: "Vai acontecer" (yes) ou "Agora não" (no), com uma frase para todos. */
 const decide = async (user, id, body = {}, now = Date.now()) => {
   const { church, idea } = await findIdea(user, id);
-  if (!canManageChurch(user, church)) throw new ForbiddenError('Só a liderança responde às ideias');
-  if (!['yes', 'no'].includes(body.status)) throw new ValidationError('Escolha "Vai acontecer" ou "Agora não"');
-  const note = text(body.note, { max: 300, label: 'A resposta' });
+  if (!canManageChurch(user, church)) throw new ForbiddenError(tr('Só a liderança responde às ideias'));
+  if (!['yes', 'no'].includes(body.status)) throw new ValidationError(tr('Escolha "Vai acontecer" ou "Agora não"'));
+  const note = text(body.note, { max: 300, label: tr('A resposta') });
   const updated = await prisma().idea.update({
     where: { id: idea.id },
     data: { status: body.status, decisionNote: note, decidedAt: new Date(now) },
     include: IDEA_INCLUDE,
   });
-  await notifyChurch(church.id, user.id, {
+  await notifyChurch(church.id, user.id, perLang(() => ({
     type: 'idea',
-    title: body.status === 'yes' ? `Vai acontecer: ${idea.title}` : `Ideia do Vértice: ${idea.title} (agora não)`,
-    body: note ? preview(note) : 'Veja a resposta da liderança.',
+    title: body.status === 'yes' ? tr('Vai acontecer: {0}', idea.title) : tr('Ideia do Vértice: {0} (agora não)', idea.title),
+    body: note ? preview(note) : tr('Veja a resposta da liderança.'),
     linkId: idea.id,
     linkType: 'idea',
-  });
+  })));
   return formatIdea(updated, user.id, now);
 };
 
 /** Quem escreveu ou a liderança apagam. */
 const removeIdea = async (user, id) => {
   const { church, idea } = await findIdea(user, id);
-  if (idea.createdById !== user.id && !canManageChurch(user, church)) throw new ForbiddenError('Só quem escreveu ou a liderança apagam');
+  if (idea.createdById !== user.id && !canManageChurch(user, church)) throw new ForbiddenError(tr('Só quem escreveu ou a liderança apagam'));
   await prisma().idea.delete({ where: { id: idea.id } });
 };
 
@@ -159,12 +160,12 @@ const activeHighlight = async (user, now = Date.now()) => {
 
 const createHighlight = async (user, body = {}, now = Date.now()) => {
   const church = await verticeChurch(user);
-  const content = text(body.content, { min: 3, max: 400, label: 'O texto' });
+  const content = text(body.content, { min: 3, max: 400, label: tr('O texto') });
   const color = COLORS.includes(body.color) ? body.color : COLORS[0];
   const current = await prisma().verticeHighlight.findFirst({ where: { churchId: church.id, expiresAt: { gt: new Date(now) } }, select: { expiresAt: true } });
   if (current) {
-    const until = new Date(current.expiresAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/New_York' });
-    throw new ValidationError(`Já há um post especial no ar até ${until}. Só um de cada vez.`);
+    const until = new Date(current.expiresAt).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', timeZone: 'America/New_York' });
+    throw new ValidationError(tr('Já há um post especial no ar até {0}. Só um de cada vez.', until));
   }
   const h = await prisma().verticeHighlight.create({
     data: { content, color, expiresAt: new Date(now + HIGHLIGHT_DAYS * DAY), createdById: user.id, churchId: church.id },
@@ -177,8 +178,8 @@ const createHighlight = async (user, body = {}, now = Date.now()) => {
 const endHighlight = async (user, id, now = Date.now()) => {
   const church = await churchOf(user);
   const h = await prisma().verticeHighlight.findFirst({ where: { id: String(id || ''), churchId: church.id } });
-  if (!h) throw new NotFoundError('Post especial não encontrado');
-  if (h.createdById !== user.id && !canManageChurch(user, church)) throw new ForbiddenError('Só quem escreveu ou a liderança tiram o post');
+  if (!h) throw new NotFoundError(tr('Post especial não encontrado'));
+  if (h.createdById !== user.id && !canManageChurch(user, church)) throw new ForbiddenError(tr('Só quem escreveu ou a liderança tiram o post'));
   await prisma().verticeHighlight.update({ where: { id: h.id }, data: { expiresAt: new Date(now) } });
 };
 

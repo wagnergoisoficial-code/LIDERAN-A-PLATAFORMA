@@ -2,6 +2,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const resets = require('../modules/auth/password-reset.service');
+const { tr, trKey } = require('../shared/i18n');
 
 // Recuperar a senha: a liderança gera o link; o jovem abre o link e cria a senha nova (sem estar logado)
 const router = express.Router();
@@ -15,7 +16,7 @@ const publicLimiter = rateLimit({
   limit: 30,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: tooMany('Muitas tentativas. Espere 15 minutos e tente de novo.'),
+  message: tooMany(trKey('Muitas tentativas. Espere 15 minutos e tente de novo.')),
 });
 
 router.post('/link/:userId', authMiddleware, handle(async (req, res) => {
@@ -25,7 +26,7 @@ router.get('/check', publicLimiter, handle(async (req, res) => {
   res.json({ success: true, data: await resets.check(req.query.t) });
 }));
 router.post('/use', publicLimiter, handle(async (req, res) => {
-  res.json({ success: true, data: await resets.use(req.body?.token, req.body?.password), message: 'Senha nova criada' });
+  res.json({ success: true, data: await resets.use(req.body?.token, req.body?.password), message: tr('Senha nova criada') });
 }));
 
 module.exports = router;

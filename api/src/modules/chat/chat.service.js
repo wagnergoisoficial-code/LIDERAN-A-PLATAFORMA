@@ -2,8 +2,9 @@ const { getPrismaClient } = require('../../config/database');
 const { NotFoundError, ValidationError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, assertSameChurch, isLeaderOrAdmin } = require('../../shared/utils/church.util');
 const { churchHasMinors } = require('../../shared/utils/minor.util');
+const { tr, trKey } = require('../../shared/i18n');
 
-const PROTECTED_MESSAGE = 'Há menores de idade nesta comunidade: as mensagens do chat não podem ser apagadas.';
+const PROTECTED_MESSAGE = trKey('Há menores de idade nesta comunidade: as mensagens do chat não podem ser apagadas.');
 
 const MAX_LENGTH = 500;
 const USER_SELECT = { id: true, name: true, profileImage: true };
@@ -17,8 +18,8 @@ class ChatService {
     const churchId = requireChurch(user);
     const text = typeof content === 'string' ? content.trim() : '';
 
-    if (!text) throw new ValidationError('Escreva uma mensagem');
-    if (text.length > MAX_LENGTH) throw new ValidationError(`A mensagem pode ter no máximo ${MAX_LENGTH} caracteres`);
+    if (!text) throw new ValidationError(tr('Escreva uma mensagem'));
+    if (text.length > MAX_LENGTH) throw new ValidationError(tr('A mensagem pode ter no máximo {0} caracteres', MAX_LENGTH));
 
     return this.prisma.message.create({
       data: { userId: user.id, churchId, content: text },
@@ -59,13 +60,13 @@ class ChatService {
   async deleteMessage(messageId, user) {
     const message = await this.prisma.message.findUnique({ where: { id: messageId } });
 
-    if (!message || message.hiddenAt) throw new NotFoundError('Mensagem não encontrada');
+    if (!message || message.hiddenAt) throw new NotFoundError(tr('Mensagem não encontrada'));
 
-    assertSameChurch(user, message.churchId, 'Mensagem não encontrada');
+    assertSameChurch(user, message.churchId, tr('Mensagem não encontrada'));
 
     const isAuthor = message.userId === user.id;
     if (!isAuthor && !isLeaderOrAdmin(user)) {
-      throw new ForbiddenError('Você só pode apagar as suas mensagens');
+      throw new ForbiddenError(tr('Você só pode apagar as suas mensagens'));
     }
     if (isAuthor && (await churchHasMinors(this.prisma, message.churchId))) {
       throw new ForbiddenError(PROTECTED_MESSAGE);

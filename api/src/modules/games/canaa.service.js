@@ -14,6 +14,7 @@ const push = require('../push/push.service');
 const { atHour } = require('../engage/challenge.service');
 const R = require('../../../../public/jogos/canaa/regras');
 const Cpu = require('../../../../public/jogos/canaa/cpu');
+const { perLang, tr, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
@@ -27,14 +28,14 @@ const CARDS_A_WEEK = 3;         // para uma igreja com postos altos não ganhar 
 const MIN_NIGHTS = 3;           // jogadas para ganhar os pontos da vitória
 const HONRA = { noite: 5, vitoria: 10 };
 const MASCOTS = ['leao', 'aguia', 'cordeiro', 'peixe'];
-const KINGS = [{ name: 'Rei de Hazor' }, { name: 'Rei de Laquis' }];
+const KINGS = [{ name: trKey('Rei de Hazor') }, { name: trKey('Rei de Laquis') }];
 // Cada semana as igrejas trocam de canto, para ninguém ficar sempre com o melhor lugar
 const HOMES = [['aco', 'dib', 'bas', 'gaz'], ['dib', 'aco', 'gaz', 'bas'], ['bas', 'gaz', 'aco', 'dib'], ['gaz', 'bas', 'dib', 'aco']];
 const RULES = { final: true, davi: true, arca: true, noticias: true };
 const NO_HANDS = [-1, -1, -1, -1]; // sem alianças nesta versão
 
 const parse = (text, fallback) => { try { return JSON.parse(text); } catch { return fallback; } };
-const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'Jovem';
+const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || tr('Jovem');
 const addDays = (day, n) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 
 /* ─── Relógio ────────────────────────────────────────────────── */
@@ -96,12 +97,12 @@ const winnerOf = (state) => {
 
 const notify = async (war, userIds, night) => {
   const last = night === NIGHTS;
-  await push.sendToUsers(userIds, {
-    title: last ? 'Acabou a semana em Canaã' : 'A noite passou em Canaã',
-    body: last ? 'Veja quem ficou com o mapa.' : `Veja o que aconteceu na noite ${night} e faça a jogada de amanhã.`,
+  await push.sendToUsers(userIds, perLang(() => ({
+    title: last ? tr('Acabou a semana em Canaã') : tr('A noite passou em Canaã'),
+    body: last ? tr('Veja quem ficou com o mapa.') : tr('Veja o que aconteceu na noite {0} e faça a jogada de amanhã.', night),
     url: '/jogos/canaa/index.html',
     tag: 'canaa',
-  });
+  })));
 };
 
 /** Faz passar as noites cuja hora já chegou. Pode ser chamada por vários celulares ao mesmo tempo: só uma vale. */
@@ -166,25 +167,25 @@ async function begin({ churchId, createdById, teams, hour, startsOn, repeat, now
 }
 const start = async (user, { teamA, teamB, hour, repeat } = {}, { now = new Date() } = {}) => {
   const churchId = requireChurch(user);
-  if (!isLeaderOrAdmin(user)) throw new ForbiddenError('Só a liderança começa uma temporada');
+  if (!isLeaderOrAdmin(user)) throw new ForbiddenError(tr('Só a liderança começa uma temporada'));
   const open = await current(churchId, now);
-  if (open && !open.finishedAt) throw new ValidationError('Já existe uma temporada em andamento');
+  if (open && !open.finishedAt) throw new ValidationError(tr('Já existe uma temporada em andamento'));
   const h = Number(hour);
-  if (!Number.isInteger(h) || h < HOURS[0] || h > HOURS[1]) throw new ValidationError('Escolha uma hora entre 18h e 22h');
+  if (!Number.isInteger(h) || h < HOURS[0] || h > HOURS[1]) throw new ValidationError(tr('Escolha uma hora entre 18h e 22h'));
   const { teams } = await teamsFor(churchId);
   const pair = [teamA, teamB].map((id) => teams.find((t) => t.id === String(id)));
-  if (!pair[0] || !pair[1] || pair[0].id === pair[1].id) throw new ValidationError('Escolha duas igrejas diferentes');
+  if (!pair[0] || !pair[1] || pair[0].id === pair[1].id) throw new ValidationError(tr('Escolha duas igrejas diferentes'));
   const startsOn = firstDay(points.dayOf(now), h, now);
-  if (await prisma().canaaWar.count({ where: { churchId, startsOn } })) throw new ValidationError('Já houve uma temporada começando neste dia. Tente amanhã.');
+  if (await prisma().canaaWar.count({ where: { churchId, startsOn } })) throw new ValidationError(tr('Já houve uma temporada começando neste dia. Tente amanhã.'));
   await begin({ churchId, createdById: user.id, teams: pair, hour: h, startsOn, repeat, now });
   return view(user, { now });
 };
 /** Liga ou desliga o recomeço automático de cada semana. */
 const setRepeat = async (user, repeat, { now = new Date() } = {}) => {
   const churchId = requireChurch(user);
-  if (!isLeaderOrAdmin(user)) throw new ForbiddenError('Só a liderança muda isto');
+  if (!isLeaderOrAdmin(user)) throw new ForbiddenError(tr('Só a liderança muda isto'));
   const war = await current(churchId, now);
-  if (!war) throw new NotFoundError('Ainda não há temporada');
+  if (!war) throw new NotFoundError(tr('Ainda não há temporada'));
   await prisma().canaaWar.updateMany({ where: { id: war.id }, data: { repeat: Boolean(repeat) } });
   return view(user, { now });
 };
@@ -203,25 +204,25 @@ const honorOf = async (userId) => {
 /* ─── Jogar ──────────────────────────────────────────────────── */
 const play = async (user, { land, card = null, night } = {}, { now = new Date() } = {}) => {
   const churchId = requireChurch(user);
-  if (user.role === 'guardian') throw new ForbiddenError('O jogo é para os jovens');
+  if (user.role === 'guardian') throw new ForbiddenError(tr('O jogo é para os jovens'));
   const war = await current(churchId, now);
-  if (!war || war.finishedAt) throw new ValidationError('Não há temporada em andamento');
-  if (Number(night) !== war.night) throw new ValidationError('A noite já passou. Veja o que aconteceu e jogue de novo.');
+  if (!war || war.finishedAt) throw new ValidationError(tr('Não há temporada em andamento'));
+  if (Number(night) !== war.night) throw new ValidationError(tr('A noite já passou. Veja o que aconteceu e jogue de novo.'));
   const side = sideOf(war, teamIdOf(user, await teamsFor(churchId)));
-  if (side < 0) throw new ValidationError(`Esta semana é entre ${war.sides[0].name} e ${war.sides[1].name}.`);
+  if (side < 0) throw new ValidationError(tr('Esta semana é entre {0} e {1}.', war.sides[0].name, war.sides[1].name));
   const t = String(land || '');
   const c = card ? String(card) : null;
-  if (!war.state.terras[t]) throw new ValidationError('Terra inválida');
+  if (!war.state.terras[t]) throw new ValidationError(tr('Terra inválida'));
   if (c) {
-    if (!R.cartasDo(R.posto(await honorOf(user.id))).includes(c)) throw new ValidationError('O seu posto ainda não tem esta carta');
-    if (cardsUsed(war, side).length >= CARDS_A_WEEK) throw new ValidationError(`A sua igreja já usou as ${CARDS_A_WEEK} cartas desta semana`);
-    if (cardsUsed(war, side).includes(c)) throw new ValidationError('A sua igreja já usou esta carta nesta semana');
+    if (!R.cartasDo(R.posto(await honorOf(user.id))).includes(c)) throw new ValidationError(tr('O seu posto ainda não tem esta carta'));
+    if (cardsUsed(war, side).length >= CARDS_A_WEEK) throw new ValidationError(tr('A sua igreja já usou as {0} cartas desta semana', CARDS_A_WEEK));
+    if (cardsUsed(war, side).includes(c)) throw new ValidationError(tr('A sua igreja já usou esta carta nesta semana'));
     const other = await prisma().canaaMove.findFirst({ where: { warId: war.id, night: war.night, side, card: { not: null }, userId: { not: user.id } } });
-    if (other) throw new ValidationError('Alguém da sua igreja já usou a carta desta noite');
+    if (other) throw new ValidationError(tr('Alguém da sua igreja já usou a carta desta noite'));
     const L = war.state.terras[t];
-    if ((c === 'cordao' && L.o !== side) || (c === 'trombetas' && (L.o === side || L.m < 15)) || (c === 'emboscada' && (L.o < 0 || L.o === side)) || (c === 'marcha' && L.o === side)) throw new ValidationError('Esta carta não serve para esta terra');
+    if ((c === 'cordao' && L.o !== side) || (c === 'trombetas' && (L.o === side || L.m < 15)) || (c === 'emboscada' && (L.o < 0 || L.o === side)) || (c === 'marcha' && L.o === side)) throw new ValidationError(tr('Esta carta não serve para esta terra'));
   }
-  if (!R.podeIr(war.state, side, t, c)) throw new ValidationError('Essa terra está longe demais');
+  if (!R.podeIr(war.state, side, t, c)) throw new ValidationError(tr('Essa terra está longe demais'));
   const key = { warId: war.id, night: war.night, userId: user.id };
   await prisma().canaaMove.upsert({ where: { warId_night_userId: key }, create: { ...key, side, land: t, card: c, createdAt: now, updatedAt: now }, update: { side, land: t, card: c, updatedAt: now } });
   return view(user, { now });

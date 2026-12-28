@@ -1,4 +1,5 @@
 const CreateCommentDto = require('../dtos/CreateCommentDto');
+const { tr } = require('../../../shared/i18n');
 
 class CommentController {
   constructor(postService) {
@@ -19,7 +20,7 @@ class CommentController {
 
       res.status(201).json({
         success: true,
-        message: 'Comentário adicionado',
+        message: tr('Comentário adicionado'),
         data: {
           id: comment.id,
           content: comment.content,
@@ -37,7 +38,7 @@ class CommentController {
   async deleteComment(req, res, next) {
     try {
       await this.postService.deleteComment(req.params.id, req.params.commentId, req.user);
-      res.json({ success: true, message: 'Comentário excluído' });
+      res.json({ success: true, message: tr('Comentário excluído') });
     } catch (error) {
       next(error);
     }

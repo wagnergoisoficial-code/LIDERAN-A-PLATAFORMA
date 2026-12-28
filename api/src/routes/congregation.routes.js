@@ -1,6 +1,7 @@
 const express = require('express');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const service = require('../modules/congregations/congregation.service');
+const { tr } = require('../shared/i18n');
 
 // Igrejas da comunidade: a lista e o campeonato são para todos os membros;
 // criar, renomear, apagar e dizer a igreja de cada jovem é da secretaria (e da liderança)
@@ -26,29 +27,29 @@ router.get('/ranking', handle(async (req, res) => {
 
 // O jovem escolhe a sua igreja (só se ainda não tiver)
 router.put('/mine', handle(async (req, res) => {
-  res.json({ success: true, message: 'Igreja escolhida', data: await service.chooseMine(req.user, req.body?.congregationId) });
+  res.json({ success: true, message: tr('Igreja escolhida'), data: await service.chooseMine(req.user, req.body?.congregationId) });
 }));
 
 router.post('/', handle(async (req, res) => {
-  res.status(201).json({ success: true, message: 'Igreja criada', data: await service.create(req.user, req.body) });
+  res.status(201).json({ success: true, message: tr('Igreja criada'), data: await service.create(req.user, req.body) });
 }));
 
 router.put('/members/:memberId', handle(async (req, res) => {
-  res.json({ success: true, message: 'Igreja do membro atualizada', data: await service.assign(req.user, req.params.memberId, req.body?.congregationId) });
+  res.json({ success: true, message: tr('Igreja do membro atualizada'), data: await service.assign(req.user, req.params.memberId, req.body?.congregationId) });
 }));
 
 // Pontuar junto com outra igreja no placar (targetId vazio: sozinha)
 router.put('/:id/score-with', handle(async (req, res) => {
-  res.json({ success: true, message: 'Placar atualizado', data: await service.scoreWith(req.user, req.params.id, req.body?.targetId || null) });
+  res.json({ success: true, message: tr('Placar atualizado'), data: await service.scoreWith(req.user, req.params.id, req.body?.targetId || null) });
 }));
 
 router.put('/:id', handle(async (req, res) => {
-  res.json({ success: true, message: 'Igreja atualizada', data: await service.rename(req.user, req.params.id, req.body) });
+  res.json({ success: true, message: tr('Igreja atualizada'), data: await service.rename(req.user, req.params.id, req.body) });
 }));
 
 router.delete('/:id', handle(async (req, res) => {
   await service.remove(req.user, req.params.id);
-  res.json({ success: true, message: 'Igreja apagada. Os jovens dela ficaram sem igreja.' });
+  res.json({ success: true, message: tr('Igreja apagada. Os jovens dela ficaram sem igreja.') });
 }));
 
 module.exports = router;

@@ -2,6 +2,7 @@
 const { getPrismaClient } = require('../../config/database');
 const { ValidationError } = require('../../shared/errors/AppError');
 const { getChapter } = require('./bible-text');
+const { tr } = require('../../shared/i18n');
 
 const COLORS = ['amarelo', 'verde', 'azul', 'rosa'];
 const NOTE_MAX = 2000;
@@ -12,7 +13,7 @@ const SELECT = { book: true, chapter: true, verse: true, color: true, note: true
 
 const chapterOrFail = (book, chapter) => {
   const found = getChapter(book, chapter);
-  if (!found) throw new ValidationError('Livro ou capítulo inválido.');
+  if (!found) throw new ValidationError(tr('Livro ou capítulo inválido.'));
   return found;
 };
 
@@ -21,7 +22,7 @@ const versesOrFail = (found, verses) => {
   const existing = new Set(found.verses.map((v) => v.verse));
   const unique = [...new Set(list.map(Number))];
   if (!unique.length || unique.length > VERSES_MAX || !unique.every((v) => existing.has(v))) {
-    throw new ValidationError('Versículo inválido.');
+    throw new ValidationError(tr('Versículo inválido.'));
   }
   return unique;
 };
@@ -53,7 +54,7 @@ const highlight = async (user, { book, chapter, verses, color }) => {
   const found = chapterOrFail(book, chapter);
   const chosen = versesOrFail(found, verses);
   const value = color === null || color === '' || color === undefined ? null : String(color);
-  if (value !== null && !COLORS.includes(value)) throw new ValidationError('Cor inválida.');
+  if (value !== null && !COLORS.includes(value)) throw new ValidationError(tr('Cor inválida.'));
 
   const prisma = getPrismaClient();
   const key = { userId: user.id, book: found.book.id, chapter: found.chapter };
@@ -75,7 +76,7 @@ const annotate = async (user, { book, chapter, verse, note }) => {
   const found = chapterOrFail(book, chapter);
   const [chosen] = versesOrFail(found, [verse]);
   const text = typeof note === 'string' ? note.trim() : '';
-  if (text.length > NOTE_MAX) throw new ValidationError(`A anotação pode ter até ${NOTE_MAX} caracteres.`);
+  if (text.length > NOTE_MAX) throw new ValidationError(tr('A anotação pode ter até {0} caracteres.', NOTE_MAX));
 
   const key = { userId: user.id, book: found.book.id, chapter: found.chapter, verse: chosen };
   await getPrismaClient().bibleMark.upsert({

@@ -5,8 +5,9 @@ import { api } from '../services/api';
 import GenderChoice from '../components/GenderChoice';
 import Icon from '../components/Icon';
 import { PasswordInput } from '../components/AuthLayout';
+import { LanguageSwitch } from '../components/Language';
 import { isTooYoungToSignUp, todayInput } from '../components/GuardianFields';
-import { tr, trx } from '../lib/i18n';
+import { tr, trx, lang } from '../lib/i18n';
 
 // Quem leu o QR sem a conta aberta: o bilhete fica guardado enquanto entra (15 minutos)
 export const PENDING_CHECKIN_KEY = 'fourux-presenca-pendente';
@@ -115,7 +116,7 @@ const CheckIn = () => {
     setBusy(true);
     try {
       const { congregationId, ...rest } = form;
-      const res = await api.registerByCheckIn({ rollCallId: id, ticket, ...rest, ...(congregationId && { congregationId }) });
+      const res = await api.registerByCheckIn({ rollCallId: id, ticket, ...rest, language: lang, ...(congregationId && { congregationId }) });
       login(res.data.user, res.data.token);
       try { localStorage.removeItem(PENDING_CHECKIN_KEY); } catch { /* sem armazenamento */ }
       const c = res.data.checkIn || {};
@@ -132,7 +133,11 @@ const CheckIn = () => {
   return (
     <main className="checkin-page">
       <div className="checkin-card card" role="status" aria-live="polite">
-        <div className="checkin-brand">{tr('Fourux')}</div>
+        <div className="checkin-brand">Fourux</div>
+        {/* O código do QR vence em segundos: ao reabrir, a página usa o bilhete já guardado */}
+        {!isAuthenticated && ['choose', 'visitor', 'register'].includes(state.kind) && (
+          <LanguageSwitch beforeReload={() => window.history.replaceState(null, '', window.location.pathname)} />
+        )}
 
         {state.kind === 'loading' && (
           <>

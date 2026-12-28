@@ -1,8 +1,10 @@
 // Global error classes for structured error handling
+const { trData, trKey } = require('../i18n');
 
 class AppError extends Error {
   constructor(message, statusCode = 500, code) {
-    super(message);
+    // As mensagens guardadas em constantes são traduzidas aqui; as de tr() já vêm traduzidas
+    super(trData(message));
     this.statusCode = statusCode;
     this.code = code;
     this.timestamp = new Date();
@@ -32,7 +34,7 @@ class AuthorizationError extends AppError {
 }
 
 class ForbiddenError extends AuthorizationError {
-  constructor(message = 'Você não tem permissão para esta ação') {
+  constructor(message = trKey('Você não tem permissão para esta ação')) {
     super(message);
     this.name = 'ForbiddenError';
   }

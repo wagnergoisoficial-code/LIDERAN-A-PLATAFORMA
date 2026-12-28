@@ -78,8 +78,8 @@ const Reel: React.FC<{
 
       <div className="reel-info">
         <span className="reel-author">
-          <Avatar name={video.author?.name || tr('Fourux')} profileImage={video.author?.profileImage} size={34} />
-          <strong>{video.author?.name || tr('Fourux')}</strong>
+          <Avatar name={video.author?.name || 'Fourux'} profileImage={video.author?.profileImage} size={34} />
+          <strong>{video.author?.name || 'Fourux'}</strong>
           <span className="reel-chip">{VIDEO_CATEGORIES[video.category] || tr('Vídeo')}</span>
         </span>
         <p className="reel-title">{video.title}</p>

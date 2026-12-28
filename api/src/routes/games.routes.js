@@ -4,6 +4,7 @@ const authMiddleware = require('../shared/middlewares/auth.middleware');
 const quiz = require('../modules/games/quiz.service');
 const duel = require('../modules/games/duel.service');
 const canaa = require('../modules/games/canaa.service');
+const { trKey } = require('../shared/i18n');
 
 // Jogos: Quiz da Bíblia (níveis, rodada, pergunta da vez e resposta), Duelo de igrejas ao vivo e Conquista de Canaã
 const router = express.Router();
@@ -19,7 +20,7 @@ const playLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req) => `quiz:${req.user.id}`,
-  message: { success: false, message: 'Muitas jogadas seguidas. Espere um pouco.', statusCode: 429 },
+  message: { success: false, message: trKey('Muitas jogadas seguidas. Espere um pouco.'), statusCode: 429 },
 });
 
 router.get('/quiz', handle(async (req, res) => res.json({ success: true, data: await quiz.status(req.user) })));
@@ -42,7 +43,7 @@ const duelLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req) => `duelo:${req.user.id}`,
-  message: { success: false, message: 'Muitos pedidos seguidos. Espere um pouco.', statusCode: 429 },
+  message: { success: false, message: trKey('Muitos pedidos seguidos. Espere um pouco.'), statusCode: 429 },
 });
 router.use('/duel', duelLimiter, (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.get('/duel', handle(async (req, res) => res.json({ success: true, data: await duel.lobby(req.user) })));
@@ -64,7 +65,7 @@ const canaaLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req) => `canaa:${req.user.id}`,
-  message: { success: false, message: 'Muitos pedidos seguidos. Espere um pouco.', statusCode: 429 },
+  message: { success: false, message: trKey('Muitos pedidos seguidos. Espere um pouco.'), statusCode: 429 },
 });
 router.use('/canaa', canaaLimiter, (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.get('/canaa', handle(async (req, res) => res.json({ success: true, data: await canaa.view(req.user) })));

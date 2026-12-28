@@ -6,6 +6,7 @@ const { textContains } = require('../shared/utils/query.util');
 const { notifyUser } = require('../shared/utils/notifier');
 const { NotFoundError, ForbiddenError, ValidationError } = require('../shared/errors/AppError');
 const { ageFrom } = require('../shared/utils/minor.util');
+const { tr } = require('../shared/i18n');
 
 // Administração da plataforma: só o administrador (role admin) entra
 const router = express.Router();
@@ -102,8 +103,8 @@ router.get('/users', handle(async (req, res) => {
 // A pessoa a quem o administrador se dirige (o próprio administrador fica de fora)
 const findTarget = async (prisma, id) => {
   const target = await prisma.user.findUnique({ where: { id }, select: { ...PERSON, churchId: true } });
-  if (!target) throw new NotFoundError('Pessoa não encontrada');
-  if (target.role === 'admin') throw new ForbiddenError('O administrador não pode ser alterado por aqui');
+  if (!target) throw new NotFoundError(tr('Pessoa não encontrada'));
+  if (target.role === 'admin') throw new ForbiddenError(tr('O administrador não pode ser alterado por aqui'));
   return target;
 };
 
@@ -114,11 +115,11 @@ router.post('/users/:id/message', handle(async (req, res) => {
   const prisma = getPrismaClient();
   const target = await findTarget(prisma, req.params.id);
   const text = cleanText(req.body?.text, 500);
-  if (!text) throw new ValidationError('Escreva a mensagem');
+  if (!text) throw new ValidationError(tr('Escreva a mensagem'));
   await prisma.notification.create({
-    data: { userId: target.id, type: 'admin_message', title: 'Mensagem da administração da Fourux', body: text },
+    data: { userId: target.id, type: 'admin_message', title: tr('Mensagem da administração da Fourux'), body: text },
   });
-  res.status(201).json({ success: true, message: `Mensagem enviada a ${target.name}` });
+  res.status(201).json({ success: true, message: tr('Mensagem enviada a {0}', target.name) });
 }));
 
 // Mesmas durações das suspensões feitas pelas comunidades
@@ -136,42 +137,42 @@ router.post('/users/:id/moderation', handle(async (req, res) => {
 
   if (action === 'suspend') {
     const n = parseInt(days, 10);
-    if (!SUSPENSION_DAYS.includes(n)) throw new ValidationError(`Escolha a duração da suspensão: ${SUSPENSION_DAYS.join(', ')} dias`);
+    if (!SUSPENSION_DAYS.includes(n)) throw new ValidationError(tr('Escolha a duração da suspensão: {0} dias', SUSPENSION_DAYS.join(', ')));
     until = new Date(Date.now() + n * 24 * 60 * 60 * 1000);
     data = { status: 'suspended', suspendedUntil: until, statusReason: reason };
   } else if (action === 'block') {
     data = { status: 'blocked', suspendedUntil: null, statusReason: reason };
   } else if (action === 'reactivate') {
     if (target.status === 'pending_authorization') {
-      throw new ValidationError('Este menor aguarda a autorização dos pais: a comunidade confirma a autorização');
+      throw new ValidationError(tr('Este menor aguarda a autorização dos pais: a comunidade confirma a autorização'));
     }
     data = { status: 'active', suspendedUntil: null, statusReason: null };
-    notice = { type: 'account_reactivated', title: 'A sua conta foi reativada', body: 'Já pode usar a Fourux de novo.' };
+    notice = { type: 'account_reactivated', title: tr('A sua conta foi reativada'), body: tr('Já pode usar a Fourux de novo.') };
   } else if (action === 'make_member') {
     // Quem criou conta de líder por engano (era para entrar como jovem): passa a jovem de uma comunidade,
     // com o mesmo e-mail e a mesma senha. Só para contas sem comunidade e que não lideram nenhuma.
     const church = await prisma.church.findUnique({ where: { id: String(req.body?.churchId || '') }, select: { id: true, name: true } });
-    if (!church) throw new ValidationError('Escolha a comunidade');
-    if (target.churchId) throw new ValidationError('Esta pessoa já faz parte de uma comunidade');
-    if (!['leader', 'member'].includes(target.role)) throw new ValidationError('Só contas de líder ou de jovem podem passar a jovem');
+    if (!church) throw new ValidationError(tr('Escolha a comunidade'));
+    if (target.churchId) throw new ValidationError(tr('Esta pessoa já faz parte de uma comunidade'));
+    if (!['leader', 'member'].includes(target.role)) throw new ValidationError(tr('Só contas de líder ou de jovem podem passar a jovem'));
     if (await prisma.church.findFirst({ where: { leaderID: target.id }, select: { id: true } })) {
-      throw new ValidationError('Esta pessoa lidera uma comunidade e não pode passar a jovem');
+      throw new ValidationError(tr('Esta pessoa lidera uma comunidade e não pode passar a jovem'));
     }
     const { birthDate } = await prisma.user.findUnique({ where: { id: target.id }, select: { birthDate: true } });
     const age = birthDate ? ageFrom(birthDate) : null;
     if (age !== null && age < 18) {
-      throw new ValidationError('Menor de 18 anos: a liderança da comunidade cadastra, com a autorização dos responsáveis');
+      throw new ValidationError(tr('Menor de 18 anos: a liderança da comunidade cadastra, com a autorização dos responsáveis'));
     }
     data = { role: 'member', churchId: church.id, cargo: null, leaderVerifiedAt: null };
-    notice = { type: 'church_joined', title: `Você agora faz parte da ${church.name}`, body: 'Entre com o mesmo e-mail e a mesma senha.' };
+    notice = { type: 'church_joined', title: tr('Você agora faz parte da {0}', church.name), body: tr('Entre com o mesmo e-mail e a mesma senha.') };
     req.makeMemberChurch = church;
   } else if (action === 'revoke_verification') {
-    if (target.role !== 'leader' || !target.leaderVerifiedAt) throw new ValidationError('Esta pessoa não é um líder verificado');
-    if (!reason) throw new ValidationError('Indique o motivo');
+    if (target.role !== 'leader' || !target.leaderVerifiedAt) throw new ValidationError(tr('Esta pessoa não é um líder verificado'));
+    if (!reason) throw new ValidationError(tr('Indique o motivo'));
     data = { leaderVerifiedAt: null };
-    notice = { type: 'verification_rejected', title: 'Verificação de líder retirada', body: reason };
+    notice = { type: 'verification_rejected', title: tr('Verificação de líder retirada'), body: reason };
   } else {
-    throw new ValidationError('Ação inválida');
+    throw new ValidationError(tr('Ação inválida'));
   }
 
   const [updated] = await prisma.$transaction([
@@ -183,7 +184,7 @@ router.post('/users/:id/moderation', handle(async (req, res) => {
     ...(action === 'make_member'
       ? [prisma.leaderVerification.updateMany({
           where: { userId: target.id, status: 'pending' },
-          data: { status: 'rejected', reason: 'A conta passou a jovem da comunidade', reviewedAt: new Date(), reviewedById: req.user.id },
+          data: { status: 'rejected', reason: tr('A conta passou a jovem da comunidade'), reviewedAt: new Date(), reviewedById: req.user.id },
         })]
       : []),
     // O pedido aprovado passa a recusado, com o motivo: o líder pode enviar um novo
@@ -206,19 +207,19 @@ const maskEmail = (email) => String(email || '').replace(/^(.).*(@.*)$/, '$1***$
 router.delete('/users/:id', handle(async (req, res) => {
   const prisma = getPrismaClient();
   const target = await findTarget(prisma, req.params.id);
-  if (target.id === req.user.id) throw new ForbiddenError('Você não pode excluir a sua própria conta por aqui');
-  if (String(req.body?.confirm || '').trim().toUpperCase() !== 'EXCLUIR') throw new ValidationError('Para confirmar, digite EXCLUIR');
+  if (target.id === req.user.id) throw new ForbiddenError(tr('Você não pode excluir a sua própria conta por aqui'));
+  if (String(req.body?.confirm || '').trim().toUpperCase() !== 'EXCLUIR') throw new ValidationError(tr('Para confirmar, digite EXCLUIR'));
   const reason = cleanText(req.body?.reason, 300) || null;
   const leads = await prisma.church.findFirst({ where: { leaderID: target.id }, select: { name: true } });
-  if (leads) throw new ValidationError(`${target.name} lidera a comunidade ${leads.name}. Passe a liderança para outra pessoa antes de excluir.`);
+  if (leads) throw new ValidationError(tr('{0} lidera a comunidade {1}. Passe a liderança para outra pessoa antes de excluir.', target.name, leads.name));
   if (await prisma.group.count({ where: { leaderId: target.id } })) {
-    throw new ValidationError(`${target.name} lidera um grupo. Passe a liderança do grupo para outra pessoa antes de excluir.`);
+    throw new ValidationError(tr('{0} lidera um grupo. Passe a liderança do grupo para outra pessoa antes de excluir.', target.name));
   }
   await prisma.$transaction([
     prisma.moderationAction.create({
       data: {
         action: 'delete_account',
-        reason: `Conta excluída: ${target.name} (${maskEmail(target.email)})${reason ? `. Motivo: ${reason}` : ''}`.slice(0, 500),
+        reason: tr('Conta excluída: {0} ({1}){2}', target.name, maskEmail(target.email), reason ? `. Motivo: ${reason}` : '').slice(0, 500),
         churchId: target.churchId || null,
         userId: target.id,
         actorId: req.user.id,
@@ -226,7 +227,7 @@ router.delete('/users/:id', handle(async (req, res) => {
     }),
     prisma.user.delete({ where: { id: target.id } }),
   ]);
-  res.json({ success: true, message: `A conta de ${target.name} foi excluída` });
+  res.json({ success: true, message: tr('A conta de {0} foi excluída', target.name) });
 }));
 
 module.exports = router;
