@@ -11,8 +11,8 @@ const apiLimiter = rateLimit({
   limit: config.rateLimit.apiPerMinute,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  // O duelo ao vivo tem limite próprio, por pessoa: numa reunião, todos os celulares saem pelo mesmo IP
-  skip: (req) => req.method === 'OPTIONS' || /^\/games\/duel(\/|$)/.test(req.path),
+  // O duelo ao vivo e a Conquista de Canaã têm limite próprio, por pessoa: numa reunião, todos os celulares saem pelo mesmo IP
+  skip: (req) => req.method === 'OPTIONS' || /^\/games\/(duel|canaa)(\/|$)/.test(req.path),
   message: tooMany('Muitos pedidos em pouco tempo. Aguarde um momento e tente novamente.'),
 });
 

@@ -43,6 +43,10 @@ const RULES = {
   // Duelo de igrejas ao vivo (Jogos): quem respondeu pelo menos metade das perguntas ganha por jogar; a igreja vencedora ganha mais
   duelo: { points: 5, cap: 2, group: 'duelo', label: 'Duelo de igrejas: jogar até o fim' },
   duelo_vitoria: { points: 10, cap: 1, group: 'duelo_vitoria', label: 'Duelo de igrejas: a sua igreja venceu' },
+  // Conquista de Canaã (Jogos): uma jogada por noite; no fim da semana, a igreja que ficou na frente ganha mais.
+  // testing: ainda não aparece na lista de como ganhar pontos (só duas igrejas estão jogando)
+  canaa: { points: 5, cap: 1, group: 'canaa', label: 'Conquista de Canaã: a jogada da noite', testing: true },
+  canaa_vitoria: { points: 20, cap: 1, group: 'canaa_vitoria', label: 'Conquista de Canaã: a sua igreja venceu a semana', testing: true },
 };
 
 const prisma = () => getPrismaClient();
@@ -260,7 +264,7 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
     myCongregationId: user.congregationId ? rootOf[user.congregationId] || user.congregationId : null,
     top: top.map((t) => ({ ...people.find((p) => p.id === t.userId), points: t._sum.points || 0 })).filter((t) => t.id),
     lastChampion: champ && champ.points > 0 ? { name: champ.name, points: champ.points, month: previousMonth(current) } : null,
-    rules: Object.values(RULES).map(({ label, points, cap, group, minPoints, maxPoints }) => ({ label, points, cap, shared: group === 'interacao', ...(maxPoints ? { minPoints, maxPoints } : {}) })),
+    rules: Object.values(RULES).filter((r) => !r.testing).map(({ label, points, cap, group, minPoints, maxPoints }) => ({ label, points, cap, shared: group === 'interacao', ...(maxPoints ? { minPoints, maxPoints } : {}) })),
     season: year,
   };
 };

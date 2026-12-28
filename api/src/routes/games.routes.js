@@ -3,8 +3,9 @@ const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const quiz = require('../modules/games/quiz.service');
 const duel = require('../modules/games/duel.service');
+const canaa = require('../modules/games/canaa.service');
 
-// Jogos: Quiz da Bíblia (níveis, rodada, pergunta da vez e resposta) e Duelo de igrejas ao vivo
+// Jogos: Quiz da Bíblia (níveis, rodada, pergunta da vez e resposta), Duelo de igrejas ao vivo e Conquista de Canaã
 const router = express.Router();
 router.use(authMiddleware);
 
@@ -55,5 +56,24 @@ router.post('/duel/:id/leave', handle(async (req, res) => res.json({ success: tr
 router.post('/duel/:id/answer', handle(async (req, res) => {
   res.json({ success: true, data: await duel.answer(req.user, req.params.id, { index: req.body?.index, choice: req.body?.choice }) });
 }));
+
+// Conquista de Canaã: uma jogada por noite. Limite por pessoa, como no duelo.
+const canaaLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => `canaa:${req.user.id}`,
+  message: { success: false, message: 'Muitos pedidos seguidos. Espere um pouco.', statusCode: 429 },
+});
+router.use('/canaa', canaaLimiter, (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+router.get('/canaa', handle(async (req, res) => res.json({ success: true, data: await canaa.view(req.user) })));
+router.post('/canaa/play', handle(async (req, res) => {
+  res.json({ success: true, data: await canaa.play(req.user, { land: req.body?.land, card: req.body?.card, night: req.body?.night }) });
+}));
+router.post('/canaa/start', handle(async (req, res) => {
+  res.status(201).json({ success: true, data: await canaa.start(req.user, { teamA: req.body?.teamA, teamB: req.body?.teamB, hour: req.body?.hour, repeat: req.body?.repeat }) });
+}));
+router.post('/canaa/repeat', handle(async (req, res) => res.json({ success: true, data: await canaa.setRepeat(req.user, req.body?.repeat) })));
 
 module.exports = router;

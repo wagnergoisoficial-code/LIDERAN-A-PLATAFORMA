@@ -59,6 +59,7 @@ model Church {
   songs          Song[]
   rollCalls      RollCall[]
   duels          Duel[]
+  canaaWars      CanaaWar[]
 
   @@map("churches")
 }
@@ -161,6 +162,7 @@ model User {
   quizAnswers        QuizAnswer[]
   duelPlayers        DuelPlayer[]
   duelAnswers        DuelAnswer[]
+  canaaMoves         CanaaMove[]
   liveCodeClaims     LiveCodeClaim[]
   counselAsked       CounselRequest[]   @relation("CounselYouth")
   pushSubscriptions  PushSubscription[]
@@ -1610,6 +1612,49 @@ model DuelAnswer {
   @@id([duelId, index, userId])
   @@index([userId])
   @@map("duel_answers")
+}
+
+// Conquista de Canaã (Jogos): uma semana de disputa pelo mapa, uma jogada por jovem a cada noite.
+model CanaaWar {
+  id          String    @id @default(cuid())
+  startsOn    String                       // dia da primeira noite (AAAA-MM-DD, em Connecticut)
+  hour        Int                          // hora do resultado, todo dia
+  night       Int       @default(1)        // a noite que ainda vai passar (8: acabou)
+  sides       String                       // JSON: [{ team, name, mascot }] (0 e 1 igrejas, 2 e 3 reis do computador)
+  state       String                       // JSON: o mapa agora (public/jogos/canaa/regras.js)
+  kings       String    @default("[]")     // JSON: as jogadas dos reis para esta noite
+  history     String    @default("[]")     // JSON: [{ e, orders, players }] de cada noite que passou
+  repeat      Boolean   @default(false)    // recomeça sozinha na semana seguinte
+  winner      Int?                         // 0 ou 1; null: em andamento ou empate
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  createdById String
+  churchId    String
+  church      Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  moves       CanaaMove[]
+
+  @@unique([churchId, startsOn])
+  @@index([finishedAt])
+  @@map("canaa_wars")
+}
+
+model CanaaMove {
+  night     Int
+  side      Int                            // 0 ou 1
+  land      String                         // para onde a companhia vai (terra vizinha ataca, terra da igreja defende)
+  card      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  warId     String
+  war       CanaaWar @relation(fields: [warId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([warId, night, userId])
+  @@index([userId])
+  @@map("canaa_moves")
 }
 
 // Recuperar a senha: o líder (ou o administrador) gera um link e manda pelo WhatsApp.
