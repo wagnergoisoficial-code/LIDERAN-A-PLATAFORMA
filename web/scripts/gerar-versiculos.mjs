@@ -52,7 +52,7 @@ const PASSAGES = [
 ];
 
 // Títulos no começo do versículo 1: "For the choirmaster. A Psalm of David. …"
-const PSALM_TITLE = /^(He said:\s*|(For the choirmaster|Of David|Of Solomon|A (Psalm|Song|song|Maskil|Miktam|Prayer|psalm)\b|A Song of Ascents|According to|To the tune|With stringed|With flutes|On the|When |After |Of the sons)[^.]*\.\s*)+/;
+const PSALM_TITLE = /^(He said:\s*|(For the choirmaster|Of David|Of Solomon|A (Psalm|Song|song|Maskil|Miktam|Prayer|psalm)\b|A Song of Ascents|According to|To the tune|With stringed|With flutes|On the|When (David|he|the Philistines|Nathan|Saul)|After (David|Nathan)|Of the sons)[^.]*\.\s*)+/;
 
 const books = new Map();
 const book = (index) => {
