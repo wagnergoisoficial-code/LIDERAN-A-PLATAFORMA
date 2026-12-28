@@ -156,3 +156,8 @@ ol{list-style:none}img{-webkit-user-drag:none}
 .lista ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}.lista li{display:flex;gap:11px;align-items:center}.lista li p{font-size:16.500px;line-height:1.22}.lista li p b{font-weight:800}
 .marca{flex:none;width:62px;height:44px;border-radius:12px;background:var(--sol);display:grid;place-items:center;overflow:hidden}.marca b{font:400 27px/1 var(--tit)}.marca .t{font-size:15px}.marca.azul{background:#2747c7;color:#fff}.marca img{width:100%;height:100%;object-fit:cover}
 .aviso .bt.claro{background:#ffe0a0}
+
+/* a lista de espera da partida entre jovens da mesma igreja */
+.sala{gap:13px;padding-top:6px}.sala img{width:min(76vw,300px);height:130px;object-fit:cover}.sala .bom{color:#0a7a3e;font-weight:800}.sala .miudo{font-size:15.500px;color:#6b4a2a}
+.vagas{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;width:100%;max-width:400px}.vagas span{height:44px;border-radius:12px;border:2.500px dashed #a8783c;display:grid;place-items:center;font-size:14px;font-weight:700;overflow:hidden;white-space:nowrap}.vagas .cheia{background:var(--sol);border:0;box-shadow:0 3px 0 #b67a00}
+@media(max-height:640px){.capa h1{font-size:46px}.fundo{gap:9px}.capa .bt{min-height:46px;font-size:19px}.sala img{height:84px}}

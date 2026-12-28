@@ -31,6 +31,10 @@ const KINGS = [{ name: 'Rei de Hazor' }, { name: 'Rei de Laquis' }];
 // Cada semana as igrejas trocam de canto, para ninguém ficar sempre com o melhor lugar
 const HOMES = [['aco', 'dib', 'bas', 'gaz'], ['dib', 'aco', 'gaz', 'bas'], ['bas', 'gaz', 'aco', 'dib'], ['gaz', 'bas', 'dib', 'aco']];
 const RULES = { final: true, davi: true, arca: true, noticias: true };
+const IGREJAS = 'igrejas';     // a semana entre igrejas; na partida entre jovens da mesma igreja, o scope é o id do time do placar
+const MATCH_SIZE = 10;         // a partida começa sozinha com 10 na lista: dois times de 5, por sorteio
+const MATCH_HOUR = 21;
+const MATCH_TEAMS = ['Time Leão', 'Time Águia'];
 const NO_HANDS = [-1, -1, -1, -1]; // sem alianças nesta versão
 
 const parse = (text, fallback) => { try { return JSON.parse(text); } catch { return fallback; } };
@@ -53,7 +57,7 @@ const sideOf = (war, teamId) => war.sides.findIndex((s) => s.team && s.team === 
 
 const read = (row) => row && { ...row, sides: parse(row.sides, []), state: parse(row.state, null), kings: parse(row.kings, []), history: parse(row.history, []) };
 /** A temporada que está valendo (ou a última que acabou). */
-const latest = async (churchId) => read(await prisma().canaaWar.findFirst({ where: { churchId }, orderBy: { createdAt: 'desc' } }));
+const latest = async (churchId, scope = IGREJAS) => read(await prisma().canaaWar.findFirst({ where: { churchId, scope }, orderBy: { createdAt: 'desc' } }));
 
 /* ─── A noite ────────────────────────────────────────────────── */
 /** Os reis decidem quando a noite anterior passa: não veem nenhuma jogada das igrejas. */
@@ -96,11 +100,12 @@ const winnerOf = (state) => {
 
 const notify = async (war, userIds, night) => {
   const last = night === NIGHTS;
+  const inside = war.scope !== IGREJAS;
   await push.sendToUsers(userIds, {
-    title: last ? 'Acabou a semana em Canaã' : 'A noite passou em Canaã',
+    title: inside ? (last ? 'Acabou a partida da sua igreja' : 'A noite passou na partida da sua igreja') : last ? 'Acabou a semana em Canaã' : 'A noite passou em Canaã',
     body: last ? 'Veja quem ficou com o mapa.' : `Veja o que aconteceu na noite ${night} e faça a jogada de amanhã.`,
     url: '/jogos/canaa/index.html',
-    tag: 'canaa',
+    tag: inside ? 'canaa-partida' : 'canaa',
   });
 };
 
@@ -113,9 +118,11 @@ const advance = async (war, now = new Date()) => {
     const r = R.noite(w.state, orders, NO_HANDS);
     const day = addDays(w.startsOn, w.night - 1);
     // Os pontos primeiro: se algo falhar aqui, a próxima chamada tenta de novo (o refId impede dar duas vezes)
-    for (const m of moves) await points.award({ userId: m.userId, action: 'canaa', refId: `canaa:${w.id}:${w.night}`, day, now });
+    // A partida entre jovens da mesma igreja não dá pontos: os dois times são da mesma igreja
+    const scored = w.scope === IGREJAS;
+    if (scored) for (const m of moves) await points.award({ userId: m.userId, action: 'canaa', refId: `canaa:${w.id}:${w.night}`, day, now });
     const winner = r.acabou ? winnerOf(r.e) : null;
-    if (winner !== null) {
+    if (scored && winner !== null) {
       const all = await prisma().canaaMove.findMany({ where: { warId: w.id, side: winner } });
       const times = {};
       all.forEach((m) => { times[m.userId] = (times[m.userId] || 0) + 1; });
@@ -141,27 +148,27 @@ const advance = async (war, now = new Date()) => {
 /** Semana seguinte, com as mesmas igrejas em outro canto do mapa, se a liderança deixou ligado. */
 const renew = async (war, now) => {
   const next = addDays(war.startsOn, NIGHTS);
-  if (!war.finishedAt || !war.repeat || now < atHour(next, 0)) return war;
+  if (war.scope !== IGREJAS || !war.finishedAt || !war.repeat || now < atHour(next, 0)) return war;
   const today = points.dayOf(now);
   return begin({ churchId: war.churchId, createdById: war.createdById, teams: war.sides.slice(0, 2).map((s) => ({ id: s.team, name: s.name })), hour: war.hour, startsOn: firstDay(today, war.hour, now), repeat: true, now });
 };
-const current = async (churchId, now) => {
-  const war = await latest(churchId);
+const current = async (churchId, now, scope = IGREJAS) => {
+  const war = await latest(churchId, scope);
   return war ? renew(await advance(war, now), now) : null;
 };
 
 /* ─── Começar uma temporada ──────────────────────────────────── */
-async function begin({ churchId, createdById, teams, hour, startsOn, repeat, now }) {
-  const turn = await prisma().canaaWar.count({ where: { churchId } });
+async function begin({ churchId, createdById, teams, hour, startsOn, repeat, now, scope = IGREJAS }) {
+  const turn = await prisma().canaaWar.count({ where: { churchId, scope } });
   const state = R.nova({ terras: Object.keys(R.T), casas: HOMES[turn % HOMES.length], dias: NIGHTS, lados: teams.concat(KINGS).map(() => ({})), regras: RULES, seed: Math.floor(Math.random() * 1e9) });
-  const sides = [...teams.map((t) => ({ team: t.id, name: t.name })), ...KINGS.map((k) => ({ team: null, name: k.name }))].map((s, i) => ({ ...s, mascot: MASCOTS[i] }));
+  const sides = [...teams.map((t) => ({ team: t.id, name: t.name, ...(t.draw ? { draw: t.draw } : {}) })), ...KINGS.map((k) => ({ team: null, name: k.name }))].map((s, i) => ({ ...s, mascot: MASCOTS[i] }));
   try {
     return read(await prisma().canaaWar.create({
-      data: { churchId, createdById, startsOn, hour, repeat: Boolean(repeat), sides: JSON.stringify(sides), state: JSON.stringify(state), kings: JSON.stringify(kingsPlan(state)), createdAt: now },
+      data: { churchId, scope, createdById, startsOn, hour, repeat: Boolean(repeat), sides: JSON.stringify(sides), state: JSON.stringify(state), kings: JSON.stringify(kingsPlan(state)), createdAt: now },
     }));
   } catch (error) {
     if (error?.code !== 'P2002') throw error; // dois celulares criaram a mesma semana ao mesmo tempo
-    return latest(churchId);
+    return latest(churchId, scope);
   }
 }
 const start = async (user, { teamA, teamB, hour, repeat } = {}, { now = new Date() } = {}) => {
@@ -175,7 +182,7 @@ const start = async (user, { teamA, teamB, hour, repeat } = {}, { now = new Date
   const pair = [teamA, teamB].map((id) => teams.find((t) => t.id === String(id)));
   if (!pair[0] || !pair[1] || pair[0].id === pair[1].id) throw new ValidationError('Escolha duas igrejas diferentes');
   const startsOn = firstDay(points.dayOf(now), h, now);
-  if (await prisma().canaaWar.count({ where: { churchId, startsOn } })) throw new ValidationError('Já houve uma temporada começando neste dia. Tente amanhã.');
+  if (await prisma().canaaWar.count({ where: { churchId, scope: IGREJAS, startsOn } })) throw new ValidationError('Já houve uma temporada começando neste dia. Tente amanhã.');
   await begin({ churchId, createdById: user.id, teams: pair, hour: h, startsOn, repeat, now });
   return view(user, { now });
 };
@@ -192,8 +199,8 @@ const setRepeat = async (user, repeat, { now = new Date() } = {}) => {
 /* ─── Posto ──────────────────────────────────────────────────── */
 /** Honra: cada noite jogada e cada semana vencida. Só sobe; faltar não tira nada. */
 const honorOf = async (userId) => {
-  const mine = await prisma().canaaMove.findMany({ where: { userId }, include: { war: { select: { id: true, night: true, winner: true, finishedAt: true } } } });
-  const done = mine.filter((m) => m.night < m.war.night);
+  const mine = await prisma().canaaMove.findMany({ where: { userId }, include: { war: { select: { id: true, scope: true, night: true, winner: true, finishedAt: true } } } });
+  const done = mine.filter((m) => m.war.scope === IGREJAS && m.night < m.war.night);
   const wars = {};
   done.forEach((m) => { (wars[m.warId] ||= { n: 0, war: m.war, side: m.side }).n += 1; });
   const wins = Object.values(wars).filter((w) => w.war.finishedAt && w.war.winner === w.side && w.n >= MIN_NIGHTS).length;
@@ -201,30 +208,83 @@ const honorOf = async (userId) => {
 };
 
 /* ─── Jogar ──────────────────────────────────────────────────── */
-const play = async (user, { land, card = null, night } = {}, { now = new Date() } = {}) => {
+const play = async (user, { land, card = null, night } = {}, { now = new Date(), match = false } = {}) => {
   const churchId = requireChurch(user);
   if (user.role === 'guardian') throw new ForbiddenError('O jogo é para os jovens');
-  const war = await current(churchId, now);
-  if (!war || war.finishedAt) throw new ValidationError('Não há temporada em andamento');
+  const teamId = teamIdOf(user, await teamsFor(churchId));
+  const war = await current(churchId, now, match ? teamId || '-' : IGREJAS);
+  if (!war || war.finishedAt) throw new ValidationError(match ? 'Não há partida em andamento' : 'Não há temporada em andamento');
   if (Number(night) !== war.night) throw new ValidationError('A noite já passou. Veja o que aconteceu e jogue de novo.');
-  const side = sideOf(war, teamIdOf(user, await teamsFor(churchId)));
+  const side = match ? await matchSide(war, user) : sideOf(war, teamId);
+  if (side < 0 && match) throw new ValidationError('Entre na partida primeiro');
   if (side < 0) throw new ValidationError(`Esta semana é entre ${war.sides[0].name} e ${war.sides[1].name}.`);
   const t = String(land || '');
   const c = card ? String(card) : null;
   if (!war.state.terras[t]) throw new ValidationError('Terra inválida');
   if (c) {
     if (!R.cartasDo(R.posto(await honorOf(user.id))).includes(c)) throw new ValidationError('O seu posto ainda não tem esta carta');
-    if (cardsUsed(war, side).length >= CARDS_A_WEEK) throw new ValidationError(`A sua igreja já usou as ${CARDS_A_WEEK} cartas desta semana`);
-    if (cardsUsed(war, side).includes(c)) throw new ValidationError('A sua igreja já usou esta carta nesta semana');
+    if (cardsUsed(war, side).length >= CARDS_A_WEEK) throw new ValidationError(`${match ? 'O seu time' : 'A sua igreja'} já usou as ${CARDS_A_WEEK} cartas desta semana`);
+    if (cardsUsed(war, side).includes(c)) throw new ValidationError(`${match ? 'O seu time' : 'A sua igreja'} já usou esta carta nesta semana`);
     const other = await prisma().canaaMove.findFirst({ where: { warId: war.id, night: war.night, side, card: { not: null }, userId: { not: user.id } } });
-    if (other) throw new ValidationError('Alguém da sua igreja já usou a carta desta noite');
+    if (other) throw new ValidationError(`Alguém ${match ? 'do seu time' : 'da sua igreja'} já usou a carta desta noite`);
     const L = war.state.terras[t];
     if ((c === 'cordao' && L.o !== side) || (c === 'trombetas' && (L.o === side || L.m < 15)) || (c === 'emboscada' && (L.o < 0 || L.o === side)) || (c === 'marcha' && L.o === side)) throw new ValidationError('Esta carta não serve para esta terra');
   }
   if (!R.podeIr(war.state, side, t, c)) throw new ValidationError('Essa terra está longe demais');
   const key = { warId: war.id, night: war.night, userId: user.id };
   await prisma().canaaMove.upsert({ where: { warId_night_userId: key }, create: { ...key, side, land: t, card: c, createdAt: now, updatedAt: now }, update: { side, land: t, card: c, updatedAt: now } });
-  return view(user, { now });
+  return view(user, { now, match });
+};
+
+/* ─── Partida entre jovens da mesma igreja ───────────────────── */
+// Qualquer jovem entra na lista. Com 10, a partida começa sozinha: sorteio em dois times de 5. Quem chega depois vai
+// para o time menor. Corre ao lado da semana entre as igrejas, com as mesmas regras, sem pontos e sem honra.
+const matchPlayers = (scope, warId) => prisma().canaaPlayer.findMany({ where: { scope, warId }, include: { user: { select: { name: true } } }, orderBy: { createdAt: 'asc' } });
+const addPlayer = async (scope, warId, userId, side, now) => {
+  try { await prisma().canaaPlayer.create({ data: { scope, warId, userId, side, createdAt: now } }); } catch (error) { if (error?.code !== 'P2002') throw error; }
+};
+// O sorteio dos 10 primeiros fica gravado na própria partida (sides[].draw), de uma vez só; quem chega depois, na tabela
+const drawnSide = (war, userId) => war.sides.findIndex((s) => s.draw?.includes(userId));
+const matchSide = async (war, user) => (drawnSide(war, user.id) >= 0 ? drawnSide(war, user.id) : (await prisma().canaaPlayer.findFirst({ where: { scope: war.scope, warId: war.id, userId: user.id } }))?.side ?? -1);
+/** Entra numa partida que já começou, no time com menos gente. */
+const enter = async (war, userId, now) => {
+  if (drawnSide(war, userId) < 0) {
+    const list = await matchPlayers(war.scope, war.id);
+    const size = (side) => (war.sides[side].draw?.length || 0) + list.filter((p) => p.side === side).length;
+    if (!list.some((p) => p.userId === userId)) await addPlayer(war.scope, war.id, userId, size(0) > size(1) ? 1 : 0, now);
+  }
+  await prisma().canaaPlayer.deleteMany({ where: { scope: war.scope, warId: '', userId } });
+};
+const shuffle = (list) => { const l = [...list]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+const requireMatchTeam = async (user) => {
+  const churchId = requireChurch(user);
+  if (user.role === 'guardian') throw new ForbiddenError('O jogo é para os jovens');
+  const scope = teamIdOf(user, await teamsFor(churchId));
+  if (!scope) throw new ValidationError('Escolha primeiro a sua igreja no seu perfil');
+  return { churchId, scope };
+};
+const joinMatch = async (user, { now = new Date() } = {}) => {
+  const { churchId, scope } = await requireMatchTeam(user);
+  const war = await current(churchId, now, scope);
+  if (war && !war.finishedAt) { await enter(war, user.id, now); return view(user, { now, match: true }); }
+  await addPlayer(scope, '', user.id, null, now);
+  const list = await matchPlayers(scope, '');
+  if (list.length >= MATCH_SIZE) {
+    // Vários celulares podem completar a lista juntos: begin grava uma só (com o sorteio dela) e devolve a mesma a todos
+    const drawn = shuffle(list.map((p) => p.userId));
+    const teams = MATCH_TEAMS.map((name, i) => ({ id: `${scope}#${i}`, name, draw: drawn.filter((_, k) => k % 2 === i) }));
+    const started = await begin({ churchId, scope, createdById: user.id, teams, hour: MATCH_HOUR, startsOn: firstDay(points.dayOf(now), MATCH_HOUR, now), repeat: false, now });
+    if (started.createdById === user.id) {
+      await prisma().canaaPlayer.deleteMany({ where: { scope, warId: '', userId: { in: drawn } } });
+      await push.sendToUsers(drawn.filter((id) => id !== user.id), { title: 'A partida da sua igreja começou', body: 'Os times já saíram. Veja o seu e faça a primeira jogada.', url: '/jogos/canaa/index.html', tag: 'canaa-partida' });
+    }
+  }
+  return view(user, { now, match: true });
+};
+const leaveMatch = async (user, { now = new Date() } = {}) => {
+  const { scope } = await requireMatchTeam(user);
+  await prisma().canaaPlayer.deleteMany({ where: { scope, warId: '', userId: user.id } });
+  return view(user, { now, match: true });
 };
 
 /* ─── O teste: quantos voltam no terceiro dia ────────────────── */
@@ -252,23 +312,28 @@ const spiesOf = (war, moves, side) => {
   return { land: spy.land, seen: [...seen.values()] };
 };
 
-async function view(user, { now = new Date() } = {}) {
+async function view(user, { now = new Date(), match = false } = {}) {
   const churchId = requireChurch(user);
   const all = await teamsFor(churchId);
   const teamId = teamIdOf(user, all);
-  const leader = isLeaderOrAdmin(user);
-  const war = await current(churchId, now);
+  const leader = isLeaderOrAdmin(user) && !match; // na partida, a liderança joga como todo mundo
+  const scope = match ? teamId || '-' : IGREJAS;
+  const war = await current(churchId, now, scope);
+  const waiting = match ? await matchPlayers(scope, '') : [];
+  // Quem estava na lista quando a partida começou entra sozinho
+  if (match && war && !war.finishedAt && waiting.some((p) => p.userId === user.id)) await enter(war, user.id, now);
   const honor = await honorOf(user.id);
   const base = {
     team: all.teams.find((t) => t.id === teamId)?.name || null,
     honor,
     leader,
-    points: { night: points.RULES.canaa.points, win: points.RULES.canaa_vitoria.points, minNights: MIN_NIGHTS },
+    points: match ? { night: 0, win: 0, minNights: MIN_NIGHTS } : { night: points.RULES.canaa.points, win: points.RULES.canaa_vitoria.points, minNights: MIN_NIGHTS },
+    ...(match ? { lobby: { need: MATCH_SIZE, names: waiting.map((p) => firstName(p.user?.name)), me: waiting.some((p) => p.userId === user.id), canJoin: Boolean(teamId) && user.role !== 'guardian' } } : {}),
     ...(leader ? { teams: all.teams.map((t) => ({ id: t.id, name: t.name })), hours: HOURS } : {}),
     war: null,
   };
   if (!war) return base;
-  const side = user.role === 'guardian' ? -1 : sideOf(war, teamId);
+  const side = user.role === 'guardian' ? -1 : match ? await matchSide(war, user) : sideOf(war, teamId);
   const moves = war.finishedAt ? [] : await prisma().canaaMove.findMany({ where: { warId: war.id, night: war.night }, include: { user: { select: { name: true } } }, orderBy: { createdAt: 'asc' } });
   const mine = moves.filter((m) => m.side === side);
   const last = war.history.at(-1);
@@ -317,4 +382,4 @@ const startScheduler = () => {
   setTimeout(run, 30 * 1000).unref?.();
 };
 
-module.exports = { NIGHTS, MIN_NIGHTS, HONRA, addDays, fallsAt, strengthOf, ordersOf, view, start, setRepeat, play, tick, startScheduler, returnOf, honorOf };
+module.exports = { NIGHTS, MIN_NIGHTS, HONRA, addDays, fallsAt, strengthOf, ordersOf, view, start, setRepeat, play, tick, startScheduler, returnOf, honorOf, joinMatch, leaveMatch, MATCH_SIZE };

@@ -163,6 +163,7 @@ model User {
   duelPlayers        DuelPlayer[]
   duelAnswers        DuelAnswer[]
   canaaMoves         CanaaMove[]
+  canaaPlayers       CanaaPlayer[]
   liveCodeClaims     LiveCodeClaim[]
   counselAsked       CounselRequest[]   @relation("CounselYouth")
   pushSubscriptions  PushSubscription[]
@@ -1624,6 +1625,7 @@ model CanaaWar {
   state       String                       // JSON: o mapa agora (public/jogos/canaa/regras.js)
   kings       String    @default("[]")     // JSON: as jogadas dos reis para esta noite
   history     String    @default("[]")     // JSON: [{ e, orders, players }] de cada noite que passou
+  scope       String    @default("igrejas")  // "igrejas" ou, na partida entre jovens da mesma igreja, o id do time do placar
   repeat      Boolean   @default(false)    // recomeça sozinha na semana seguinte
   winner      Int?                         // 0 ou 1; null: em andamento ou empate
   finishedAt  DateTime?
@@ -1634,7 +1636,7 @@ model CanaaWar {
   church      Church    @relation(fields: [churchId], references: [id], onDelete: Cascade)
   moves       CanaaMove[]
 
-  @@unique([churchId, startsOn])
+  @@unique([churchId, scope, startsOn])
   @@index([finishedAt])
   @@map("canaa_wars")
 }
@@ -1655,6 +1657,22 @@ model CanaaMove {
   @@id([warId, night, userId])
   @@index([userId])
   @@map("canaa_moves")
+}
+
+// Partida entre jovens da mesma igreja: quem entrou e em que time. warId vazio: ainda na lista de espera.
+model CanaaPlayer {
+  scope     String
+  warId     String   @default("")
+  side      Int?
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([scope, warId, userId])
+  @@index([warId])
+  @@index([userId])
+  @@map("canaa_players")
 }
 
 // Recuperar a senha: o líder (ou o administrador) gera um link e manda pelo WhatsApp.

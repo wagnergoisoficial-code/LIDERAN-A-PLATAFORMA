@@ -127,3 +127,89 @@ describe('a noite', () => {
     expect(home(war.state)).not.toBe(first);
   });
 });
+
+describe('partida entre jovens da mesma igreja', () => {
+  // Sede e Chicopee são um time só no placar: 12 jovens, mais a Ana e o Caio
+  const crowd = (n) => Array.from({ length: n }, (_, i) => { const id = `j${i + 1}`; if (!user(id)) db.users.push({ id, name: `Jovem${i + 1}`, congregationId: i % 3 ? 'sede' : 'chic', churchId: 'c1', status: 'active', role: 'member' }); return id; });
+  const enter = (id) => canaa.joinMatch(user(id), at());
+  const seeMatch = (id) => canaa.view(user(id), { ...at(), match: true });
+  const playMatch = async (id) => { const { war } = await seeMatch(id); const land = Object.keys(war.state.terras).find((t) => war.state.terras[t].o !== war.side && R.podeIr(war.state, war.side, t)); return canaa.play(user(id), { land, night: war.night }, { ...at(), match: true }); };
+
+  test('a lista espera 10; com o décimo, começa sozinha em dois times de 5', async () => {
+    const ids = crowd(10);
+    for (const id of ids.slice(0, 9)) await enter(id);
+    const wait = await seeMatch('j1');
+    expect(wait.war).toBeNull();
+    expect(wait.lobby).toMatchObject({ need: 10, me: true });
+    expect(wait.lobby.names).toHaveLength(9);
+    expect((await seeMatch('ana')).lobby.me).toBe(false);
+    const v = await enter('j10');
+    expect(v.war.night).toBe(1);
+    expect(v.lobby.names).toEqual([]);
+    const sides = await Promise.all(ids.map(async (id) => (await seeMatch(id)).war.side));
+    expect(sides.filter((x) => x === 0)).toHaveLength(5);
+    expect(sides.filter((x) => x === 1)).toHaveLength(5);
+    expect(push.sendToUsers.mock.calls[0][0]).toHaveLength(9);
+  });
+  test('entrar duas vezes conta uma, e dá para sair da lista', async () => {
+    await enter('ana'); await enter('ana');
+    expect((await seeMatch('ana')).lobby.names).toEqual(['Ana']);
+    await canaa.leaveMatch(user('ana'), at());
+    expect((await seeMatch('ana')).lobby).toMatchObject({ names: [], me: false });
+  });
+  test('10 celulares ao mesmo tempo: uma partida só, todos dentro, 5 contra 5', async () => {
+    const ids = crowd(10);
+    await Promise.all(ids.map(enter));
+    expect(db.wars).toHaveLength(1);
+    const sides = await Promise.all(ids.map(async (id) => (await seeMatch(id)).war.side));
+    expect(sides.sort().join('')).toBe('0000011111');
+  });
+  test('quem chega depois vai para o time menor', async () => {
+    for (const id of crowd(10)) await enter(id);
+    await enter('ana'); await enter('caio');
+    expect([(await seeMatch('ana')).war.side, (await seeMatch('caio')).war.side].sort()).toEqual([0, 1]);
+  });
+  test('a outra igreja não vê a partida nem entra nela', async () => {
+    for (const id of crowd(10)) await enter(id);
+    expect((await seeMatch('bia')).war).toBeNull();
+    await enter('bia');
+    expect((await seeMatch('bia')).lobby.names).toEqual(['Bia']);
+    await expect(canaa.play(user('ana'), { land: 'dor', night: 1 }, { ...at(), match: true })).rejects.toThrow('Entre na partida primeiro');
+  });
+  test('corre ao lado da semana entre as igrejas sem se misturar, e não dá pontos nem honra', async () => {
+    await open();
+    const ids = crowd(10);
+    for (const id of ids) await enter(id);
+    expect(db.wars).toHaveLength(2);
+    await playMatch('j1');
+    expect((await see('j1')).war.moves).toEqual([]);
+    await play('j1');
+    expect((await seeMatch('j1')).war.moves).toHaveLength(1);
+    const mapa = JSON.stringify((await see('bia')).war.state);
+    clock = T0 + 9 * HOUR + 1000;
+    expect((await seeMatch('j1')).war.night).toBe(2);
+    expect(JSON.stringify(db.wars.find((w) => w.scope === 'igrejas').night)).toBe('1');
+    expect(pts('j1')).toEqual([]);
+    expect((await see('j1')).war.night).toBe(2);
+    expect(JSON.stringify((await see('bia')).war.last.state)).toBe(mapa);
+    expect(pts('j1')).toEqual([['canaa', 5, '2026-12-28']]);
+    expect((await see('j1')).honor).toBe(5);
+  });
+  test('os segredos valem também aqui: o outro time só sabe quantos jogaram', async () => {
+    const ids = crowd(10);
+    for (const id of ids) await enter(id);
+    await playMatch('j1');
+    const side = (await seeMatch('j1')).war.side;
+    for (const id of ids) { const { war } = await seeMatch(id); expect(war.moves).toHaveLength(war.side === side ? 1 : 0); expect(war.sides[side].played).toBe(1); }
+  });
+  test('7 noites, acaba, e a igreja pode começar outra', async () => {
+    const ids = crowd(10);
+    for (const id of ids) await enter(id);
+    for (let n = 0; n < 7; n++) { await playMatch('j1'); clock += (n ? 24 : 9) * HOUR + 1000; }
+    expect((await seeMatch('j1')).war.finished).toBe(true);
+    expect(db.events).toEqual([]);
+    for (const id of ids) await enter(id);
+    expect((await seeMatch('j1')).war).toMatchObject({ finished: false, night: 1 });
+    expect(db.wars).toHaveLength(2);
+  });
+});

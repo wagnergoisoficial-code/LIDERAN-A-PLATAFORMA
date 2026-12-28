@@ -35,7 +35,8 @@
     J = null; window.Vivo?.para(); Som.music(null); const tem = lembra('jogo');
     app.innerHTML = `<section class="tela capa"><div class="topo">${naFourux ? `<a class="redondo" href="/jogos" aria-label="Voltar aos jogos">${ic('volta')}</a>` : ''}<span></span>${btSom()}</div>
       <h1>Conquista<small>de</small>Canaã</h1>
-      <div class="fundo">${tem ? `<button class="bt ${temVivo ? 'claro' : ''}" data-a="continua">Continuar a batalha</button>` : ''}${temVivo ? `<button class="bt" data-a="vivo">Minha igreja, ao vivo${naFourux ? '' : '<small>exemplo</small>'}</button>` : ''}<button class="bt ${tem || temVivo ? 'claro' : ''}" data-a="caminho">${temVivo ? 'Treinar sozinho' : tem ? 'Escolher batalha' : 'Jogar'}</button><button class="bt claro" data-a="ajuda">Como se joga</button></div></section>`;
+      <div class="fundo">${tem ? `<button class="bt ${temVivo ? 'claro' : ''}" data-a="continua">Continuar a batalha</button>` : ''}${temVivo ? `<button class="bt" data-a="vivo">Minha igreja, ao vivo${naFourux ? '' : '<small>exemplo</small>'}</button><button class="bt claro" data-a="partida">Entre nós, 5 contra 5</button>` : ''}<button class="bt ${tem || temVivo ? 'claro' : ''}" data-a="caminho">${temVivo ? 'Treinar sozinho' : tem ? 'Escolher batalha' : 'Jogar'}</button><button class="bt claro" data-a="ajuda">Como se joga</button></div></section>`;
+    Guia.olha('capa');
   };
   const quem = () => {
     app.innerHTML = `<section class="tela areia"><div class="topo"><button class="redondo" data-a="inicio" aria-label="Voltar">${ic('volta')}</button><h2>Sua igreja</h2>${btSom()}</div>

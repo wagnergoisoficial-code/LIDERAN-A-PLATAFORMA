@@ -1,5 +1,5 @@
 // Base de dados em memória para os testes da Conquista de Canaã: só o que o jogo e os pontos usam do Prisma.
-const db = { users: [], congregations: [], events: [], wars: [], moves: [] };
+const db = { users: [], congregations: [], events: [], wars: [], moves: [], players: [] };
 let seq = 0;
 
 const ok = (value, cond) => {
@@ -34,12 +34,18 @@ const client = {
     findMany: async ({ where }) => db.wars.filter((w) => match(w, where)).map((w) => ({ ...w })),
     count: async ({ where }) => db.wars.filter((w) => match(w, where)).length,
     create: async ({ data }) => {
-      if (db.wars.some((w) => w.churchId === data.churchId && w.startsOn === data.startsOn)) dup();
+      if (db.wars.some((w) => w.churchId === data.churchId && w.scope === data.scope && w.startsOn === data.startsOn)) dup();
       seq += 1;
       const row = { id: `w${seq}`, night: 1, history: '[]', kings: '[]', winner: null, finishedAt: null, repeat: false, ...data };
       db.wars.push(row); return { ...row };
     },
     updateMany: async ({ where, data }) => { const rows = db.wars.filter((w) => match(w, where)); rows.forEach((w) => Object.assign(w, data)); return { count: rows.length }; },
+  },
+  canaaPlayer: {
+    findMany: async ({ where }) => db.players.filter((p) => match(p, where)).map((p) => ({ ...p, user: { name: db.users.find((u) => u.id === p.userId)?.name } })),
+    findFirst: async ({ where }) => db.players.find((p) => match(p, where)) || null,
+    create: async ({ data }) => { if (db.players.some((p) => p.scope === data.scope && p.warId === data.warId && p.userId === data.userId)) dup(); db.players.push({ ...data }); return data; },
+    deleteMany: async ({ where }) => { const n = db.players.length; db.players = db.players.filter((p) => !match(p, where)); return { count: n - db.players.length }; },
   },
   canaaMove: {
     findMany: async ({ where }) => db.moves.filter((m) => match(m, where)).map(full),

@@ -74,6 +74,13 @@ router.post('/canaa/play', handle(async (req, res) => {
 router.post('/canaa/start', handle(async (req, res) => {
   res.status(201).json({ success: true, data: await canaa.start(req.user, { teamA: req.body?.teamA, teamB: req.body?.teamB, hour: req.body?.hour, repeat: req.body?.repeat }) });
 }));
+// A partida entre jovens da mesma igreja (5 contra 5), ao lado da semana entre as igrejas
+router.get('/canaa/partida', handle(async (req, res) => res.json({ success: true, data: await canaa.view(req.user, { match: true }) })));
+router.post('/canaa/partida/join', handle(async (req, res) => res.json({ success: true, data: await canaa.joinMatch(req.user) })));
+router.post('/canaa/partida/leave', handle(async (req, res) => res.json({ success: true, data: await canaa.leaveMatch(req.user) })));
+router.post('/canaa/partida/play', handle(async (req, res) => {
+  res.json({ success: true, data: await canaa.play(req.user, { land: req.body?.land, card: req.body?.card, night: req.body?.night }, { match: true }) });
+}));
 router.post('/canaa/repeat', handle(async (req, res) => res.json({ success: true, data: await canaa.setRepeat(req.user, req.body?.repeat) })));
 
 module.exports = router;
