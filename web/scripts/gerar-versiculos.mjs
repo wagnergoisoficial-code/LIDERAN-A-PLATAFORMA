@@ -1,15 +1,23 @@
 // Gera public/bible-data/livre/sugestoes.json: versículos para sugerir ao publicar.
 // Saem de capítulos e trechos edificantes (não da Bíblia inteira: genealogias e leis não servem para publicar).
-// Uso: node web/scripts/gerar-versiculos.mjs
+// Uso: node web/scripts/gerar-versiculos.mjs        → Bíblia Livre (português)
+//      node web/scripts/gerar-versiculos.mjs bsb    → Berean Bible (inglês)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const dir = `${root}/public/bible-data/livre`;
+const folder = process.argv[2] === 'bsb' ? 'bsb' : 'livre';
+const dir = `${root}/public/bible-data/${folder}`;
 
 // Nomes dos livros, na ordem dos ficheiros 1..66 (os mesmos de web/src/lib/bible.ts)
 const names = [...readFileSync(`${root}/web/src/lib/bible.ts`, 'utf8').matchAll(/\['([0-9A-Z]{3})', '([^']+)', \d+\]/g)]
   .map(([, id, name]) => ({ id, name }));
+if (folder === 'bsb') {
+  const { ENGLISH_NAMES } = createRequire(import.meta.url)('../../api/src/modules/bible/books.js');
+  // "Psalm 23:1": numa referência, o livro dos Salmos fica no singular
+  names.forEach((book, i) => { book.name = book.id === 'PSA' ? 'Psalm' : ENGLISH_NAMES[i]; });
+}
 if (names.length !== 66) throw new Error(`Esperava 66 livros, encontrei ${names.length}`);
 
 // [livro, capítulo] = capítulo inteiro; [livro, capítulo, de, até] = trecho
@@ -43,6 +51,9 @@ const PASSAGES = [
   ['REV', 3, 20, 20], ['REV', 21, 4, 4],
 ];
 
+// Títulos no começo do versículo 1: "For the choirmaster. A Psalm of David. …"
+const PSALM_TITLE = /^(He said:\s*|(For the choirmaster|Of David|Of Solomon|A (Psalm|Song|song|Maskil|Miktam|Prayer|psalm)\b|A Song of Ascents|According to|To the tune|With stringed|With flutes|On the|When |After |Of the sons)[^.]*\.\s*)+/;
+
 const books = new Map();
 const book = (index) => {
   if (!books.has(index)) books.set(index, JSON.parse(readFileSync(`${dir}/${index}.json`, 'utf8')));
@@ -60,6 +71,10 @@ for (const [id, chapter, from, to] of PASSAGES) {
   for (let v = first; v <= last; v++) {
     // "(Selá)" é uma pausa musical dos Salmos: fica de fora da publicação
     const text = (lines[v - 1] || '').replace(/\s*\(Selá\)/g, '')
+      // Em inglês: a mesma pausa ("Selah") e os títulos dos Salmos ("A Psalm of David.") também saem
+      .replace(/\s*\bSelah\b\.?/g, '')
+      .replace(/\s*For the choirmaster\. With stringed instruments\.$/, '')
+      .replace(folder === 'bsb' && id === 'PSA' && v === 1 ? PSALM_TITLE : /$^/, '')
       // Alguns versículos têm a frase seguinte colada à pontuação ("face.Eu")
       .replace(/([.;:!?])(\p{Lu})/gu, '$1 $2')
       .replace(/\s+/g, ' ').trim();
@@ -70,4 +85,4 @@ for (const [id, chapter, from, to] of PASSAGES) {
 
 const unique = [...new Map(verses.map((v) => [v[0], v])).values()];
 writeFileSync(`${dir}/sugestoes.json`, JSON.stringify(unique));
-console.log(`${unique.length} versículos em public/bible-data/livre/sugestoes.json`);
+console.log(`${unique.length} versículos em public/bible-data/${folder}/sugestoes.json`);

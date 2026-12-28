@@ -7,7 +7,7 @@ const { getPrismaClient } = require('../../config/database');
 const config = require('../../config/environment');
 const { AppError, ValidationError } = require('../../shared/errors/AppError');
 const { getChapter } = require('./bible-text');
-const { locale, tr } = require('../../shared/i18n');
+const { tr, currentLang } = require('../../shared/i18n');
 
 const ENDPOINT = 'https://texttospeech.googleapis.com/v1/text:synthesize';
 // O Google aceita até 5000 bytes por pedido: fica margem para não falhar
@@ -26,6 +26,8 @@ class TtsUnavailableError extends AppError {
 }
 
 const settings = () => config.bible;
+// Cada idioma tem a sua voz (e, por isso, o seu áudio guardado)
+const currentVoice = () => (currentLang() === 'en' ? settings().ttsVoiceEnglish : settings().ttsVoice);
 const isEnabled = () => Boolean(settings().ttsApiKey);
 const monthKey = (date = new Date()) => date.toISOString().slice(0, 7);
 
@@ -121,13 +123,14 @@ const synthesizeChunk = async (text, fetchImpl, attempt = 1) => {
 };
 
 const synthesizeOnce = async (text, fetchImpl) => {
-  const { ttsApiKey, ttsVoice, ttsSpeakingRate } = settings();
+  const { ttsApiKey, ttsSpeakingRate } = settings();
+  const voice = currentVoice();
   const response = await fetchImpl(ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': ttsApiKey },
     body: JSON.stringify({
       input: { text },
-      voice: { languageCode: locale(), name: ttsVoice },
+      voice: { languageCode: voice.split('-').slice(0, 2).join('-'), name: voice },
       audioConfig: { audioEncoding: 'MP3', ...(ttsSpeakingRate && { speakingRate: ttsSpeakingRate }) },
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -223,7 +226,7 @@ const getChapterAudio = async (bookId, chapter, { part = 0, fetchImpl = fetch } 
   }
   if (!isEnabled()) throw new TtsUnavailableError(tr('A voz do servidor não está ligada.'), 'TTS_OFF');
 
-  const voice = settings().ttsVoice;
+  const voice = currentVoice();
   const prisma = getPrismaClient();
   const where = { book_chapter_voice_part: { book: found.book.id, chapter: found.chapter, voice, part: index } };
   const saved = await prisma.bibleAudio.findUnique({ where, select: { id: true, mimeType: true, data: true, lastUsedAt: true } });

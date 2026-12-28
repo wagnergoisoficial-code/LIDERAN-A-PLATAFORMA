@@ -1,4 +1,4 @@
-import { tr, trData, lang } from './i18n';
+import { tr, lang } from './i18n';
 // Em português, a Bíblia Livre (licença Creative Commons Atribuição 3.0 Brasil). Em inglês, a Berean Bible (BSB),
 // em domínio público desde 30/04/2023 (berean.bible/licensing.htm). O texto vai com a app,
 // um ficheiro por livro em public/bible-data/<livre|bsb>/<n.º do livro>.json com [[versículos do cap. 1], ...]
@@ -8,25 +8,35 @@ const SOURCE = lang === 'en' ? '/bible-data/bsb' : '/bible-data/livre';
 export interface BibleBook { id: string; name: string; chapters: number; testament: 'AT' | 'NT' }
 export interface Verse { verse: number; text: string }
 
-// Os nomes ficam em português aqui (o teste compara com a lista do servidor); em inglês saem de trData
 const BOOKS: [string, string, number][] = [
-  ['GEN', 'Gênesis', 50], ['EXO', 'Êxodo', 40], ['LEV', 'Levítico', 27], ['NUM', 'Números', 36], ['DEU', 'Deuteronômio', 34],
-  ['JOS', 'Josué', 24], ['JDG', 'Juízes', 21], ['RUT', 'Rute', 4], ['1SA', '1 Samuel', 31], ['2SA', '2 Samuel', 24],
-  ['1KI', '1 Reis', 22], ['2KI', '2 Reis', 25], ['1CH', '1 Crônicas', 29], ['2CH', '2 Crônicas', 36], ['EZR', 'Esdras', 10],
-  ['NEH', 'Neemias', 13], ['EST', 'Ester', 10], ['JOB', 'Jó', 42], ['PSA', 'Salmos', 150], ['PRO', 'Provérbios', 31],
-  ['ECC', 'Eclesiastes', 12], ['SNG', 'Cânticos', 8], ['ISA', 'Isaías', 66], ['JER', 'Jeremias', 52], ['LAM', 'Lamentações', 5],
-  ['EZK', 'Ezequiel', 48], ['DAN', 'Daniel', 12], ['HOS', 'Oseias', 14], ['JOL', 'Joel', 3], ['AMO', 'Amós', 9],
-  ['OBA', 'Obadias', 1], ['JON', 'Jonas', 4], ['MIC', 'Miqueias', 7], ['NAM', 'Naum', 3], ['HAB', 'Habacuque', 3],
-  ['ZEP', 'Sofonias', 3], ['HAG', 'Ageu', 2], ['ZEC', 'Zacarias', 14], ['MAL', 'Malaquias', 4],
-  ['MAT', 'Mateus', 28], ['MRK', 'Marcos', 16], ['LUK', 'Lucas', 24], ['JHN', 'João', 21], ['ACT', 'Atos', 28],
-  ['ROM', 'Romanos', 16], ['1CO', '1 Coríntios', 16], ['2CO', '2 Coríntios', 13], ['GAL', 'Gálatas', 6], ['EPH', 'Efésios', 6],
-  ['PHP', 'Filipenses', 4], ['COL', 'Colossenses', 4], ['1TH', '1 Tessalonicenses', 5], ['2TH', '2 Tessalonicenses', 3],
-  ['1TI', '1 Timóteo', 6], ['2TI', '2 Timóteo', 4], ['TIT', 'Tito', 3], ['PHM', 'Filemom', 1], ['HEB', 'Hebreus', 13],
-  ['JAS', 'Tiago', 5], ['1PE', '1 Pedro', 5], ['2PE', '2 Pedro', 3], ['1JN', '1 João', 5], ['2JN', '2 João', 1],
-  ['3JN', '3 João', 1], ['JUD', 'Judas', 1], ['REV', 'Apocalipse', 22],
+  ['GEN', 'Gênesis', 50], ['EXO', 'Êxodo', 40], ['LEV', 'Levítico', 27], ['NUM', 'Números', 36], ['DEU', 'Deuteronômio', 34], // idioma-ok
+  ['JOS', 'Josué', 24], ['JDG', 'Juízes', 21], ['RUT', 'Rute', 4], ['1SA', '1 Samuel', 31], ['2SA', '2 Samuel', 24], // idioma-ok
+  ['1KI', '1 Reis', 22], ['2KI', '2 Reis', 25], ['1CH', '1 Crônicas', 29], ['2CH', '2 Crônicas', 36], ['EZR', 'Esdras', 10], // idioma-ok
+  ['NEH', 'Neemias', 13], ['EST', 'Ester', 10], ['JOB', 'Jó', 42], ['PSA', 'Salmos', 150], ['PRO', 'Provérbios', 31], // idioma-ok
+  ['ECC', 'Eclesiastes', 12], ['SNG', 'Cânticos', 8], ['ISA', 'Isaías', 66], ['JER', 'Jeremias', 52], ['LAM', 'Lamentações', 5], // idioma-ok
+  ['EZK', 'Ezequiel', 48], ['DAN', 'Daniel', 12], ['HOS', 'Oseias', 14], ['JOL', 'Joel', 3], ['AMO', 'Amós', 9], // idioma-ok
+  ['OBA', 'Obadias', 1], ['JON', 'Jonas', 4], ['MIC', 'Miqueias', 7], ['NAM', 'Naum', 3], ['HAB', 'Habacuque', 3], // idioma-ok
+  ['ZEP', 'Sofonias', 3], ['HAG', 'Ageu', 2], ['ZEC', 'Zacarias', 14], ['MAL', 'Malaquias', 4], // idioma-ok
+  ['MAT', 'Mateus', 28], ['MRK', 'Marcos', 16], ['LUK', 'Lucas', 24], ['JHN', 'João', 21], ['ACT', 'Atos', 28], // idioma-ok
+  ['ROM', 'Romanos', 16], ['1CO', '1 Coríntios', 16], ['2CO', '2 Coríntios', 13], ['GAL', 'Gálatas', 6], ['EPH', 'Efésios', 6], // idioma-ok
+  ['PHP', 'Filipenses', 4], ['COL', 'Colossenses', 4], ['1TH', '1 Tessalonicenses', 5], ['2TH', '2 Tessalonicenses', 3], // idioma-ok
+  ['1TI', '1 Timóteo', 6], ['2TI', '2 Timóteo', 4], ['TIT', 'Tito', 3], ['PHM', 'Filemom', 1], ['HEB', 'Hebreus', 13], // idioma-ok
+  ['JAS', 'Tiago', 5], ['1PE', '1 Pedro', 5], ['2PE', '2 Pedro', 3], ['1JN', '1 João', 5], ['2JN', '2 João', 1], // idioma-ok
+  ['3JN', '3 João', 1], ['JUD', 'Judas', 1], ['REV', 'Apocalipse', 22], // idioma-ok
 ];
 
-export const BIBLE_BOOKS: BibleBook[] = BOOKS.map(([id, name, chapters], i) => ({ id, name: trData(name), chapters, testament: i < 39 ? 'AT' : 'NT' }));
+// Os mesmos livros, na mesma ordem, como a Berean Bible os escreve
+const ENGLISH_NAMES = [
+  'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth', '1 Samuel', '2 Samuel',
+  '1 Kings', '2 Kings', '1 Chronicles', '2 Chronicles', 'Ezra', 'Nehemiah', 'Esther', 'Job', 'Psalms', 'Proverbs',
+  'Ecclesiastes', 'Song of Songs', 'Isaiah', 'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel', 'Hosea', 'Joel',
+  'Amos', 'Obadiah', 'Jonah', 'Micah', 'Nahum', 'Habakkuk', 'Zephaniah', 'Haggai', 'Zechariah', 'Malachi', 'Matthew',
+  'Mark', 'Luke', 'John', 'Acts', 'Romans', '1 Corinthians', '2 Corinthians', 'Galatians', 'Ephesians',
+  'Philippians', 'Colossians', '1 Thessalonians', '2 Thessalonians', '1 Timothy', '2 Timothy', 'Titus', 'Philemon',
+  'Hebrews', 'James', '1 Peter', '2 Peter', '1 John', '2 John', '3 John', 'Jude', 'Revelation',
+];
+
+export const BIBLE_BOOKS: BibleBook[] = BOOKS.map(([id, name, chapters], i) => ({ id, name: lang === 'en' ? ENGLISH_NAMES[i] : name, chapters, testament: i < 39 ? 'AT' : 'NT' }));
 export const findBook = (id?: string) => BIBLE_BOOKS.find(b => b.id === id?.toUpperCase());
 
 const books = new Map<string, Promise<(string | null)[][]>>();
@@ -61,12 +71,15 @@ export const savePlace = (book: string, chapter: number) => {
   try { localStorage.setItem(LAST_KEY, JSON.stringify({ book, chapter })); } catch { /* sem armazenamento */ }
 };
 
+/** Em inglês, um capítulo dos Salmos diz-se "Psalm 23" (o livro continua "Psalms"). */
+export const nameWithChapter = (bookName: string) => bookName.replace(/^Psalms$/, 'Psalm');
+
 /** "João 3:16" ou "João 3:16-18" ou "João 3:16, 18" a partir dos versículos escolhidos. */
 export const reference = (bookName: string, chapter: number, verses: number[]) => {
   const sorted = [...verses].sort((a, b) => a - b);
   const contiguous = sorted.every((v, i) => i === 0 || v === sorted[i - 1] + 1);
   const range = sorted.length === 1 ? `${sorted[0]}` : contiguous ? `${sorted[0]}-${sorted[sorted.length - 1]}` : sorted.join(', ');
-  return `${bookName} ${chapter}:${range}`;
+  return `${nameWithChapter(bookName)} ${chapter}:${range}`;
 };
 
 // Grupos de livros, com uma cor cada, para escolher o livro pelo assunto e não por uma lista comprida

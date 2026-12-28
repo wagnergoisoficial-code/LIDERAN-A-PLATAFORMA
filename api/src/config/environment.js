@@ -67,6 +67,8 @@ const config = {
     ttsApiKey: process.env.GOOGLE_TTS_API_KEY || '',
     // Voz masculina grave do Chirp 3 HD. Outras: pt-BR-Chirp3-HD-Fenrir, pt-BR-Chirp3-HD-Orus, pt-BR-Chirp3-HD-Algenib…
     ttsVoice: process.env.BIBLE_TTS_VOICE || 'pt-BR-Chirp3-HD-Charon',
+    // A mesma voz, em inglês, para quem usa a Fourux em inglês (o limite do mês é um só para as duas)
+    ttsVoiceEnglish: process.env.BIBLE_TTS_VOICE_EN || 'en-US-Chirp3-HD-Charon',
     // Velocidade da fala (1 = normal). Vazio: a do Google.
     ttsSpeakingRate: process.env.BIBLE_TTS_SPEAKING_RATE ? Number(process.env.BIBLE_TTS_SPEAKING_RATE) : undefined,
     // Letras por mês enviadas ao Google. O Google dá 1 milhão por mês de graça: o padrão fica abaixo disso.

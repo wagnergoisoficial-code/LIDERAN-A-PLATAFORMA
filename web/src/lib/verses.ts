@@ -1,11 +1,13 @@
-// Versículos sugeridos ao publicar (Bíblia Livre): um sorteio por dia, de 4 a 7, entre centenas.
+import { lang } from './i18n';
+
+// Versículos sugeridos ao publicar (Bíblia Livre; em inglês, Berean Bible): um sorteio por dia, de 4 a 7, entre centenas.
 // A lista sai de web/scripts/gerar-versiculos.mjs.
 export type Verse = [reference: string, text: string];
 
 let pool: Promise<Verse[]> | null = null;
 
 const loadPool = () =>
-  (pool ??= fetch('/bible-data/livre/sugestoes.json')
+  (pool ??= fetch(`/bible-data/${lang === 'en' ? 'bsb' : 'livre'}/sugestoes.json`)
     .then((res) => (res.ok ? res.json() : []))
     .catch(() => {
       pool = null;
