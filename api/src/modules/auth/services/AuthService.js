@@ -16,7 +16,7 @@ const {
   ForbiddenError,
   ValidationError,
 } = require('../../../shared/errors/AppError');
-const { perLang, tr } = require('../../../shared/i18n');
+const { perLang, tr, trData } = require('../../../shared/i18n');
 
 // Authentication service with business logic
 class AuthService {
@@ -254,7 +254,7 @@ class AuthService {
       linkId: user.id,
       linkType: 'member',
     })));
-    return { ...this.formatAuthResponse(saved, this.signToken(saved)), checkIn: { title: call.title, points: award?.points || 0, congregation: award?.congregation || null } };
+    return { ...this.formatAuthResponse(saved, this.signToken(saved)), checkIn: { title: trData(call.title), points: award?.points || 0, congregation: award?.congregation || null } };
   }
 
   signToken(user) {

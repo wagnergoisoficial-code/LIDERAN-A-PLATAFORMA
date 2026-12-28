@@ -4,9 +4,11 @@ import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../../components/Avatar';
 import EmptyState from '../../components/EmptyState';
-import { tr, trx } from '../../lib/i18n';
+import { tr, trx, lang, LOCALE } from '../../lib/i18n';
 
 const MONTHS = [tr('Janeiro'), tr('Fevereiro'), tr('Março'), tr('Abril'), tr('Maio'), tr('Junho'), tr('Julho'), tr('Agosto'), tr('Setembro'), tr('Outubro'), tr('Novembro'), tr('Dezembro')];
+// Português: "Dia 5"; inglês: "Dec 5"
+const dayText = (date: Date) => (lang === 'en' ? date.toLocaleDateString(LOCALE, { month: 'short', day: 'numeric' }) : date.getDate());
 const DAY = 24 * 60 * 60 * 1000;
 const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
@@ -55,7 +57,7 @@ const Birthdays = () => {
                   <Avatar name={p.name} profileImage={p.profileImage} size={36} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span className="list-row-title"><span className="truncate">{p.name}</span></span>
-                    <span className="list-row-meta">{trx('Dia {0} · faz {1} anos', p.next.getDate(), p.turns)}</span>
+                    <span className="list-row-meta">{trx('Dia {0} · faz {1} anos', dayText(p.next), p.turns)}</span>
                   </span>
                   {p.days <= 1 && <span className="tag">{p.days === 0 ? tr('Hoje') : tr('Amanhã')}</span>}
                 </Link>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import Icon from '../components/Icon';
+import { plural } from '../lib/format';
 import { tr, trx } from '../lib/i18n';
 
 // Quiz da Bíblia: 5 níveis, 10 perguntas por rodada, 8 acertos liberam o próximo.
@@ -103,7 +104,7 @@ const BibleQuiz = () => {
     return (
       <div className="page is-narrow quiz-page">
         <div className="quiz-top">
-          <button type="button" className="ghost-btn" style={{ paddingLeft: 0 }} onClick={leave}><Icon name="close" size={18} /> {tr('Sair')}</button>
+          <button type="button" className="ghost-btn" style={{ paddingLeft: 0 }} onClick={leave}><Icon name="close" size={18} /> {tr('Sair##rodada')}</button>
           <span className={`quiz-level-chip is-l${question.level}`}>{level?.name || tr('Nível {0}', question.level)}</span>
           <span className="quiz-score" aria-label={tr('Acertos')}>{answer ? answer.correct : question.correct} <Icon name="check" size={14} /></span>
         </div>
@@ -140,7 +141,7 @@ const BibleQuiz = () => {
         {answer && (
           <section ref={feedbackRef} className={`card quiz-feedback ${answer.ok ? 'is-ok' : 'is-bad'}`} aria-live="polite">
             <strong className="quiz-verdict">
-              {answer.ok ? tr('Certo!{0}', answer.gained ? ` +${answer.gained} ${answer.gained === 1 ? 'ponto' : 'pontos'}` : '') : answer.timeout ? tr('O tempo acabou') : tr('Não foi dessa vez')}
+              {answer.ok ? tr('Certo!{0}', answer.gained ? ` +${plural(answer.gained, tr('ponto'), tr('pontos'))}` : '') : answer.timeout ? tr('O tempo acabou') : tr('Não foi dessa vez')}
             </strong>
             {!answer.ok && <span className="quiz-right-answer">{trx('Resposta certa: {0}', answer.answer)}</span>}
             {answer.ok && !answer.gained && status?.scoring && <span className="muted">{trx('Você já fez os {0} pontos do quiz hoje. Agora é treino.', status.maxToday)}</span>}
@@ -224,7 +225,7 @@ const BibleQuiz = () => {
                     <strong>{l.name} {l.passed && <span className="quiz-level-ok" title={tr('Nível vencido')}><Icon name="check" size={14} /></span>}</strong>
                     <span className="muted">{l.about}</span>
                     <span className="quiz-level-facts">
-                      {trx('{0}s por pergunta · +{1} por acerto{2}', l.seconds, l.pointsEach, l.best !== null ? ` · recorde ${l.best}/10` : '')}
+                      {trx('{0}s por pergunta · +{1} por acerto{2}', l.seconds, l.pointsEach, l.best !== null ? tr(' · recorde {0}/10', l.best) : '')}
                     </span>
                     {!l.unlocked && <span className="quiz-level-lock">{trx('Acerte {0} de {1} no nível anterior para liberar', status.pass, status.round)}</span>}
                   </div>

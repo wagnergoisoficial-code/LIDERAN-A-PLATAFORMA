@@ -999,7 +999,7 @@ const Feed = () => {
       {pending > 0 && (
         <button type="button" className="new-posts-pill" onClick={showPending}>
           <Icon name="arrow-up" size={16} strokeWidth={2} />
-          {pending === 1 ? '1 novidade' : tr('{0} novidades', pending)}
+          {pending === 1 ? tr('1 novidade') : tr('{0} novidades', pending)}
         </button>
       )}
 

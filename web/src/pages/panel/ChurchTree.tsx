@@ -7,7 +7,7 @@ import Avatar from '../../components/Avatar';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { TreePerson } from '../../components/Tree';
-import { tr, trx, LOCALE } from '../../lib/i18n';
+import { tr, trx, trData, trKey, LOCALE } from '../../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
@@ -21,6 +21,10 @@ interface ChurchTreeData {
   blocked: { id: string; reason: string | null; child: TreePerson | null; parent: TreePerson | null }[];
 }
 interface Target { linkId: string; name: string; parent: string }
+
+// Motivos que o servidor grava em português quando barra um fruto
+trKey('mesmo aparelho de outra conta');
+trKey('mesmo e-mail de outra conta');
 
 const monthName = (m: string) => {
   const [y, n] = m.split('-').map(Number);
@@ -100,7 +104,7 @@ const ChurchTree = () => {
               <li key={t.person.id}>
                 <Avatar name={t.person.name} profileImage={t.person.profileImage} size={32} />
                 <Link to={`/profile/${t.person.id}`} className="ctree-name">{t.person.name}</Link>
-                <span className="muted">{t.fruits} {t.fruits === 1 ? tr('fruto') : tr('frutos')}{t.golden ? ` · ${t.golden} dourado${t.golden > 1 ? 's' : ''}` : ''}</span>
+                <span className="muted">{t.fruits} {t.fruits === 1 ? tr('fruto') : tr('frutos')}{t.golden ? (t.golden > 1 ? tr(' · {0} dourados', t.golden) : tr(' · {0} dourado', t.golden)) : ''}</span>
               </li>
             ))}
           </ol>
@@ -134,7 +138,7 @@ const ChurchTree = () => {
               <li key={a.person.id}>
                 <Avatar name={a.person.name} profileImage={a.person.profileImage} size={30} />
                 <Link to={`/profile/${a.person.id}`} className="ctree-name">{a.person.name}</Link>
-                <span className="muted">{a.answer}</span>
+                <span className="muted">{trData(a.answer)}</span>
               </li>
             ))}
           </ul>
@@ -150,7 +154,7 @@ const ChurchTree = () => {
               <div key={b.id} className="ctree-blocked">
                 <div>
                   <strong>{b.child?.name || tr('Conta apagada')}</strong>
-                  <span className="muted" style={{ display: 'block', fontSize: '13px' }}>{trx('trazido(a) por {0} · {1}', b.parent?.name || '—', b.reason || tr('conta repetida'))}</span>
+                  <span className="muted" style={{ display: 'block', fontSize: '13px' }}>{trx('trazido(a) por {0} · {1}', b.parent?.name || '—', trData(b.reason) || tr('conta repetida'))}</span>
                 </div>
                 <div className="tree-actions" style={{ marginTop: 0 }}>
                   <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => release(b.id)}>{tr('Liberar')}</button>

@@ -41,7 +41,7 @@ router.post('/claims', claimLimiter, documentUpload(['proof']), handle(async (re
 }));
 router.get('/claims/:id/proof', handle(async (req, res) => {
   const proof = await service.claimProof(req.user, req.params.id);
-  res.set({ 'Content-Type': proof.mimeType, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.set({ 'Content-Type': proof.mimeType, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }); // idioma-ok
   res.send(Buffer.from(proof.data));
 }));
 

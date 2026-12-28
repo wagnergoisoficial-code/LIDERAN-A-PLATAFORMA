@@ -6,7 +6,7 @@ const visitors = require('../modules/congregations/visitor.service');
 const door = require('../modules/congregations/door.service');
 const AuthService = require('../modules/auth/services/AuthService');
 const UserRepository = require('../modules/auth/repositories/UserRepository');
-const { tr, trKey } = require('../shared/i18n');
+const { tr, trKey, trData } = require('../shared/i18n');
 
 // O jovem leu o QR da chamada: marca a presença dele
 const router = express.Router();
@@ -62,7 +62,7 @@ router.post('/visitor', visitorLimiter, async (req, res, next) => {
   try {
     const call = await checkin.callForTicket(req.body?.rollCallId, { ticket: req.body?.ticket, token: req.body?.token });
     const data = await visitors.registerFromQr(call, req.body);
-    res.status(201).json({ success: true, message: tr('Seja bem-vindo!'), data: { name: data.name, title: call.title } });
+    res.status(201).json({ success: true, message: tr('Seja bem-vindo!'), data: { name: data.name, title: trData(call.title) } });
   } catch (error) {
     next(error);
   }

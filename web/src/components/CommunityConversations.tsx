@@ -3,7 +3,7 @@ import UIkit from 'uikit';
 import { api } from '../services/api';
 import Icon from './Icon';
 import Modal from './Modal';
-import { tr, LOCALE } from '../lib/i18n';
+import { tr, lang, LOCALE } from '../lib/i18n';
 
 interface Person { id: string; name: string; isMinor?: boolean }
 interface ConversationSummary {
@@ -21,8 +21,8 @@ interface Thread {
 }
 
 const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const names = (people: Person[]) => people.map(p => `${p.name}${p.isMinor ? ' (menor)' : ''}`).join(' e ');
+  new Date(value).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: lang === 'en' ? 'numeric' : '2-digit', minute: '2-digit' });
+const names = (people: Person[]) => people.map(p => `${p.name}${p.isMinor ? tr(' (menor)') : ''}`).join(tr(' e '));
 
 // Painel do líder: as conversas privadas da comunidade, só para ler
 const CommunityConversations: React.FC<{ churchId: string }> = ({ churchId }) => {

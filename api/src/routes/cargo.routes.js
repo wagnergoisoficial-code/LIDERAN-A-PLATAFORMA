@@ -12,7 +12,7 @@ const handle = (fn) => async (req, res, next) => {
 };
 
 router.get('/options', (req, res) => {
-  res.json({ success: true, data: Object.entries(titles.TITLES).map(([value, t]) => ({ value, label: t.label, panel: t.cargo })) });
+  res.json({ success: true, data: Object.entries(titles.TITLES).map(([value, t]) => ({ value, label: titles.labelOf(value), panel: t.cargo })) });
 });
 router.post('/request', handle(async (req, res) => {
   const data = await titles.requestTitle(req.user, req.body?.title);

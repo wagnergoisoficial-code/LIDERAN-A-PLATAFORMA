@@ -8,8 +8,9 @@ import { tr, trx } from '../lib/i18n';
 interface Item { key: string; label: string; times?: number; points?: number; max: number | null }
 interface Day { day: string; total: number; done: Item[]; missing: Item[]; today: string; isToday: boolean; oldest: string; monthTotal: number }
 
-const WEEK = ['domingo', 'segunda', tr('terça'), 'quarta', 'quinta', 'sexta', tr('sábado')];
-const MONTHS = ['janeiro', 'fevereiro', tr('março'), 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const WEEK = [tr('domingo'), tr('segunda'), tr('terça'), tr('quarta'), tr('quinta'), tr('sexta'), tr('sábado')];
+const MONTHS = [tr('janeiro'), tr('fevereiro'), tr('março'), tr('abril'), tr('maio'), tr('junho'),
+  tr('julho'), tr('agosto'), tr('setembro'), tr('outubro'), tr('novembro'), tr('dezembro')];
 const shift = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const label = (d: Day) => {
   if (d.isToday) return tr('Hoje');

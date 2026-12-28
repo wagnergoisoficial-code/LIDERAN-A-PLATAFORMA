@@ -20,6 +20,9 @@ export interface Idea {
 
 const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000));
 
+const votingLeft = (days: number) =>
+  !days ? tr('Votação aberta · menos de 1 dia(s)') : days === 1 ? tr('Votação aberta · 1 dia(s)') : tr('Votação aberta · {0} dia(s)', days);
+
 /** Ideia do Vértice: voto secreto Sim/Não (o resultado aparece depois de votar) e a resposta da liderança. */
 export const IdeaCard: React.FC<{ idea: Idea; onChange: (idea: Idea) => void; onRemove: (id: string) => void }> = ({ idea, onChange, onRemove }) => {
   const { user } = useAuth();
@@ -105,7 +108,7 @@ export const IdeaCard: React.FC<{ idea: Idea; onChange: (idea: Idea) => void; on
       )}
 
       {idea.status === 'open' && (
-        <p className="idea-hint">{idea.voting ? tr('Votação aberta · {0} dia(s)', daysLeft(idea.votingEndsAt) || tr('menos de 1')) : tr('Votação encerrada · esperando a resposta da liderança')}</p>
+        <p className="idea-hint">{idea.voting ? votingLeft(daysLeft(idea.votingEndsAt)) : tr('Votação encerrada · esperando a resposta da liderança')}</p>
       )}
 
       {idea.status !== 'open' && (

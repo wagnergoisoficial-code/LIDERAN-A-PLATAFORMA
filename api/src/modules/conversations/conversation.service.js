@@ -5,13 +5,29 @@ const { isMinor } = require('../../shared/utils/minor.util');
 const { notifyUser } = require('../../shared/utils/notifier');
 const push = require('../push/push.service');
 const { getChapter } = require('../bible/bible-text');
+const { BOOKS } = require('../bible/books');
 const points = require('../points/points.service');
-const { perLang, tr, trKey } = require('../../shared/i18n');
+const { nudgeText } = require('../flame/nudge-text');
+const { perLang, tr, trKey, inLang, currentLang } = require('../../shared/i18n');
 
 const MAX_LENGTH = 2000;
 const PARTICIPANT_USER = { id: true, name: true, profileImage: true, role: true, birthDate: true, age: true, status: true };
 const SENDER = { id: true, name: true, profileImage: true };
 const PROTECTED_MESSAGE = trKey('Esta conversa envolve um menor de idade: as mensagens não podem ser apagadas.');
+
+// O versículo no idioma do pedido, ou null se não existir nessa tradução
+const verseOf = ({ book, chapter, verse }) => {
+  const found = getChapter(book, chapter);
+  const v = found?.verses.find((x) => x.verse === Number(verse));
+  return v ? { verseRef: `${found.book.name} ${found.chapter}:${v.verse}`, verseText: v.text } : null;
+};
+
+// O versículo da palavra profética fica gravado em português: quem usa inglês lê-o na Bíblia em inglês
+const shownVerse = (verseRef, verseText) => {
+  const [, name, chapter, verse] = (currentLang() === 'en' && /^(.+) (\d+):(\d+)$/.exec(verseRef || '')) || [];
+  const book = name && BOOKS.find((b) => b.name === name);
+  return (book && verseOf({ book: book.id, chapter, verse })) || { verseRef: verseRef || null, verseText: verseText || null };
+};
 
 class ConversationService {
   get prisma() {
@@ -32,7 +48,7 @@ class ConversationService {
         ? { id: other.id, name: other.name, profileImage: other.profileImage, role: other.role, isMinor: isMinor(other), status: other.status }
         : null,
       lastMessage: last
-        ? { content: last.content, createdAt: last.createdAt, fromMe: last.senderId === userId, kind: last.kind || null }
+        ? { content: nudgeText(last), createdAt: last.createdAt, fromMe: last.senderId === userId, kind: last.kind || null }
         : null,
       lastMessageAt: conversation.lastMessageAt,
       protected: this.isProtected(conversation.participants),
@@ -42,13 +58,12 @@ class ConversationService {
   formatMessage(message, userId) {
     return {
       id: message.id,
-      content: message.content,
+      content: nudgeText(message),
       createdAt: message.createdAt,
       sender: message.sender,
       fromMe: message.senderId === userId,
       kind: message.kind || null,
-      verseRef: message.verseRef || null,
-      verseText: message.verseText || null,
+      ...shownVerse(message.verseRef, message.verseText),
     };
   }
 
@@ -77,7 +92,7 @@ class ConversationService {
     return conversations.map((c) => ({
       id: c.id,
       participants: c.participants.map((p) => ({ id: p.user.id, name: p.user.name, profileImage: p.user.profileImage, isMinor: isMinor(p.user) })),
-      lastMessage: c.messages[0] ? { content: c.messages[0].content, createdAt: c.messages[0].createdAt } : null,
+      lastMessage: c.messages[0] ? { content: nudgeText(c.messages[0]), createdAt: c.messages[0].createdAt } : null,
       messageCount: c._count.messages,
       protected: this.isProtected(c.participants),
     }));
@@ -100,7 +115,7 @@ class ConversationService {
       id: conversation.id,
       participants: conversation.participants.map((p) => ({ id: p.user.id, name: p.user.name, isMinor: isMinor(p.user) })),
       protected: this.isProtected(conversation.participants),
-      messages: messages.map((m) => ({ id: m.id, content: m.content, createdAt: m.createdAt, sender: m.sender })),
+      messages: messages.map((m) => ({ id: m.id, content: nudgeText(m), createdAt: m.createdAt, sender: m.sender })),
     };
   }
 
@@ -265,11 +280,9 @@ class ConversationService {
     let verseRef = null;
     let verseText = null;
     if (verse && verse.book) {
-      const found = getChapter(verse.book, verse.chapter);
-      const v = found?.verses.find((x) => x.verse === Number(verse.verse));
-      if (!v) throw new ValidationError(tr('Versículo não encontrado'));
-      verseRef = `${found.book.name} ${found.chapter}:${v.verse}`;
-      verseText = v.text;
+      const chosen = verseOf(verse);
+      if (!chosen) throw new ValidationError(tr('Versículo não encontrado'));
+      ({ verseRef, verseText } = inLang('pt', () => verseOf(verse)) || chosen);
     }
     const conversation = await this.start(user, toUserId);
     // Sem o aviso genérico de "nova mensagem": o aviso da palavra profética vai para o celular
@@ -277,7 +290,7 @@ class ConversationService {
     await notifyUser(toUserId, perLang(() => ({
       type: 'prophetic',
       title: tr('✨ {0} enviou uma palavra profética para você', user.name),
-      body: verseRef || tr('Toque para ler no seu PV.'),
+      body: shownVerse(verseRef).verseRef || tr('Toque para ler no seu PV.'),
       linkId: conversation.id,
       linkType: 'conversation',
       push: true,

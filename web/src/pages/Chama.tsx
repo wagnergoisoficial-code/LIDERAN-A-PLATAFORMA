@@ -10,12 +10,12 @@ import {
   FlameBurst, FlameIcon, FlamePair, MissionDialog, PairFaces, Person, firstName, leftLabel, shortDate, todayLine,
   useFlame, useFlameActions, useFlameBurst,
 } from '../components/Flame';
-import { tr, trx } from '../lib/i18n';
+import { tr, trx, lang } from '../lib/i18n';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 const weekday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
-const WEEK = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const WEEK = lang === 'en' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
 /** Calendário das últimas 5 semanas: acesos, folgas, o dia em que apagou e hoje. */
 const FlameCalendar: React.FC<{ pair: FlamePair }> = ({ pair }) => {
@@ -40,7 +40,7 @@ const FlameCalendar: React.FC<{ pair: FlamePair }> = ({ pair }) => {
       {WEEK.map((w, i) => <span key={i} className="flame-cal-head" aria-hidden="true">{w}</span>)}
       {cells.map(c => (
         <span key={c.day} className={`flame-cal-day ${c.state}`} title={shortDate(c.day)}
-          aria-label={`${shortDate(c.day)}: ${c.state.includes('lit') ? 'chama acesa' : c.state === 'grace' ? 'folga' : c.state === 'out' ? 'apagou' : c.state === 'today' ? 'hoje' : tr('sem chama')}`}>
+          aria-label={`${shortDate(c.day)}: ${c.state.includes('lit') ? tr('chama acesa') : c.state === 'grace' ? tr('folga') : c.state === 'out' ? tr('apagou') : c.state === 'today' ? tr('hoje') : tr('sem chama')}`}>
           {c.state.includes('lit') ? '🔥' : c.state === 'grace' ? '💤' : c.state === 'out' ? '✕' : Number(c.day.slice(8))}
         </span>
       ))}
@@ -105,7 +105,7 @@ const Chama = () => {
             <p className="flame-hero-days">{pair.out ? tr('Chama apagada · dupla com {0}', firstName(pair.partner.name)) : tr('{0} {1} com {2}', pair.count, pair.count === 1 ? tr('dia') : tr('dias'), firstName(pair.partner.name))}</p>
             <p className="flame-hero-record">{trx('Recorde de vocês: {0}', <strong>{pair.record} {pair.record === 1 ? tr('dia') : tr('dias')}</strong>)}{!pair.out && <> · {pair.graceLeft ? tr('Folga da semana disponível') : tr('Folga da semana já usada')}</>}</p>
             <PairFaces me={me} pair={pair} size={56} />
-            <p className="flame-hero-line">{todayLine(pair)}{pair.out && ' Reacender?'}</p>
+            <p className="flame-hero-line">{todayLine(pair)}{pair.out && tr(' Reacender?')}</p>
             {!pair.out && !pair.litToday && <p className="flame-hero-left">{trx('{0} para a meia-noite', leftLabel(pair.hoursLeft))}</p>}
             <div className="flame-hero-actions">
               {pair.out && <button type="button" className="form-btn primary" disabled={!!busy} onClick={async () => {
@@ -133,9 +133,9 @@ const Chama = () => {
           <p className="muted" style={{ margin: 0 }}>{tr('Nenhuma chama acesa ainda. A sua pode ser a primeira!')}</p>
         ) : ranking.map((r, i) => (
           <div key={r.id} className={`flame-rank-row${pair?.id === r.id ? ' is-mine' : ''}`}>
-            <span className="flame-rank-pos">{i + 1}º</span>
+            <span className="flame-rank-pos">{tr('{0}º', i + 1)}</span>
             <span className="flame-rank-faces">{r.people.map(p => <Avatar key={p.id} name={p.name} profileImage={p.profileImage} size={30} />)}</span>
-            <span className="flame-rank-names truncate">{r.people.map(p => firstName(p.name)).join(' e ')}</span>
+            <span className="flame-rank-names truncate">{r.people.map(p => firstName(p.name)).join(tr(' e '))}</span>
             <span className="flame-rank-count">🔥 {r.count}</span>
           </div>
         ))}

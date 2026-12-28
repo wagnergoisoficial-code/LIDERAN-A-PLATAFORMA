@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/PageHeader';
 import Avatar from '../../components/Avatar';
 import Icon from '../../components/Icon';
-import { tr, trx, LOCALE } from '../../lib/i18n';
+import { tr, trx, trData, LOCALE } from '../../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
@@ -63,7 +63,7 @@ const Counselors = () => {
         ) : list.map(c => (
           <div key={c.id} className="counsel-row">
             <Avatar name={c.name} profileImage={c.profileImage} size={40} />
-            <span className="counsel-who"><strong className="truncate">{c.name}</strong>{c.title && <span className="muted">{c.title}</span>}</span>
+            <span className="counsel-who"><strong className="truncate">{c.name}</strong>{c.title && <span className="muted">{trData(c.title)}</span>}</span>
             <button type="button" className="icon-btn" aria-label={tr('Tirar {0} da lista', c.name)} disabled={busy === c.id} onClick={() => toggle(c, false)}><Icon name="close" size={18} /></button>
           </div>
         ))}

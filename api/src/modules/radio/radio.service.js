@@ -2,7 +2,7 @@ const { getPrismaClient } = require('../../config/database');
 const { ValidationError, NotFoundError } = require('../../shared/errors/AppError');
 const { requireChurch } = require('../../shared/utils/church.util');
 const { notifyUsers, preview } = require('../../shared/utils/notifier');
-const { perLang, tr } = require('../../shared/i18n');
+const { perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 // Rádio Fourux: uma só para todas as comunidades. O administrador cola o link da transmissão;
 // os jovens ouvem dentro da plataforma e mandam pedidos de oração e de louvor, que só o administrador vê.
@@ -11,6 +11,8 @@ const LIMITS = { oracao: 500, louvor: 120 };
 const MAX_DEDICATION = 80;
 const PER_HOUR = 5;
 const HOUR = 60 * 60 * 1000;
+// Nome de quando o administrador não escolheu outro (gravado em português, mostrado no idioma de quem lê)
+const DEFAULT_NAME = trKey('Rádio Fourux');
 
 // O site é https: um link http não toca no navegador
 const httpsUrl = (value) => {
@@ -31,7 +33,8 @@ class RadioService {
 
   async config() {
     const c = await this.prisma.radioConfig.findUnique({ where: { id: 'radio' } });
-    return { name: c?.name || tr('Rádio Fourux'), streamUrl: c?.streamUrl || null, live: !!c?.streamUrl };
+    const name = c?.name || DEFAULT_NAME;
+    return { name: name === DEFAULT_NAME ? trData(name) : name, streamUrl: c?.streamUrl || null, live: !!c?.streamUrl };
   }
 
   // Administrador: link da transmissão (vazio desliga a rádio)
@@ -39,7 +42,9 @@ class RadioService {
     const raw = text(streamUrl);
     const url = raw ? httpsUrl(raw) : null;
     if (raw && !url) throw new ValidationError(tr('Cole o link da transmissão começando com https:// (link http não toca no site)'));
-    const title = text(name).slice(0, 40) || tr('Rádio Fourux');
+    const chosen = text(name).slice(0, 40);
+    // Vazio, ou o nome de sempre lido em inglês: fica o de sempre
+    const title = !chosen || chosen === trData(DEFAULT_NAME) ? DEFAULT_NAME : chosen;
     await this.prisma.radioConfig.upsert({
       where: { id: 'radio' },
       create: { id: 'radio', name: title, streamUrl: url },

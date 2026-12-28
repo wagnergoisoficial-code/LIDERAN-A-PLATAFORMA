@@ -4,9 +4,10 @@ const ValidationUtil = require('../../shared/utils/validation.util');
 const { isMinor } = require('../../shared/utils/minor.util');
 const { isUploadUrl } = require('../../shared/utils/url.util');
 const { notifyUser } = require('../../shared/utils/notifier');
+const { nudgeText } = require('../flame/nudge-text');
 const { PASSWORD_RULE_MESSAGE } = require('../auth/dtos/RegisterDto');
 const { ValidationError, ConflictError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
-const { perLang, tr } = require('../../shared/i18n');
+const { perLang, tr, trData } = require('../../shared/i18n');
 
 const RELATIONSHIPS = ['pai', 'mae', 'tutor', 'outro'];
 const USER_SUMMARY = { id: true, name: true, email: true, profileImage: true };
@@ -46,7 +47,7 @@ class GuardianService {
 
     if (guardian.name.length < 2) throw new ValidationError(tr('Informe o nome do responsável'));
     if (!guardian.password || !ValidationUtil.validatePassword(guardian.password)) {
-      throw new ValidationError(tr('Senha do responsável: {0}', PASSWORD_RULE_MESSAGE.toLowerCase()));
+      throw new ValidationError(tr('Senha do responsável: {0}', trData(PASSWORD_RULE_MESSAGE).toLowerCase()));
     }
     if (guardian.confirmPassword !== undefined && guardian.password !== guardian.confirmPassword) {
       throw new ValidationError(tr('As senhas do responsável não conferem'));
@@ -171,7 +172,7 @@ class GuardianService {
             return {
               id: c.id,
               with: other ? { id: other.id, name: other.name, profileImage: other.profileImage } : null,
-              lastMessage: last ? { content: last.content, createdAt: last.createdAt, fromChild: last.senderId === link.minorId } : null,
+              lastMessage: last ? { content: nudgeText(last), createdAt: last.createdAt, fromChild: last.senderId === link.minorId } : null,
               messageCount: c._count.messages,
               lastMessageAt: c.lastMessageAt,
             };
@@ -211,7 +212,7 @@ class GuardianService {
       participants: conversation.participants.map((p) => ({ id: p.user.id, name: p.user.name, profileImage: p.user.profileImage })),
       messages: messages.map((m) => ({
         id: m.id,
-        content: m.content,
+        content: nudgeText(m),
         createdAt: m.createdAt,
         deletedAt: m.deletedAt,
         sender: m.sender,

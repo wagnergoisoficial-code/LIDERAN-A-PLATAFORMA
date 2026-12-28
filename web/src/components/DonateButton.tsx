@@ -127,7 +127,9 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </>
       ) : step === 'pay' ? (
         <>
-          <p className="donate-total">{trx('Doação de {0}', <strong>{money(value!, currency)}</strong>)}{campaign && <> {trx('para {0}', <strong>{campaign.title}</strong>)}</>}</p>
+          <p className="donate-total">{campaign
+            ? trx('Doação de {0} para {1}', <strong>{money(value!, currency)}</strong>, <strong>{campaign.title}</strong>)
+            : trx('Doação de {0}', <strong>{money(value!, currency)}</strong>)}</p>
           {config!.methods.length === 0 ? (
             <div className="donate-method">
               <p style={{ margin: 0 }}>{tr('A comunidade ainda não indicou as contas para receber doações.')}</p>
@@ -171,7 +173,9 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </>
       ) : step === 'claim' ? (
         <form onSubmit={sendClaim}>
-          <p className="donate-lead">{trx('Avise a tesouraria{0}. Com o print, a confirmação é mais rápida.', campaign ? <> {trx('da sua oferta para {0}', <strong>{campaign.title}</strong>)}</> : '')}</p>
+          <p className="donate-lead">{campaign
+            ? trx('Avise a tesouraria da sua oferta para {0}. Com o print, a confirmação é mais rápida.', <strong>{campaign.title}</strong>)
+            : tr('Avise a tesouraria. Com o print, a confirmação é mais rápida.')}</p>
           <label className="form-label" htmlFor="claim-amount">{trx('Quanto você doou? ({0})', currency)}</label>
           <input id="claim-amount" className="form-input" type="number" inputMode="decimal" min="0.01" step="0.01" required
             value={claimAmount} onChange={e => setClaimAmount(e.target.value)} />
@@ -191,7 +195,9 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <div className="donate-done">
           <span className="donate-done-icon" aria-hidden="true"><Icon name="heart" size={28} strokeWidth={2} /></span>
           <p className="donate-done-title">{tr('Obrigado pela sua oferta!')}</p>
-          <p className="donate-lead">{tr('A tesouraria vai confirmar. Quando confirmar, você recebe um aviso no sino{0}.', campaign ? tr(' e a barra da campanha sobe') : '')}</p>
+          <p className="donate-lead">{campaign
+            ? tr('A tesouraria vai confirmar. Quando confirmar, você recebe um aviso no sino e a barra da campanha sobe.')
+            : tr('A tesouraria vai confirmar. Quando confirmar, você recebe um aviso no sino.')}</p>
           <div className="form-btn-row">
             <button type="button" className="form-btn primary" onClick={onClose}>{tr('Concluir')}</button>
           </div>

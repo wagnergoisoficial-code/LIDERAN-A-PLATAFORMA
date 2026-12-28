@@ -85,8 +85,8 @@ interface SocialLink { id: string; platform: string; url: string }
 
 const SOCIAL_PLATFORMS: Record<string, string> = {
   whatsapp: 'WhatsApp',
-  instagram: tr('Instagram'),
-  facebook: tr('Facebook'),
+  instagram: 'Instagram',
+  facebook: 'Facebook',
   linkedin: 'LinkedIn',
 };
 

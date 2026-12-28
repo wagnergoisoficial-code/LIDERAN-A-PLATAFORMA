@@ -7,14 +7,16 @@ const { ValidationError, NotFoundError } = require('../../shared/errors/AppError
 const { notifyUser, notifyUsers } = require('../../shared/utils/notifier');
 const { attendanceScope } = require('./congregation.service');
 const points = require('../points/points.service');
-const { perLang, tr } = require('../../shared/i18n');
+const { perLang, tr, trData } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
-const clean = (value, max, label, required = false) => {
+const NAME_MAX = 60;
+// missing: o aviso quando falta (sem ele, o campo é opcional); tooLong: quando passa do limite
+const clean = (value, { missing, tooLong }) => {
   const text = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
-  if (required && text.length < 2) throw new ValidationError(tr('Escreva {0}', label));
-  if (text.length > max) throw new ValidationError(tr('{0}{1}: no máximo {2} letras', label[0].toUpperCase(), label.slice(1), max));
+  if (missing && text.length < 2) throw new ValidationError(missing);
+  if (text.length > NAME_MAX) throw new ValidationError(tooLong);
   return text || null;
 };
 
@@ -26,10 +28,13 @@ const VISITOR_SELECT = {
   rollCall: { select: { id: true, title: true, date: true, congregationId: true } },
 };
 
+// O título da chamada no idioma de quem vê
+const shown = (visitor) => (visitor?.rollCall ? { ...visitor, rollCall: { ...visitor.rollCall, title: trData(visitor.rollCall.title) } } : visitor);
+
 /** O visitante (sem conta) registra-se no culto pelo QR. A chamada já foi validada pelo bilhete do QR. */
 const registerFromQr = async (call, body = {}) => {
-  const name = clean(body.name, 60, 'o seu nome', true);
-  const invitedByText = clean(body.invitedBy, 60, 'quem convidou');
+  const name = clean(body.name, { missing: tr('Escreva o seu nome'), tooLong: tr('O seu nome: no máximo {0} letras', NAME_MAX) });
+  const invitedByText = clean(body.invitedBy, { tooLong: tr('Quem convidou: no máximo {0} letras', NAME_MAX) });
   const repeated = await prisma().visitor.findFirst({ where: { rollCallId: call.id, name }, select: { id: true } });
   if (repeated) return { id: repeated.id, name, repeated: true };
 
@@ -53,12 +58,13 @@ const registerFromQr = async (call, body = {}) => {
 /** Visitantes por confirmar (e os mais recentes já resolvidos) das chamadas que a pessoa pode ver. */
 const list = async (user) => {
   const { church, congregationId } = await attendanceScope(user);
-  return prisma().visitor.findMany({
+  const rows = await prisma().visitor.findMany({
     where: { churchId: church.id, ...(congregationId && { rollCall: { congregationId } }) },
     select: VISITOR_SELECT,
     orderBy: { createdAt: 'desc' },
     take: 100,
   });
+  return rows.map(shown);
 };
 
 const findVisitor = async (user, id) => {
@@ -102,14 +108,14 @@ const confirm = async (user, id, { invitedById } = {}) => {
       })));
     }
   }
-  return { ...updated, points: award?.points || 0 };
+  return { ...shown(updated), points: award?.points || 0 };
 };
 
 /** Recusar (nome inventado, repetido…): se já tinha dado pontos, tira. */
 const reject = async (user, id) => {
   const { visitor } = await findVisitor(user, id);
   if (visitor.invitedById) await points.revoke({ userId: visitor.invitedById, action: 'visitante', refId: visitor.id });
-  return prisma().visitor.update({ where: { id: visitor.id }, data: { status: 'rejected', confirmedById: user.id, confirmedAt: new Date() }, select: VISITOR_SELECT });
+  return shown(await prisma().visitor.update({ where: { id: visitor.id }, data: { status: 'rejected', confirmedById: user.id, confirmedAt: new Date() }, select: VISITOR_SELECT }));
 };
 
 /** A secretaria acrescenta um visitante que não leu o QR (fica logo confirmado). */
@@ -120,7 +126,7 @@ const addManually = async (user, rollCallId, body = {}) => {
     select: { id: true, date: true, churchId: true, congregationId: true },
   });
   if (!call) throw new NotFoundError(tr('Chamada não encontrada'));
-  const name = clean(body.name, 60, 'o nome do visitante', true);
+  const name = clean(body.name, { missing: tr('Escreva o nome do visitante'), tooLong: tr('O nome do visitante: no máximo {0} letras', NAME_MAX) });
   const visitor = await prisma().visitor.create({ data: { name, rollCallId: call.id, churchId: church.id }, select: { id: true } });
   return confirm(user, visitor.id, { invitedById: body.invitedById });
 };

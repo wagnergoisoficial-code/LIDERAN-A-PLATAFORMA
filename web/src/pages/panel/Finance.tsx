@@ -9,11 +9,18 @@ import Modal from '../../components/Modal';
 import MoreMenu from '../../components/MoreMenu';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
-import { tr, trx, LOCALE } from '../../lib/i18n';
+import { tr, trx, trData, trKey, lang, LOCALE } from '../../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
-const CATEGORIES = [tr('Oferta'), tr('Contribuição'), tr('Campanha'), tr('Evento'), tr('Material'), tr('Transporte'), tr('Alimentação'), tr('Outro')];
+// A categoria fica gravada em português; cada pessoa vê estas no seu idioma (as que alguém escreveu ficam iguais)
+const CATEGORIES: string[] = [trKey('Oferta'), trKey('Contribuição'), trKey('Campanha'), trKey('Evento'), trKey('Material'), trKey('Transporte'), trKey('Alimentação'), trKey('Outro')];
+const shownCategory = (category: string) => (CATEGORIES.includes(category) ? trData(category) : category);
+const storedCategory = (shown: string) => CATEGORIES.find(c => trData(c) === shown.trim()) || shown;
+// O "Já doei" confirmado grava esta descrição, com a mensagem da pessoa a seguir
+const CLAIM_NOTE = trKey('Doação avisada pelo app');
+const shownDescription = (text?: string | null) =>
+  (text === CLAIM_NOTE || text?.startsWith(`${CLAIM_NOTE}: `) ? trData(CLAIM_NOTE) + text.slice(CLAIM_NOTE.length) : text || '');
 // As datas dos lançamentos são dias (sem hora): lêem-se em UTC para não mudarem de dia
 const dateOnly = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { timeZone: 'UTC' });
 const thisMonth = () => new Date().toISOString().slice(0, 7);
@@ -21,7 +28,7 @@ const today = () => new Date().toLocaleDateString('en-CA');
 
 interface Entry { id: string; kind: 'entrada' | 'saida'; category: string; amountCents: number; date: string; description?: string | null; memberId?: string | null; campaignId?: string | null; createdById: string }
 
-const EMPTY = { kind: 'entrada', category: tr('Oferta'), amount: '', date: '', memberId: '', description: '', campaignId: '' };
+const EMPTY = { kind: 'entrada', category: shownCategory(CATEGORIES[0]), amount: '', date: '', memberId: '', description: '', campaignId: '' };
 
 /** Tesouraria: lançamentos do mês, saldo e exportação. Os jovens não veem nada disto. */
 const Finance = () => {
@@ -48,7 +55,7 @@ const Finance = () => {
   }, [user]);
   const campaignTitle = (id?: string | null) => (id ? campaigns.find(c => c.id === id)?.title || '' : '');
 
-  const nameOf = (id?: string | null) => (id ? members.find(m => m.id === id)?.name || 'Ex-membro' : '');
+  const nameOf = (id?: string | null) => (id ? members.find(m => m.id === id)?.name || tr('Ex-membro') : '');
   const set = (key: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm(f => f && { ...f, [key]: e.target.value });
 
@@ -62,7 +69,7 @@ const Finance = () => {
     if (!form) return;
     setSaving(true);
     try {
-      const res = await api.createFinance({ ...form, memberId: form.memberId || null, campaignId: form.kind === 'entrada' ? form.campaignId || null : null });
+      const res = await api.createFinance({ ...form, category: storedCategory(form.category), memberId: form.memberId || null, campaignId: form.kind === 'entrada' ? form.campaignId || null : null });
       setForm(null);
       notify(res.message, 'success');
       load();
@@ -74,7 +81,7 @@ const Finance = () => {
   };
 
   const remove = async (entry: Entry) => {
-    if (!confirm(tr('Apagar o lançamento "{0}" de {1}?', entry.category, money(entry.amountCents)))) return;
+    if (!confirm(tr('Apagar o lançamento "{0}" de {1}?', shownCategory(entry.category), money(entry.amountCents)))) return;
     try {
       await api.deleteFinance(entry.id);
       notify(tr('Lançamento apagado'), 'success');
@@ -84,16 +91,16 @@ const Finance = () => {
     }
   };
 
-  // CSV com ";" e BOM, para abrir certo no Excel em português
+  // CSV com BOM, para abrir certo no Excel: ";" e vírgula decimal em português, "," e ponto em inglês
   const exportCsv = () => {
     const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
     const rows = [[tr('Data'), tr('Tipo'), tr('Categoria'), tr('Descrição'), tr('Membro'), tr('Valor')],
-      ...entries.map(e => [dateOnly(e.date), e.kind === 'entrada' ? tr('Entrada') : tr('Saída'), e.category, e.description || '', nameOf(e.memberId),
-        ((e.kind === 'saida' ? -e.amountCents : e.amountCents) / 100).toFixed(2).replace('.', ',')])];
-    const blob = new Blob(['﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      ...entries.map(e => [dateOnly(e.date), e.kind === 'entrada' ? tr('Entrada') : tr('Saída'), shownCategory(e.category), shownDescription(e.description), nameOf(e.memberId),
+        ((e.kind === 'saida' ? -e.amountCents : e.amountCents) / 100).toFixed(2).replace('.', lang === 'en' ? '.' : ',')])];
+    const blob = new Blob(['﻿' + rows.map(r => r.map(cell).join(lang === 'en' ? ',' : ';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `tesouraria-${month}.csv`;
+    link.download = tr('tesouraria-{0}.csv', month);
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
   };
@@ -106,7 +113,7 @@ const Finance = () => {
       <div className="card stat-grid" style={{ marginBottom: '24px' }}>
         <div className="stat"><div className="stat-label">{tr('Saldo atual')}</div><div className="stat-value">{data ? money(data.balanceCents) : '—'}</div><div className="stat-sub">{tr('Todos os lançamentos')}</div></div>
         <div className="stat"><div className="stat-label">{tr('Entradas no mês')}</div><div className="stat-value">{money(income)}</div></div>
-        <div className="stat"><div className="stat-label">{tr('Saídas no mês')}</div><div className="stat-value">{money(expense)}</div><div className="stat-sub">{tr('Resultado: {0}', money(income - expense))}</div></div>
+        <div className="stat"><div className="stat-label">{tr('Saídas no mês')}</div><div className="stat-value">{money(expense)}</div><div className="stat-sub">{tr('Resultado: {0}##caixa', money(income - expense))}</div></div>
       </div>
 
       <div className="section-head" style={{ marginBottom: '10px' }}>
@@ -135,16 +142,16 @@ const Finance = () => {
                 <tr key={entry.id}>
                   <td className="muted" style={{ whiteSpace: 'nowrap' }}>{dateOnly(entry.date)}</td>
                   <td style={{ minWidth: '180px' }}>
-                    <strong>{entry.category}</strong>
+                    <strong>{shownCategory(entry.category)}</strong>
                     {campaignTitle(entry.campaignId) && <span className="tag" style={{ marginLeft: '6px' }}>{campaignTitle(entry.campaignId)}</span>}
-                    {entry.description && <span className="list-row-meta" style={{ display: 'block' }}>{entry.description}</span>}
+                    {entry.description && <span className="list-row-meta" style={{ display: 'block' }}>{shownDescription(entry.description)}</span>}
                   </td>
                   <td className="muted">{nameOf(entry.memberId) || '—'}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600, color: entry.kind === 'entrada' ? 'var(--success)' : 'var(--danger)' }}>
                     {entry.kind === 'entrada' ? '+' : '−'} {money(entry.amountCents)}
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <MoreMenu label={tr('Opções do lançamento {0}', entry.category)} actions={[{ label: tr('Apagar'), icon: 'trash', danger: true, onSelect: () => remove(entry) }]} />
+                    <MoreMenu label={tr('Opções do lançamento {0}', shownCategory(entry.category))} actions={[{ label: tr('Apagar'), icon: 'trash', danger: true, onSelect: () => remove(entry) }]} />
                   </td>
                 </tr>
               ))}
@@ -169,7 +176,7 @@ const Finance = () => {
             <div>
               <label className="form-label" htmlFor="fin-category">{tr('Categoria')}</label>
               <input id="fin-category" className="form-input" list="fin-categories" maxLength={60} required value={form.category} onChange={set('category')} data-autofocus />
-              <datalist id="fin-categories">{CATEGORIES.map(c => <option key={c} value={c} />)}</datalist>
+              <datalist id="fin-categories">{CATEGORIES.map(c => <option key={c} value={shownCategory(c)} />)}</datalist>
             </div>
             <div>
               <label className="form-label" htmlFor="fin-amount">{trx('Valor ({0})', currency)}</label>

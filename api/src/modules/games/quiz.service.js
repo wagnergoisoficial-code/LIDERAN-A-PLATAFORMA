@@ -6,7 +6,8 @@ const { ValidationError, NotFoundError } = require('../../shared/errors/AppError
 const points = require('../points/points.service');
 const { getChapter } = require('../bible/bible-text');
 const { QUESTIONS } = require('./quiz-questions');
-const { tr, trKey } = require('../../shared/i18n');
+const ENGLISH = require('./quiz-questions.en');
+const { tr, trKey, trData, currentLang } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
@@ -22,6 +23,9 @@ const PASS = 8;        // acertos para liberar o próximo nível
 const REVIEW = 3;      // perguntas erradas antes que voltam em cada rodada
 const GRACE_MS = 2500; // a internet do celular pode atrasar a resposta
 const BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
+
+/** Enunciado, opções (na mesma ordem) e nota no idioma do pedido; sem inglês, em português. */
+const wordsOf = (q) => (currentLang() === 'en' && ENGLISH[q.id]) || q;
 
 /* ─── Referências e versículos ───────────────────────────────── */
 const REF = /^([1-3]?[A-Z]{2,3}) (\d+):(\d+)(?:-(\d+))?$/;
@@ -90,6 +94,8 @@ const status = async (user, { now = new Date() } = {}) => {
   return {
     levels: LEVELS.map((l) => ({
       ...l,
+      name: trData(l.name),
+      about: trData(l.about),
       unlocked: l.level <= unlocked,
       passed: l.level < unlocked || (records.find((r) => r.level === l.level)?._max?.correct || 0) >= PASS,
       best: records.find((r) => r.level === l.level)?._max?.correct ?? null,
@@ -121,6 +127,7 @@ const viewOf = (round, now) => {
   const q = BY_ID.get(item?.id);
   if (!q) throw new ValidationError(tr('Pergunta não encontrada'));
   const level = LEVELS[round.level - 1];
+  const words = wordsOf(q);
   const elapsed = round.servedAt ? now - new Date(round.servedAt) : 0;
   return {
     roundId: round.id,
@@ -128,8 +135,8 @@ const viewOf = (round, now) => {
     index: round.current,
     total: round.items.length,
     correct: round.correct,
-    text: q.q,
-    options: item.order.map((i) => q.options[i]),
+    text: words.q,
+    options: item.order.map((i) => words.options[i]),
     seconds: level.seconds,
     remainingMs: Math.max(0, level.seconds * 1000 - elapsed),
   };
@@ -207,13 +214,14 @@ const answer = async (user, roundId, rawChoice, { now = new Date() } = {}) => {
   });
 
   const verse = verseOf(q.ref);
+  const words = wordsOf(q);
   const result = {
     ok,
     timeout,
     chosen: choice,
     correctChoice: item.order.indexOf(q.answer),
-    answer: q.options[q.answer],
-    note: q.note || null,
+    answer: words.options[q.answer],
+    note: words.note || null,
     verse: verse ? { ref: verse.label, text: verse.text } : null,
     gained,
     index,
@@ -226,12 +234,12 @@ const answer = async (user, roundId, rawChoice, { now = new Date() } = {}) => {
     const roundPoints = round.points + gained;
     result.summary = {
       level: round.level,
-      levelName: level.name,
+      levelName: trData(level.name),
       correct,
       total: round.items.length,
       passed,
       points: roundPoints,
-      unlockedNext: passed && round.level < LEVELS.length ? { level: round.level + 1, name: LEVELS[round.level].name } : null,
+      unlockedNext: passed && round.level < LEVELS.length ? { level: round.level + 1, name: trData(LEVELS[round.level].name) } : null,
       completedAll: passed && round.level === LEVELS.length,
       pointsToday: await pointsToday(user.id, now),
       maxToday: points.RULES.quiz.maxPoints,

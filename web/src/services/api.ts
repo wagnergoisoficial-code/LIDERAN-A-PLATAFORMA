@@ -14,7 +14,7 @@ const getHeaders = () => {
   return {
     'Content-Type': 'application/json',
     'X-Idioma': lang,
-    ...(token && { 'Authorization': tr('Bearer {0}', token) })
+    ...(token && { 'Authorization': `Bearer ${token}` })
   };
 };
 
@@ -22,7 +22,7 @@ const getHeadersWithoutContentType = () => {
   const token = localStorage.getItem(TOKEN_KEY);
   return {
     'X-Idioma': lang,
-    ...(token && { 'Authorization': tr('Bearer {0}', token) })
+    ...(token && { 'Authorization': `Bearer ${token}` })
   };
 };
 

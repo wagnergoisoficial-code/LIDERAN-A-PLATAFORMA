@@ -39,7 +39,7 @@ export const useDismiss = (open: boolean, close: () => void, refs: React.RefObje
 
 // Setas e Home/End entre as opções de um menu
 export const moveFocus = (e: React.KeyboardEvent, container: HTMLElement | null) => {
-  if (!container || !['ArrowDown', 'ArrowUp', tr('Home'), tr('End')].includes(e.key)) return;
+  if (!container || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
   const items = Array.from(container.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([disabled])'));
   if (!items.length) return;
   e.preventDefault();

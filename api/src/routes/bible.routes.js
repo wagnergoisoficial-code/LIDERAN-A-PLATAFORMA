@@ -57,6 +57,8 @@ router.get('/audio/:book/:chapter', audioLimiter, handle(async (req, res) => {
     'Content-Type': audio.mimeType,
     'Content-Length': audio.data.length,
     'Cache-Control': 'private, max-age=86400',
+    // A voz muda com o idioma: o navegador não reaproveita o áudio do outro
+    Vary: 'X-Idioma',
     'X-Content-Type-Options': 'nosniff',
   });
   res.end(audio.data);

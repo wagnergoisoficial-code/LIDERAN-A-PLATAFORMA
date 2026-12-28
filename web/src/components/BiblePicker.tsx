@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Modal from './Modal';
 import Icon from './Icon';
-import { BIBLE_BOOKS, BIBLE_CATEGORIES, BibleBook, categoryOf, findBook } from '../lib/bible';
+import { BIBLE_BOOKS, BIBLE_CATEGORIES, BibleBook, categoryOf, findBook, nameWithChapter } from '../lib/bible';
 import { tr } from '../lib/i18n';
 
 interface Props {
@@ -49,7 +49,7 @@ const BiblePicker: React.FC<Props> = ({ current, onPick, onClose }) => {
           {Array.from({ length: book.chapters }, (_, i) => i + 1).map(n => (
             <button key={n} type="button" data-autofocus={n === 1 ? true : undefined}
               className={`bible-chapter-cell${book.id === current.book && n === current.chapter ? ' is-current' : ''}`}
-              onClick={() => onPick(book.id, n)} aria-label={`${book.name} ${n}`}>
+              onClick={() => onPick(book.id, n)} aria-label={`${nameWithChapter(book.name)} ${n}`}>
               {n}
             </button>
           ))}

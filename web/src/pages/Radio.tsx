@@ -6,7 +6,10 @@ import { timeAgo } from '../lib/format';
 import { RadioPlayButton, RadioRequestDialog } from '../components/Radio';
 import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icon';
-import { tr } from '../lib/i18n';
+import { tr, trData, trKey } from '../lib/i18n';
+
+// O nome de sempre está gravado em português; outro nome que a administração escreva fica igual
+const RADIO_NAME = trKey('Rádio Fourux');
 
 interface Mine { id: string; kind: 'oracao' | 'louvor'; text: string; dedication?: string | null; status: 'new' | 'read'; createdAt: string }
 
@@ -28,7 +31,7 @@ const Radio: React.FC = () => {
     <div className="page is-narrow">
       <section className={`radio-hero${on ? ' is-on' : ''}`} aria-labelledby="radio-name">
         <span className="radio-hero-icon" aria-hidden="true"><Icon name="radio" size={34} /></span>
-        <h1 id="radio-name" className="radio-hero-title">{config.name}</h1>
+        <h1 id="radio-name" className="radio-hero-title">{config.name === RADIO_NAME ? trData(RADIO_NAME) : config.name}</h1>
         {config.live ? (
           <>
             <p className="radio-hero-sub">{state === 'error' ? tr('A rádio não respondeu. Toque em ouvir de novo.') : on ? <><span className="radio-dot" aria-hidden="true"></span> {tr('Ao vivo agora')}</> : tr('Louvor ao vivo, dentro da Fourux')}</p>

@@ -1,6 +1,6 @@
 const { Prisma } = require('@prisma/client');
 const { AppError } = require('../errors/AppError');
-const { tr } = require('../i18n');
+const { tr, inLang } = require('../i18n');
 
 // Converte erros conhecidos (Prisma, JSON inválido) em respostas claras
 const normalizeError = (err) => {
@@ -35,7 +35,8 @@ const normalizeError = (err) => {
 
 // Global error handling middleware
 const errorMiddleware = (err, req, res, next) => {
-  const error = normalizeError(err);
+  // Um corpo inválido falha antes de o idioma do pedido ser lido: aí vale o cabeçalho
+  const error = inLang(req.lang || req.headers?.['x-idioma'], () => normalizeError(err));
 
   if (error.statusCode >= 500) {
     console.error(err);

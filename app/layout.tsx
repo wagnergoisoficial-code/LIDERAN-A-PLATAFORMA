@@ -3,7 +3,7 @@ import '../web/src/index.css';
 
 export const metadata: Metadata = {
   title: 'Fourux',
-  description: 'A rede social da juventude da igreja: feed, chat, Bíblia e agenda da comunidade.',
+  description: 'A rede social da juventude da igreja: feed, chat, Bíblia e agenda da comunidade.', // idioma-ok
   // Instalar na tela de início (no iPhone é o que permite as notificações)
   manifest: '/manifest.webmanifest',
   icons: {

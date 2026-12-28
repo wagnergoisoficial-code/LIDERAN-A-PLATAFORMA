@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import UIkit from 'uikit';
 import {
   BIBLE_BOOKS, BibleMark, HIGHLIGHTS, HighlightColor, TEXT_SIZES, Verse, categoryOf, findBook, lastPlace,
-  loadChapter, loadTextSize, reference, savePlace, saveTextSize,
+  loadChapter, loadTextSize, nameWithChapter, reference, savePlace, saveTextSize,
 } from '../lib/bible';
 import { Ambient, AmbientKind, ambientSupported, loadAmbientPrefs, saveAmbientPrefs } from '../lib/ambient';
 import { STORY_THEMES, renderVerseStory, shareVerseStory } from '../lib/verseStory';
@@ -15,7 +15,7 @@ import MyBible from '../components/MyBible';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
 import Icon from '../components/Icon';
-import { tr, trx } from '../lib/i18n';
+import { tr, trx, lang } from '../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right', timeout: 6000 });
 
@@ -189,7 +189,9 @@ const Bible = () => {
   const next = chapter < book.chapters ? { book: book.id, chapter: chapter + 1 } : index < BIBLE_BOOKS.length - 1 ? { book: BIBLE_BOOKS[index + 1].id, chapter: 1 } : null;
   const nextRef = useRef(next);
   nextRef.current = next;
-  const label = (place: { book: string; chapter: number }) => `${findBook(place.book)!.name} ${place.chapter}`;
+  // Com o capítulo, o livro dos Salmos em inglês diz-se "Psalm 23"
+  const bookTitle = nameWithChapter(book.name);
+  const label = (place: { book: string; chapter: number }) => `${nameWithChapter(findBook(place.book)!.name)} ${place.chapter}`;
 
   // ─── Voz humana (servidor) ─────────────────────────────────────────
   // O capítulo chega em partes: a primeira é curta (a voz começa em poucos segundos) e a seguinte
@@ -217,7 +219,7 @@ const Bible = () => {
 
     const { from: first, to: last } = plan[i];
     const inPart = list.filter(v => v.verse >= first && v.verse <= last);
-    const texts = [...(i === 0 ? [tr('{0}, capítulo {1}.', book.name, chapter)] : []), ...inPart.map(v => v.text)];
+    const texts = [...(i === 0 ? [tr('{0}, capítulo {1}.', bookTitle, chapter)] : []), ...inPart.map(v => v.text)];
     const verseOf = (k: number) => (i === 0 ? (k === 0 ? null : inPart[k - 1].verse) : inPart[k].verse);
     const starts: number[] = [];
     let total = 0;
@@ -279,7 +281,7 @@ const Bible = () => {
     // Controlos no ecrã bloqueado (para ouvir deitado, com o telemóvel desligado)
     if ('mediaSession' in navigator) {
       try {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: `${book.name} ${chapter}`, artist: tr('Bíblia Livre'), album: 'Fourux' });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: `${bookTitle} ${chapter}`, artist: tr('Bíblia Livre'), album: 'Fourux' });
         navigator.mediaSession.setActionHandler('pause', () => { player.pause(); setVoiceState('paused'); });
         navigator.mediaSession.setActionHandler('play', () => { void player.play(); setVoiceState('playing'); });
         navigator.mediaSession.setActionHandler('nexttrack', () => { const n = nextRef.current; if (n) { keepReading.current = true; go(n.book, n.chapter); } });
@@ -524,9 +526,9 @@ const Bible = () => {
           aria-label={previous ? tr('Capítulo anterior: {0}', label(previous)) : tr('Sem capítulo anterior')} title={tr('Capítulo anterior')}>
           <Icon name="chevron-left" />
         </button>
-        <button type="button" className="bible-title-btn" onClick={() => setPicker(true)} aria-haspopup="dialog" aria-label={tr('{0} {1}. Escolher outro livro ou capítulo', book.name, chapter)}>
+        <button type="button" className="bible-title-btn" onClick={() => setPicker(true)} aria-haspopup="dialog" aria-label={tr('{0} {1}. Escolher outro livro ou capítulo', bookTitle, chapter)}>
           <span className="bible-title-cat">{category.name}</span>
-          <span className="bible-title">{book.name} {chapter} <Icon name="chevron-down" size={20} /></span>
+          <span className="bible-title">{bookTitle} {chapter} <Icon name="chevron-down" size={20} /></span>
         </button>
         <button type="button" className="action-btn" disabled={!next} onClick={() => next && go(next.book, next.chapter)}
           aria-label={next ? tr('Próximo capítulo: {0}', label(next)) : tr('Sem próximo capítulo')} title={tr('Próximo capítulo')}>
@@ -596,7 +598,7 @@ const Bible = () => {
       </div>
 
       <article className="bible-text" aria-labelledby="bible-heading" aria-busy={!verses && !error}>
-        <h2 id="bible-heading" className="visually-hidden">{book.name} {chapter}</h2>
+        <h2 id="bible-heading" className="visually-hidden">{bookTitle} {chapter}</h2>
         {error ? (
           <EmptyState icon="warning" title={error} text={tr('Verifique a conexão com a internet.')}
             action={<button type="button" className="uk-button uk-button-default" onClick={() => setAttempt(a => a + 1)}>{tr('Tentar de novo')}</button>} />
@@ -613,7 +615,7 @@ const Bible = () => {
                 return (
                   <React.Fragment key={v.verse}>
                     <span id={`v${v.verse}`} role="button" tabIndex={0} className={cls} aria-pressed={selected.includes(v.verse)}
-                      aria-label={tr('Versículo {0}{1}{2}: {3}', v.verse, mark?.color ? `, grifado a ${mark.color}` : '', mark?.note ? tr(', com anotação') : '', v.text)}
+                      aria-label={tr('Versículo {0}{1}{2}: {3}', v.verse, mark?.color ? tr(', grifado a {0}', (HIGHLIGHTS.find(h => h.id === mark.color)?.label || mark.color).toLowerCase()) : '', mark?.note ? tr(', com anotação') : '', v.text)}
                       onClick={() => toggle(v.verse)}
                       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(v.verse); } }}>
                       <sup className="bible-num" aria-hidden="true">{v.verse}</sup>
@@ -646,7 +648,8 @@ const Bible = () => {
         </nav>
       </article>
       <p className="bible-note">
-        <a href="https://sites.google.com/site/biblialivre" target="_blank" rel="noreferrer">{tr('Bíblia Livre')}</a>{trx(', licença {0}. Grifos e anotações são só seus.', <a href="https://creativecommons.org/licenses/by/3.0/br/" target="_blank" rel="noreferrer">{tr('Creative Commons Atribuição 3.0 Brasil')}</a>)}
+        {/* Em inglês, o crédito é o da Berean Standard Bible, em domínio público */}
+        <a href={lang === 'en' ? 'https://berean.bible' : 'https://sites.google.com/site/biblialivre'} target="_blank" rel="noreferrer">{tr('Bíblia Livre')}</a>{trx(', licença {0}. Grifos e anotações são só seus.', <a href={lang === 'en' ? 'https://berean.bible/licensing.htm' : 'https://creativecommons.org/licenses/by/3.0/br/'} target="_blank" rel="noreferrer">{tr('Creative Commons Atribuição 3.0 Brasil')}</a>)}
       </p>
 
       {selected.length > 0 && !noteFor && !story && (
@@ -690,7 +693,7 @@ const Bible = () => {
       )}
 
       {noteFor !== null && (
-        <Modal title={tr('Anotação · {0} {1}:{2}', book.name, chapter, noteFor)} onClose={() => setNoteFor(null)} onSubmit={saveNote}
+        <Modal title={tr('Anotação · {0} {1}:{2}', bookTitle, chapter, noteFor)} onClose={() => setNoteFor(null)} onSubmit={saveNote}
           footer={(
             <>
               {marks[noteFor]?.note && (

@@ -212,7 +212,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     const el = textarea.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = tr('{0}px', el.scrollHeight);
+    el.style.height = `${el.scrollHeight}px`;
   }, [draft.content, draft.kind]);
 
   const pickImage = (file?: File | null) => {
@@ -472,7 +472,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
               <video src={localVideo.url} controls playsInline preload="metadata" aria-label={tr('Vídeo escolhido')} />
             </div>
             <div className="video-local-bar">
-              <span>{tr('{0} MB{1}', (localVideo.file.size / 1024 / 1024).toFixed(1), localVideo.duration ? ` · ${formatDuration(localVideo.duration)}` : '')}</span>
+              <span>{`${(localVideo.file.size / 1024 / 1024).toFixed(1)} MB${localVideo.duration ? ` · ${formatDuration(localVideo.duration)}` : ''}`}</span>
               {uploadPct === null && <button type="button" className="link-btn" onClick={() => setLocalVideo(null)}>{tr('Trocar vídeo')}</button>}
             </div>
             {uploadPct !== null && (
@@ -495,7 +495,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         <>
           {!fromPhone && <div>
             <label className="form-label" htmlFor="composer-url">{tr('Link do YouTube')}</label>
-            <input id="composer-url" className="form-input" type="url" inputMode="url" placeholder={tr('https://www.youtube.com/watch?v=…')} aria-required="true"
+            <input id="composer-url" className="form-input" type="url" inputMode="url" placeholder={'https://www.youtube.com/watch?v=…'} aria-required="true"
               data-autofocus value={draft.url} onChange={e => set({ url: e.target.value })} />
             <p className="form-hint">
               {draft.url && !videoId ? tr('Este link não é de um vídeo do YouTube.')

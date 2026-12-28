@@ -66,5 +66,5 @@ ${(EXTRA[lv] || ((x, y) => `<g transform="translate(${x} ${y})"><path d="M-2 4h5
 ${lv === 3 || lv === 1 || lv === 7 ? [[-60, 470, 1.2], [18, 474, 1], [385, 474, 1.1], [470, 470, 1.3], [120, 476, 0.7]].map(([x, y, s]) => tree(x, y, s, lv === 3 ? '#a3c644' : '#35c26b')).join('') : lv === 2 || lv === 5 || lv === 8 ? [[-50, 472, 1.2], [14, 476, 1], [390, 476, 1.1], [476, 472, 1.2]].map((t) => palm(...t)).join('') : [[-60, 476], [10, 480], [392, 478], [480, 474]].map(([x, y], i) => `<path d="M${x - 24} ${y}l12 -${20 + i * 3}l16 -4l18 ${24 + i * 3}z" fill="${c[4]}"/><path d="M${x + 4} ${y - 24 - i * 3}l18 ${24 + i * 3}h-14z" fill="${c[5]}"/>`).join('')}
 ${who(a, 0, pa, ma)}${who(b, 1, pb, mb)}</svg>`;
   };
-  return { mascote, monte, lugar, COR, KINDS: ['leao', 'aguia', 'cordeiro', 'peixe'], NOMES: { leao: 'Leão', aguia: 'Águia', cordeiro: 'Cordeiro', peixe: 'Grande peixe' } };
+  return { mascote, monte, lugar, COR, KINDS: ['leao', 'aguia', 'cordeiro', 'peixe'], NOMES: { leao: tr('Leão'), aguia: tr('Águia'), cordeiro: tr('Cordeiro'), peixe: tr('Grande peixe') } };
 })();

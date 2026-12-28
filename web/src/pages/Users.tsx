@@ -33,7 +33,7 @@ const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIk
 
 const ADD_FIELDS = [
   { label: tr('Nome'), name: 'name', type: 'text', placeholder: tr('Nome completo'), required: true, autoComplete: 'off' },
-  { label: 'E-mail', name: 'email', type: 'email', placeholder: 'email@exemplo.com', required: true, autoComplete: 'off' },
+  { label: tr('E-mail'), name: 'email', type: 'email', placeholder: tr('email@exemplo.com'), required: true, autoComplete: 'off' },
   { label: tr('Senha'), name: 'password', type: 'password', placeholder: tr('8+ caracteres, maiúscula e número'), required: true, autoComplete: 'new-password' },
   { label: tr('Confirmar senha'), name: 'confirmPassword', type: 'password', placeholder: tr('Repita a senha'), required: true, autoComplete: 'new-password' },
   { label: tr('Data de nascimento'), name: 'birthDate', type: 'date', placeholder: '', required: true, autoComplete: 'off' },

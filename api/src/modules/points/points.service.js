@@ -4,7 +4,7 @@
 const { getPrismaClient } = require('../../config/database');
 const { requireChurch, canManageChurch, hasCargo } = require('../../shared/utils/church.util');
 const { ValidationError, ForbiddenError } = require('../../shared/errors/AppError');
-const { tr, trKey } = require('../../shared/i18n');
+const { tr, trData, trKey } = require('../../shared/i18n');
 
 const TIME_ZONE = 'America/New_York';
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -51,6 +51,9 @@ const RULES = {
 };
 
 const prisma = () => getPrismaClient();
+
+/** O nome da ação no idioma de quem lê. */
+const labelOf = (action) => trData(RULES[action]?.label) || tr('Pontos');
 
 /** Dia em Connecticut (AAAA-MM-DD). */
 const dayOf = (date = new Date()) =>
@@ -265,7 +268,7 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
     myCongregationId: user.congregationId ? rootOf[user.congregationId] || user.congregationId : null,
     top: top.map((t) => ({ ...people.find((p) => p.id === t.userId), points: t._sum.points || 0 })).filter((t) => t.id),
     lastChampion: champ && champ.points > 0 ? { name: champ.name, points: champ.points, month: previousMonth(current) } : null,
-    rules: Object.values(RULES).filter((r) => !r.testing).map(({ label, points, cap, group, minPoints, maxPoints }) => ({ label, points, cap, shared: group === 'interacao', ...(maxPoints ? { minPoints, maxPoints } : {}) })),
+    rules: Object.values(RULES).filter((r) => !r.testing).map(({ label, points, cap, group, minPoints, maxPoints }) => ({ label: trData(label), points, cap, shared: group === 'interacao', ...(maxPoints ? { minPoints, maxPoints } : {}) })),
     season: year,
   };
 };
@@ -303,7 +306,7 @@ const me = async (user, { now = new Date() } = {}) => {
     month,
     total: sum?._sum?.points || 0,
     congregation: who?.congregation?.name || null,
-    recent: recent.map((e) => ({ action: e.action, label: RULES[e.action]?.label || tr('Pontos'), points: e.points, at: e.createdAt })),
+    recent: recent.map((e) => ({ action: e.action, label: labelOf(e.action), points: e.points, at: e.createdAt })),
   };
 };
 
@@ -358,9 +361,9 @@ const memberDetail = async (user, memberId, { now = new Date() } = {}) => {
     person: { id: person.id, name: person.name, profileImage: person.profileImage || null, congregation: person.congregation?.name || null },
     total: byAction.reduce((s, r) => s + (r._sum?.points || 0), 0),
     byAction: byAction
-      .map((r) => ({ action: r.action, label: RULES[r.action]?.label || tr('Pontos'), points: r._sum?.points || 0, times: r._count?._all || 0 }))
+      .map((r) => ({ action: r.action, label: labelOf(r.action), points: r._sum?.points || 0, times: r._count?._all || 0 }))
       .sort((a, b) => b.points - a.points),
-    recent: recent.map((e) => ({ label: RULES[e.action]?.label || tr('Pontos'), points: e.points, at: e.createdAt, counted: !!e.congregationId })),
+    recent: recent.map((e) => ({ label: labelOf(e.action), points: e.points, at: e.createdAt, counted: !!e.congregationId })),
   };
 };
 

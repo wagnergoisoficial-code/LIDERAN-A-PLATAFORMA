@@ -8,7 +8,7 @@ const spaces = require('../../shared/utils/spaces.util');
 const crypto = require('crypto');
 const tags = require('../tags/tag.service');
 const { plainText } = require('../../shared/utils/mentions');
-const { perLang, tr, trKey } = require('../../shared/i18n');
+const { perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 // As mesmas reações das publicações
 const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
@@ -139,7 +139,7 @@ class VideoService {
     const video = { key: `${base}.${ext}`, contentType: String(contentType).toLowerCase() };
     try {
       const slot = { video: { ...video, url: await spaces.uploadUrl(video.key, video.contentType) } };
-      if (thumbnail) slot.thumbnail = { key: tr('{0}.jpg', base), contentType: 'image/jpeg', url: await spaces.uploadUrl(tr('{0}.jpg', base), 'image/jpeg') };
+      if (thumbnail) slot.thumbnail = { key: `${base}.jpg`, contentType: 'image/jpeg', url: await spaces.uploadUrl(`${base}.jpg`, 'image/jpeg') };
       return slot;
     } catch (error) {
       // Chave errada, bucket com nome ocupado ou Spaces fora do ar: a pessoa recebe um aviso simples
@@ -217,7 +217,7 @@ class VideoService {
       await notifyChurch(churchId, user.id, perLang(() => ({
         type: 'video_new',
         title: tr('Novo vídeo da liderança: {0}', preview(name, 70)),
-        body: tr('{0} · toque para assistir na Fourux', CATEGORY_LABELS[category]),
+        body: tr('{0} · toque para assistir na Fourux', trData(CATEGORY_LABELS[category])),
         linkId: video.id,
         linkType: 'video',
         push: true,

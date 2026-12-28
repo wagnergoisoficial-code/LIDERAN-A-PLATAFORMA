@@ -21,7 +21,7 @@ export const PHOTO_FILTERS: PhotoFilter[] = [
   { id: 'frio', name: tr('Frio'), s: 0.95, c: 1.06, warm: -18 },
   { id: 'suave', name: tr('Suave'), s: 0.82, c: 0.88, b: 1.05, lift: 24 },
   { id: 'retro', name: tr('Retrô'), sepia: 0.4, c: 1, lift: 20, vig: 0.3 },
-  { id: 'pb', name: 'P&B', gray: true, c: 1.2 },
+  { id: 'pb', name: tr('P&B'), gray: true, c: 1.2 },
   { id: 'noite', name: tr('Noite'), s: 0.9, c: 1.15, b: 0.9, warm: -14, vig: 0.5 },
 ];
 

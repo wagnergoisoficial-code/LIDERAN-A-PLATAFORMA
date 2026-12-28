@@ -7,7 +7,7 @@ const { requireChurch } = require('../../shared/utils/church.util');
 const { NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { mentionedIds, keepOnly, plainText } = require('../../shared/utils/mentions');
 const spaces = require('../../shared/utils/spaces.util');
-const { perLang, tr, trKey } = require('../../shared/i18n');
+const { perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 const MAX_TAGS = 10;
@@ -60,7 +60,7 @@ const validTargets = async (user, raw) => {
   return ids.filter((id) => allowed.includes(id));
 };
 
-const WHAT = { foto: 'numa foto', post: trKey('numa publicação'), video: trKey('num vídeo'), story: 'no story' };
+const WHAT = { foto: trKey('numa foto'), post: trKey('numa publicação'), video: trKey('num vídeo'), story: trKey('no story') };
 const LINK = { post: 'tag_post', video: 'tag_video', story: 'story' };
 
 /**
@@ -83,7 +83,7 @@ const tagOn = async (user, kind, refId, raw, { photo = false, label = '' } = {})
   for (const t of made) {
     await notifyUser(t.userId, perLang(() => ({
       type: 'tag',
-      title: tr('{0} marcou você {1}', user.name, what),
+      title: tr('{0} marcou você {1}', user.name, trData(what)),
       body: preview(label) || tr('Toque para ver na Fourux'),
       linkId: refId,
       linkType: LINK[kind],
@@ -150,11 +150,11 @@ const prepareMentions = async (user, text) => {
 };
 
 /** Avisa quem foi mencionado num comentário (menos quem já recebe o aviso de comentário). */
-const notifyMentions = async (user, ids, { skip = [], text, linkId, linkType, where = tr('num comentário') }) => {
+const notifyMentions = async (user, ids, { skip = [], text, linkId, linkType, where = trKey('num comentário') }) => {
   for (const userId of ids.filter((id) => !skip.includes(id))) {
     await notifyUser(userId, perLang(() => ({
       type: 'mention',
-      title: tr('{0} mencionou você {1}', user.name, where),
+      title: tr('{0} mencionou você {1}', user.name, trData(where)),
       body: preview(plainText(text)),
       linkId,
       linkType,

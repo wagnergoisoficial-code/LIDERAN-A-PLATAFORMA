@@ -3,6 +3,7 @@
 const { canManageChurch, hasCargo } = require('./church.util');
 const { trKey } = require('../i18n');
 
+// label fica em português: ao mostrar, trData(SECTORS[x].label)
 const SECTORS = {
   lideranca: { label: trKey('Liderança'), cargo: null },
   secretaria: { label: trKey('Secretaria'), cargo: 'secretario' },

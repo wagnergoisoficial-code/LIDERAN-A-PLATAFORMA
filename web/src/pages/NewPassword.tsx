@@ -56,7 +56,7 @@ const NewPassword = () => {
     );
   }
   return (
-    <AuthLayout title={tr('Olá, {0}!', state.firstName || tr('tudo bem'))} subtitle={tr('Crie a sua senha nova para entrar na Fourux.')}>
+    <AuthLayout title={tr('Olá, {0}!', state.firstName || tr('tudo bem##saudação'))} subtitle={tr('Crie a sua senha nova para entrar na Fourux.')}>
       <form onSubmit={save}>
         <div className="auth-field">
           <label className="auth-label" htmlFor="new-password">{tr('Senha nova')}</label>

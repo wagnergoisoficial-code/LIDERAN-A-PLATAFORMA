@@ -37,7 +37,7 @@ const bornLabel = (birthDate?: string | null) => {
 
 const ADD_FIELDS = [
   { label: tr('Nome'), name: 'name', type: 'text', placeholder: tr('Nome completo'), required: true, autoComplete: 'off' },
-  { label: 'E-mail', name: 'email', type: 'email', placeholder: 'email@exemplo.com', required: true, autoComplete: 'off' },
+  { label: tr('E-mail'), name: 'email', type: 'email', placeholder: tr('email@exemplo.com'), required: true, autoComplete: 'off' },
   { label: tr('Senha'), name: 'password', type: 'password', placeholder: tr('8+ caracteres, maiúscula e número'), required: true, autoComplete: 'new-password' },
   { label: tr('Confirmar senha'), name: 'confirmPassword', type: 'password', placeholder: tr('Repita a senha'), required: true, autoComplete: 'new-password' },
   { label: tr('Data de nascimento'), name: 'birthDate', type: 'date', placeholder: '', required: true, autoComplete: 'off' },
@@ -110,7 +110,8 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
       {pendingCount > 0 && (
         <p className="protected-note" style={{ marginBottom: '10px', borderRadius: 'var(--radius)' }}>
           <Icon name="lock" size={16} />
-          {tr('{0} a autorização dos pais. {1}', pendingCount === 1 ? '1 menor aguarda' : tr('{0} menores aguardam', pendingCount), editOnly ? tr('A liderança confirma em “Gerir” → “Autorizar cadastro”.') : tr('Use “Gerir” → “Autorizar cadastro” para confirmar.'))}
+          {pendingCount === 1 ? tr('1 menor aguarda a autorização dos pais.') : tr('{0} menores aguardam a autorização dos pais.', pendingCount)}{' '}
+          {editOnly ? tr('A liderança confirma em “Gerir” → “Autorizar cadastro”.') : tr('Use “Gerir” → “Autorizar cadastro” para confirmar.')}
         </p>
       )}
 

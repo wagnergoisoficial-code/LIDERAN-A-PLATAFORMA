@@ -1,6 +1,7 @@
 const express = require('express');
 const { getPrismaClient } = require('../config/database');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
+const { postText } = require('../modules/posts/birthday-text');
 const { textContains } = require('../shared/utils/query.util');
 
 const searchRoutes = express.Router();
@@ -41,7 +42,7 @@ searchRoutes.get('/', authMiddleware, async (req, res, next) => {
       }),
     ]);
 
-    res.json({ success: true, data: { posts, members, events, sermons } });
+    res.json({ success: true, data: { posts: posts.map((p) => ({ ...p, content: postText(p) })), members, events, sermons } });
   } catch (e) { next(e); }
 });
 

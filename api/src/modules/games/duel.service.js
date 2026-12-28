@@ -12,7 +12,8 @@ const { requireChurch } = require('../../shared/utils/church.util');
 const points = require('../points/points.service');
 const { shuffle } = require('./quiz.service');
 const BANK = require('./duel-questions');
-const { tr, trKey } = require('../../shared/i18n');
+const BANK_EN = require('./duel-questions.en');
+const { tr, trKey, trData, currentLang } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
@@ -42,10 +43,14 @@ const AWAY_MS = 15 * 1000;     // sem sinal do celular: não se espera por ele
 const SEEN_EVERY_MS = 5000;
 const MAX_SIDE = 60;
 const MASCOTS = ['leao', 'aguia', 'cordeiro', 'peixe'];
-const BY_ID = new Map(Object.entries(BANK).flatMap(([lv, list]) => list.map((q) => [q.id, { ...q, lv: Number(lv) }])));
+const byId = (bank) => new Map(Object.entries(bank).flatMap(([lv, list]) => list.map((q) => [q.id, { ...q, lv: Number(lv) }])));
+const BY_ID = { pt: byId(BANK), en: byId(BANK_EN) };
+// A pergunta no idioma de quem pede. No mesmo duelo, cada celular pode estar num idioma: as opções têm a mesma ordem
+// nos dois; na palavra trocada (monte 8) a posição muda com o texto, e a resposta é corrigida no idioma em que foi dada.
+const questionById = (id) => BY_ID[currentLang()].get(id) || BY_ID.pt.get(id);
 
 const parse = (text, fallback) => { try { return JSON.parse(text); } catch { return fallback; } };
-const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || tr('Jovem');
+const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || tr('Jovem##jogador');
 const bare = (word) => word.replace(/[.,;:!?()]/g, '');
 
 /* ─── Relógio ────────────────────────────────────────────────── */
@@ -155,7 +160,7 @@ const finish = (duel, clock, now) => {
 
 /* ─── O que cada celular vê ──────────────────────────────────── */
 const questionOf = (item, spent) => {
-  const q = BY_ID.get(item.id);
+  const q = questionById(item.id);
   if (!q) throw new ValidationError(tr('Pergunta não encontrada'));
   if (item.lv === 8) {
     const words = q.v.split(' ');
@@ -173,14 +178,14 @@ const questionOf = (item, spent) => {
 };
 /** A resposta certa no formato em que o celular responde: posição na tela ou, na linha do tempo, as 4 posições em ordem. */
 const rightOf = (item) => {
-  const q = BY_ID.get(item.id);
+  const q = questionById(item.id);
   if (item.lv === 8) return q.v.split(' ').findIndex((w) => bare(w) === q.c);
   if (item.lv === 5) return [0, 1, 2, 3].map((i) => item.order.indexOf(i));
   return item.order.indexOf(0);
 };
 const revealOf = (duel, index) => {
   const item = duel.items[index];
-  const q = BY_ID.get(item.id);
+  const q = questionById(item.id);
   const count = (side) => {
     const ids = new Set(duel.players.filter((p) => p.side === side).map((p) => p.userId));
     const mine = duel.answers.filter((x) => x.index === index && ids.has(x.userId));
@@ -268,7 +273,7 @@ const viewOf = async (user, duel, now) => {
   if (clock && clock.phase !== 'largada') {
     const item = duel.items[clock.index];
     const { name, kind } = MONTES[item.lv - 1];
-    view.monte = { lv: item.lv, name, kind, worth: item.lv * 10, penalty: item.lv >= RISK ? item.lv * 5 : 0 };
+    view.monte = { lv: item.lv, name: trData(name), kind: trData(kind), worth: item.lv * 10, penalty: item.lv >= RISK ? item.lv * 5 : 0 };
     if (clock.phase !== 'monte') view.question = questionOf(item, asking ? clock.spent : Infinity);
     const mine = duel.answers.find((x) => x.index === clock.index && x.userId === user.id);
     if (mine && clock.phase !== 'monte') {
@@ -347,7 +352,7 @@ const lobby = async (user, { now = new Date() } = {}) => {
   return {
     team: mine ? { id: mine.id, name: mine.name } : null,
     rivals: all.teams.filter((t) => t.id !== mine?.id).map((t) => ({ id: t.id, name: t.name })),
-    montes: MONTES.map(({ lv, name, kind }) => ({ lv, name, kind })),
+    montes: MONTES.map(({ lv, name, kind }) => ({ lv, name: trData(name), kind: trData(kind) })),
     open,
     prize: { play: points.RULES.duelo.points, playCap: points.RULES.duelo.cap, win: points.RULES.duelo_vitoria.points, winCap: points.RULES.duelo_vitoria.cap },
   };
@@ -449,7 +454,7 @@ const validChoice = (item, choice) => {
     const ok = Array.isArray(choice) && choice.length === 4 && [0, 1, 2, 3].every((i) => choice.includes(i));
     return ok ? choice : null;
   }
-  const size = item.lv === 8 ? BY_ID.get(item.id).v.split(' ').length : item.order.length;
+  const size = item.lv === 8 ? questionById(item.id).v.split(' ').length : item.order.length;
   return Number.isInteger(choice) && choice >= 0 && choice < size ? choice : null;
 };
 

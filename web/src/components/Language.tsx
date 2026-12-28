@@ -72,7 +72,7 @@ export const LanguageQuestion: React.FC = () => {
             </button>
           ))}
         </div>
-        <p className="lang-card-note">{tr('Dá para trocar quando quiser, tocando na sua foto.')}<br /><span lang="en">You can change it anytime by tapping your photo.</span></p>
+        <p className="lang-card-note">Dá para trocar quando quiser, tocando na sua foto.{/* idioma-ok */}<br /><span lang="en">You can change it anytime by tapping your photo.</span></p>
       </div>
     </section>
   );

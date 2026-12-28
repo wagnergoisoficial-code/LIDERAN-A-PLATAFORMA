@@ -22,7 +22,7 @@ interface Verification {
 const FIELDS: { key: keyof Verification; label: string; placeholder: string; optional?: boolean; wide?: boolean }[] = [
   { key: 'churchName', label: tr('Igreja onde você é líder'), placeholder: tr('Ex.: Igreja Evangélica da Matola'), wide: true },
   { key: 'position', label: tr('Cargo na igreja'), placeholder: tr('Ex.: Pastor, líder de jovens') },
-  { key: 'phone', label: tr('Telefone'), placeholder: '+258 84 000 0000' },
+  { key: 'phone', label: tr('Telefone'), placeholder: tr('+258 84 000 0000') },
   { key: 'city', label: tr('Cidade'), placeholder: tr('Ex.: Matola') },
   { key: 'region', label: tr('Província ou estado'), placeholder: tr('Ex.: Maputo') },
   { key: 'country', label: tr('País'), placeholder: tr('Ex.: Moçambique') },

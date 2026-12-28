@@ -8,7 +8,7 @@ const config = require('../../config/environment');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { attendanceScope } = require('./congregation.service');
 const { ticketFor } = require('./checkin.service');
-const { tr, trKey } = require('../../shared/i18n');
+const { tr, trKey, trData } = require('../../shared/i18n');
 
 // As igrejas da comunidade ficam em Connecticut e Massachusetts
 const TIME_ZONE = 'America/New_York';
@@ -19,12 +19,13 @@ const SLACK_MAX_M = 150;
 const WORST_ACCURACY_M = 1000;
 // Para salvar o local da igreja, a localização precisa ser boa
 const SAVE_ACCURACY_M = 150;
+// Gravado em português; ao devolver, trData
 const DOOR_TITLE = trKey('Culto de jovens');
 
 const prisma = () => getPrismaClient();
 
 const doorKey = (congregationId) =>
-  crypto.createHmac('sha256', tr('{0}:porta-qr', config.jwt.secret)).update(String(congregationId)).digest('base64url').slice(0, 22);
+  crypto.createHmac('sha256', `${config.jwt.secret}:porta-qr`).update(String(congregationId)).digest('base64url').slice(0, 22);
 
 const validKey = (congregationId, key) => {
   if (typeof key !== 'string' || key.length !== 22) return false;
@@ -116,7 +117,7 @@ const ticket = async (body = {}, now = Date.now()) => {
     throw new ValidationError(tr('Você precisa estar na {0} para marcar presença.', congregation.name));
   }
   const call = await todayCall(congregation, now);
-  return { rollCallId: call.id, title: call.title, congregation: congregation.name, ...ticketFor(call.id, now) };
+  return { rollCallId: call.id, title: trData(call.title), congregation: congregation.name, ...ticketFor(call.id, now) };
 };
 
 // Endereço → ponto no mapa. Primeiro o serviço de endereços do governo americano (Census),
@@ -126,7 +127,7 @@ const getJson = async (url) => {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), LOOKUP_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Fourux/1.0 (https://fourux.com)' }, signal: ctrl.signal });
+    const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Fourux/1.0 (https://fourux.com)' }, signal: ctrl.signal }); // idioma-ok
     if (!res.ok) return { failed: true };
     return { data: await res.json() };
   } catch {

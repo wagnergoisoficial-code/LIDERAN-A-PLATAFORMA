@@ -192,11 +192,11 @@ export const TagLine: React.FC<{ tags?: TagItem[]; className?: string; onOpen?: 
       <Icon name="user-plus" size={15} /> {tr('com')}{' '}
       {shown.map((t, i) => (
         <React.Fragment key={t.id}>
-          {i > 0 && (i === shown.length - 1 && !rest ? ' e ' : ', ')}
+          {i > 0 && (i === shown.length - 1 && !rest ? tr(' e ') : ', ')}
           <Link to={`/profile/${t.userId}`} onClick={e => { e.stopPropagation(); onOpen?.(); }}>{t.name}</Link>
         </React.Fragment>
       ))}
-      {rest > 0 && <> e <button type="button" className="link-btn" onClick={e => { e.stopPropagation(); setAll(true); }}>{trx('mais {0}', rest)}</button></>}
+      {rest > 0 && trx(' e {0}', <button type="button" className="link-btn" onClick={e => { e.stopPropagation(); setAll(true); }}>{tr('mais {0}', rest)}</button>)}
     </p>
   );
 };

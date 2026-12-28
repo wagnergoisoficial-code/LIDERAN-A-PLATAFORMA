@@ -2,6 +2,7 @@
  {
   "id": "px-576404",
   "title": "Adoração 1",
+  "titleEn": "Worship 1",
   "artist": "andriig",
   "mood": "adoracao",
   "file": "/musicas/px-576404.mp3",
@@ -10,6 +11,7 @@
  {
   "id": "px-603985",
   "title": "Adoração 2",
+  "titleEn": "Worship 2",
   "artist": "andriig",
   "mood": "adoracao",
   "file": "/musicas/px-603985.mp3",
@@ -18,6 +20,7 @@
  {
   "id": "px-590363",
   "title": "Adoração 3",
+  "titleEn": "Worship 3",
   "artist": "leberch",
   "mood": "adoracao",
   "file": "/musicas/px-590363.mp3",
@@ -26,6 +29,7 @@
  {
   "id": "px-618747",
   "title": "Adoração instrumental 1",
+  "titleEn": "Instrumental worship 1",
   "artist": "andriig",
   "mood": "adoracao",
   "file": "/musicas/px-618747.mp3",
@@ -34,6 +38,7 @@
  {
   "id": "px-587285",
   "title": "Adoração instrumental 2",
+  "titleEn": "Instrumental worship 2",
   "artist": "leberch",
   "mood": "adoracao",
   "file": "/musicas/px-587285.mp3",
@@ -42,6 +47,7 @@
  {
   "id": "px-395073",
   "title": "Alegria em paz",
+  "titleEn": "Joyful peace",
   "artist": "jessequinnmedia",
   "mood": "adoracao",
   "file": "/musicas/px-395073.mp3",
@@ -50,6 +56,7 @@
  {
   "id": "px-586185",
   "title": "Inspiração",
+  "titleEn": "Inspiration",
   "artist": "leberch",
   "mood": "adoracao",
   "file": "/musicas/px-586185.mp3",
@@ -58,6 +65,7 @@
  {
   "id": "px-645620",
   "title": "Gospel instrumental 1",
+  "titleEn": "Instrumental gospel 1",
   "artist": "kulishovd",
   "mood": "gospel",
   "file": "/musicas/px-645620.mp3",
@@ -66,6 +74,7 @@
  {
   "id": "px-589128",
   "title": "Gospel instrumental 2",
+  "titleEn": "Instrumental gospel 2",
   "artist": "mondamusic",
   "mood": "gospel",
   "file": "/musicas/px-589128.mp3",
@@ -74,6 +83,7 @@
  {
   "id": "px-585716",
   "title": "Gospel instrumental 3",
+  "titleEn": "Instrumental gospel 3",
   "artist": "starostin",
   "mood": "gospel",
   "file": "/musicas/px-585716.mp3",
@@ -82,6 +92,7 @@
  {
   "id": "px-615080",
   "title": "Do silêncio",
+  "titleEn": "Out of silence",
   "artist": "leberch",
   "mood": "piano",
   "file": "/musicas/px-615080.mp3",
@@ -90,6 +101,7 @@
  {
   "id": "px-611638",
   "title": "Momento inspirador",
+  "titleEn": "Inspiring moment",
   "artist": "leberch",
   "mood": "piano",
   "file": "/musicas/px-611638.mp3",
@@ -98,6 +110,7 @@
  {
   "id": "px-580084",
   "title": "Piano ambiente 1",
+  "titleEn": "Ambient piano 1",
   "artist": "atlasaudio",
   "mood": "piano",
   "file": "/musicas/px-580084.mp3",
@@ -106,6 +119,7 @@
  {
   "id": "px-524039",
   "title": "Piano ambiente 2",
+  "titleEn": "Ambient piano 2",
   "artist": "freemusicforvideo",
   "mood": "piano",
   "file": "/musicas/px-524039.mp3",
@@ -114,6 +128,7 @@
  {
   "id": "px-595681",
   "title": "Piano ambiente 3",
+  "titleEn": "Ambient piano 3",
   "artist": "leberch",
   "mood": "piano",
   "file": "/musicas/px-595681.mp3",
@@ -122,6 +137,7 @@
  {
   "id": "px-615225",
   "title": "Piano ambiente 4",
+  "titleEn": "Ambient piano 4",
   "artist": "leberch",
   "mood": "piano",
   "file": "/musicas/px-615225.mp3",
@@ -130,6 +146,7 @@
  {
   "id": "px-581706",
   "title": "Piano inspirador 1",
+  "titleEn": "Inspiring piano 1",
   "artist": "atlasaudio",
   "mood": "piano",
   "file": "/musicas/px-581706.mp3",
@@ -138,6 +155,7 @@
  {
   "id": "px-625708",
   "title": "Piano inspirador 2",
+  "titleEn": "Inspiring piano 2",
   "artist": "atlasaudio",
   "mood": "piano",
   "file": "/musicas/px-625708.mp3",
@@ -146,6 +164,7 @@
  {
   "id": "px-636491",
   "title": "Piano inspirador 3",
+  "titleEn": "Inspiring piano 3",
   "artist": "atlasaudio",
   "mood": "piano",
   "file": "/musicas/px-636491.mp3",
@@ -154,6 +173,7 @@
  {
   "id": "px-609437",
   "title": "Piano inspirador 4",
+  "titleEn": "Inspiring piano 4",
   "artist": "leberch",
   "mood": "piano",
   "file": "/musicas/px-609437.mp3",
@@ -162,6 +182,7 @@
  {
   "id": "px-293524",
   "title": "Gratidão (violão)",
+  "titleEn": "Gratitude (guitar)",
   "artist": "denis-pavlov-music",
   "mood": "violao",
   "file": "/musicas/px-293524.mp3",
@@ -170,6 +191,7 @@
  {
   "id": "px-568196",
   "title": "Violão acústico 1",
+  "titleEn": "Acoustic guitar 1",
   "artist": "andriig",
   "mood": "violao",
   "file": "/musicas/px-568196.mp3",
@@ -178,6 +200,7 @@
  {
   "id": "px-576432",
   "title": "Violão acústico 2",
+  "titleEn": "Acoustic guitar 2",
   "artist": "andriig",
   "mood": "violao",
   "file": "/musicas/px-576432.mp3",
@@ -186,6 +209,7 @@
  {
   "id": "px-643266",
   "title": "Violão acústico 3",
+  "titleEn": "Acoustic guitar 3",
   "artist": "andriig",
   "mood": "violao",
   "file": "/musicas/px-643266.mp3",
@@ -194,6 +218,7 @@
  {
   "id": "px-551480",
   "title": "Paz 1",
+  "titleEn": "Peace 1",
   "artist": "andriig",
   "mood": "paz",
   "file": "/musicas/px-551480.mp3",
@@ -202,6 +227,7 @@
  {
   "id": "px-643462",
   "title": "Paz 2",
+  "titleEn": "Peace 2",
   "artist": "andriig",
   "mood": "paz",
   "file": "/musicas/px-643462.mp3",
@@ -210,6 +236,7 @@
  {
   "id": "px-223094",
   "title": "Piano de oração 1",
+  "titleEn": "Prayer piano 1",
   "artist": "jessequinn",
   "mood": "paz",
   "file": "/musicas/px-223094.mp3",
@@ -218,6 +245,7 @@
  {
   "id": "px-249459",
   "title": "Piano de oração 2",
+  "titleEn": "Prayer piano 2",
   "artist": "jessequinnmedia",
   "mood": "paz",
   "file": "/musicas/px-249459.mp3",
@@ -226,6 +254,7 @@
  {
   "id": "px-576857",
   "title": "Piano sereno",
+  "titleEn": "Serene piano",
   "artist": "leberch",
   "mood": "paz",
   "file": "/musicas/px-576857.mp3",

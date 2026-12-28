@@ -50,7 +50,7 @@ router.get('/documents/:id/file', handle(async (req, res) => {
   const document = await service.documentFile(req.user, req.params.id);
   res.set({
     'Content-Type': document.mimeType,
-    'Cache-Control': 'private, no-store',
+    'Cache-Control': 'private, no-store', // idioma-ok
     'X-Content-Type-Options': 'nosniff',
   });
   res.send(Buffer.from(document.data));

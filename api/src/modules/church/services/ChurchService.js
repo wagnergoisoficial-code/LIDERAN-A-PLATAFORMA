@@ -8,9 +8,18 @@ const { isMinor, ageFrom } = require('../../../shared/utils/minor.util');
 const guardianService = require('../../guardians/guardian.service');
 const { getPrismaClient } = require('../../../config/database');
 const { notifyUser } = require('../../../shared/utils/notifier');
-const { perLang, tr } = require('../../../shared/i18n');
+const { perLang, tr, trKey } = require('../../../shared/i18n');
 
-const SUSPENSION_DAYS = [1, 3, 7, 15, 30, 90];
+// O resultado que fica gravado na denúncia, sempre em português (quem mostra usa trData)
+const SUSPENDED = {
+  1: trKey('Membro suspenso por 1 dia'),
+  3: trKey('Membro suspenso por 3 dias'),
+  7: trKey('Membro suspenso por 7 dias'),
+  15: trKey('Membro suspenso por 15 dias'),
+  30: trKey('Membro suspenso por 30 dias'),
+  90: trKey('Membro suspenso por 90 dias'),
+};
+const SUSPENSION_DAYS = Object.keys(SUSPENDED).map(Number);
 // Código do link de convite: aleatório e impossível de adivinhar
 const newInviteCode = () => crypto.randomBytes(9).toString('base64url');
 const {
@@ -214,16 +223,16 @@ class ChurchService {
       if (!SUSPENSION_DAYS.includes(n)) throw new ValidationError(tr('Escolha a duração da suspensão: {0} dias', SUSPENSION_DAYS.join(', ')));
       until = new Date(Date.now() + n * 24 * 60 * 60 * 1000);
       data = { status: 'suspended', suspendedUntil: until, statusReason: note };
-      summary = tr('Membro suspenso por {0} {1}', n, n === 1 ? 'dia' : 'dias');
+      summary = SUSPENDED[n];
     } else if (action === 'block') {
       data = { status: 'blocked', suspendedUntil: null, statusReason: note };
-      summary = tr('Membro bloqueado');
+      summary = trKey('Membro bloqueado');
     } else if (action === 'reactivate') {
       if (member.status === 'pending_authorization') {
         throw new ValidationError(tr('Este menor aguarda a autorização dos pais: use "Confirmar autorização"'));
       }
       data = { status: 'active', suspendedUntil: null, statusReason: null };
-      summary = tr('Membro reativado');
+      summary = trKey('Membro reativado');
     } else {
       throw new ValidationError(tr('Ação inválida'));
     }
@@ -396,6 +405,8 @@ class ChurchService {
         leaderVerified: !!user.leaderVerifiedAt,
         cargo: user.cargo || null,
         birthDate: user.birthDate || null,
+        // Sem isto, o site voltava a perguntar o idioma a quem já escolheu
+        language: user.language || null,
       },
       token: JwtUtil.sign({ id: user.id, email: user.email, role: user.role, churchId: user.churchId }),
     };

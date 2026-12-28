@@ -130,7 +130,7 @@ const GuardianHome = () => {
       )}
 
       {open && (
-        <Modal title={open.thread.participants.map(p => p.name).join(' e ')} onClose={() => setOpen(null)} width={560}>
+        <Modal title={open.thread.participants.map(p => p.name).join(tr(' e '))} onClose={() => setOpen(null)} width={560}>
           <p className="protected-note" style={{ borderRadius: 'var(--radius)', marginBottom: '12px' }}>
             <Icon name="lock" size={16} /> {tr('Só leitura. As mensagens desta conversa não podem ser apagadas.')}
           </p>

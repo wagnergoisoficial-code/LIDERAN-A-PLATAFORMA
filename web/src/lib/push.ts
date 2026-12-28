@@ -1,10 +1,9 @@
 import { api } from '../services/api';
-import { tr } from './i18n';
 
 // Notificações no celular (Web Push). No iPhone só funcionam com a Fourux na tela de início (iOS 16.4 ou mais novo).
 
 export const pushSupported = () =>
-  typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && tr('Notification') in window;
+  typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
 export const isIOS = () =>
   typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));

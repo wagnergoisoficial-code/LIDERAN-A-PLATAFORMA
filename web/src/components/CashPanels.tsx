@@ -31,7 +31,7 @@ const CashPanels: React.FC<{ variant: 'header' | 'strip' }> = ({ variant }) => {
 
   return (
     <button type="button" className={`cash-panels is-${variant}`} onClick={open}
-      aria-label={tr('Em caixa {0}{1}. Doar', money(balance.cents / 100, currency, 0), goal ? `, meta ${money(goal / 100, currency, 0)}` : '')}>
+      aria-label={goal ? tr('Em caixa {0}, meta {1}. Doar', money(balance.cents / 100, currency, 0), money(goal / 100, currency, 0)) : tr('Em caixa {0}. Doar', money(balance.cents / 100, currency, 0))}>
       <span className="cash-panel">
         <span className="cash-panel-label">{tr('Em caixa')}</span>
         <strong className="cash-panel-value">{money(balance.cents / 100, currency, 0)}</strong>

@@ -3,7 +3,7 @@ import UIkit from 'uikit';
 import { api } from '../services/api';
 import Icon from './Icon';
 import Modal from './Modal';
-import { tr, trx, LOCALE } from '../lib/i18n';
+import { tr, trx, trData, LOCALE } from '../lib/i18n';
 
 interface Person { id: string; name: string; role?: string; isMinor?: boolean }
 interface ReportSummary {
@@ -34,7 +34,14 @@ const formatDateTime = (value: string) =>
   new Date(value).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const name = (p?: Person | null) =>
-  p ? `${p.name}${p.isMinor ? ' (menor)' : p.role === 'guardian' ? tr(' (responsável)') : ''}` : tr('Membro');
+  p ? `${p.name}${p.isMinor ? tr(' (menor)') : p.role === 'guardian' ? tr(' (responsável)') : ''}` : tr('Membro');
+
+// O resultado fica gravado em português ("Membro suspenso por 7 dias"): mostra-se no idioma de quem lê
+const resolutionText = (text: string) => {
+  const suspended = /^Membro suspenso por (\d+) dias?$/.exec(text);
+  if (!suspended) return trData(text);
+  return suspended[1] === '1' ? tr('Membro suspenso por 1 dia') : tr('Membro suspenso por {0} dias', suspended[1]);
+};
 
 // Histórico de mensagens guardado na denúncia
 const MessageHistory: React.FC<{ messages: SnapshotMessage[]; highlightId?: string | null }> = ({ messages, highlightId }) => (
@@ -45,7 +52,7 @@ const MessageHistory: React.FC<{ messages: SnapshotMessage[]; highlightId?: stri
         <div className="history-msg-meta">
           <strong>{name(m.sender)}</strong> · {formatDateTime(m.createdAt)}
           {(m.deletedAt || m.hiddenAt) && tr(' · apagada ou ocultada depois')}
-          {m.id === highlightId && ' · mensagem denunciada'}
+          {m.id === highlightId && tr(' · mensagem denunciada')}
         </div>
         <div className="history-msg-text">{m.content}</div>
       </div>
@@ -58,7 +65,7 @@ const Snapshot: React.FC<{ snapshot: any }> = ({ snapshot }) => {
   if (snapshot.kind === 'conversation') {
     return (
       <>
-        <div className="list-label" style={{ margin: 0 }}>{tr('Conversa entre {0}', snapshot.participants.map((p: Person) => name(p)).join(' e '))}</div>
+        <div className="list-label" style={{ margin: 0 }}>{tr('Conversa entre {0}', snapshot.participants.map((p: Person) => name(p)).join(tr(' e ')))}</div>
         <MessageHistory messages={snapshot.messages} />
       </>
     );
@@ -200,7 +207,7 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
   return (
     <section aria-labelledby="reports-title">
       <div className="section-head">
-        <h2 id="reports-title" className="list-label">{tr('Denúncias{0}', filter === 'open' && openCount > 0 ? ` · ${openCount} ${openCount === 1 ? 'aberta' : 'abertas'}` : '')}</h2>
+        <h2 id="reports-title" className="list-label">{tr('Denúncias{0}', filter !== 'open' || !openCount ? '' : openCount === 1 ? tr(' · 1 aberta') : tr(' · {0} abertas', openCount))}</h2>
         <div className="segmented" role="group" aria-label={tr('Mostrar denúncias')}>
           {(['open', 'all'] as const).map(f => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
@@ -242,7 +249,7 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
               <span>{trx('Enviada por {0} em {1}', <strong style={{ color: 'var(--text)' }}>{name(detail.reporter)}</strong>, formatDateTime(detail.createdAt))}</span>
             </div>
             {detail.details && <p style={{ margin: '10px 0 0', fontSize: '14px' }}>“{detail.details}”</p>}
-            {detail.resolution && <p className="muted" style={{ margin: '10px 0 0', fontSize: '14px' }}>{trx('Resultado: {0}', detail.resolution)}</p>}
+            {detail.resolution && <p className="muted" style={{ margin: '10px 0 0', fontSize: '14px' }}>{trx('Resultado: {0}', resolutionText(detail.resolution))}</p>}
 
             <div className="protection-section" style={{ maxHeight: '46vh', overflowY: 'auto' }}>
               <Snapshot snapshot={detail.snapshot} />

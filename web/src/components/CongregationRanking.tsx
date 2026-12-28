@@ -8,7 +8,10 @@ import { tr } from '../lib/i18n';
 interface Row { id: string; name: string; members: number; meetings: number; presences: number; rate: number | null }
 interface Congregation { id: string; name: string; members: number }
 
-const MONTHS = ['janeiro', 'fevereiro', tr('março'), 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MONTHS = [
+  tr('janeiro'), tr('fevereiro'), tr('março'), tr('abril'), tr('maio'), tr('junho'),
+  tr('julho'), tr('agosto'), tr('setembro'), tr('outubro'), tr('novembro'), tr('dezembro'),
+];
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const shift = (month: string, step: number) => {
   const [y, m] = month.split('-').map(Number);
@@ -100,7 +103,7 @@ const CongregationRanking: React.FC<{ hideChoose?: boolean }> = ({ hideChoose })
             <ol className="ranking-list">
               {rows.map((r, i) => (
                 <li key={r.id} className={`ranking-row${r.id === mine ? ' is-mine' : ''}${best && r.id === best.id ? ' is-first' : ''}`}>
-                  <span className="ranking-pos" aria-hidden="true">{r.rate !== null && i < 3 ? MEDALS[i] : `${i + 1}º`}</span>
+                  <span className="ranking-pos" aria-hidden="true">{r.rate !== null && i < 3 ? MEDALS[i] : tr('{0}º', i + 1)}</span>
                   <span className="ranking-body">
                     <span className="ranking-name">
                       {r.name}{r.id === mine && <span className="tag">{tr('Sua igreja')}</span>}

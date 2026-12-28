@@ -14,7 +14,7 @@ const push = require('../push/push.service');
 const { atHour } = require('../engage/challenge.service');
 const R = require('../../../../public/jogos/canaa/regras');
 const Cpu = require('../../../../public/jogos/canaa/cpu');
-const { perLang, tr, trKey } = require('../../shared/i18n');
+const { perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
@@ -28,6 +28,7 @@ const CARDS_A_WEEK = 3;         // para uma igreja com postos altos não ganhar 
 const MIN_NIGHTS = 3;           // jogadas para ganhar os pontos da vitória
 const HONRA = { noite: 5, vitoria: 10 };
 const MASCOTS = ['leao', 'aguia', 'cordeiro', 'peixe'];
+// Os nomes ficam gravados em português; quem lê vê no seu idioma
 const KINGS = [{ name: trKey('Rei de Hazor') }, { name: trKey('Rei de Laquis') }];
 // Cada semana as igrejas trocam de canto, para ninguém ficar sempre com o melhor lugar
 const HOMES = [['aco', 'dib', 'bas', 'gaz'], ['dib', 'aco', 'gaz', 'bas'], ['bas', 'gaz', 'aco', 'dib'], ['gaz', 'bas', 'dib', 'aco']];
@@ -287,7 +288,7 @@ async function view(user, { now = new Date() } = {}) {
       winner: war.winner,
       repeat: war.repeat,
       side,
-      sides: war.sides.map((s, i) => ({ name: s.name, mascot: s.mascot, king: !s.team, played: i < 2 ? moves.filter((m) => m.side === i).length : null })),
+      sides: war.sides.map((s, i) => ({ name: s.team ? s.name : trData(s.name), mascot: s.mascot, king: !s.team, played: i < 2 ? moves.filter((m) => m.side === i).length : null })),
       state: war.state,
       each: strengthOf(war.state, side, Math.max(1, mine.length)).each,
       total: strengthOf(war.state, side, mine.length).total,

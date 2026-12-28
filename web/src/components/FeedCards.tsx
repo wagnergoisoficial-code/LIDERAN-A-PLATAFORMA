@@ -85,6 +85,15 @@ export interface Me { id: string; name: string; role: string; churchId: string |
 export const isPinnedPost = (p: Post) => p.isPinned === true || p.type === 'announcement';
 const isManager = (me: Me) => me.role === 'leader' || me.role === 'admin';
 
+// O aviso de aniversário fica gravado em português: quem usa outro idioma lê no seu
+const postText = (post: Post) => {
+  const found = post.type === 'birthday' && /^(Amanhã|Hoje) é aniversário de ([\s\S]+)! 🎂 Deixe sua mensagem de parabéns\.$/.exec(post.content);
+  if (!found) return post.content;
+  return found[1] === 'Hoje'
+    ? tr('Hoje é aniversário de {0}! 🎂 Deixe sua mensagem de parabéns.', found[2])
+    : tr('Amanhã é aniversário de {0}! 🎂 Deixe sua mensagem de parabéns.', found[2]);
+};
+
 /* ─── Partes comuns ─────────────────────────────────────────── */
 interface ItemHeadProps {
   id: string;
@@ -304,7 +313,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
 
   // Partilha do sistema (telemóvel); sem ela, o texto vai para a área de transferência
   const share = async () => {
-    const text = [post.content?.trim(), post.imageUrl].filter(Boolean).join('\n\n');
+    const text = [postText(post)?.trim(), post.imageUrl].filter(Boolean).join('\n\n');
     try {
       if (navigator.share) await navigator.share({ text });
       else {
@@ -361,7 +370,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
       />
       <TagLine tags={tags} />
 
-      {color ? <TextCard color={color} text={post.content.trim()} /> : <ItemText text={post.content} />}
+      {color ? <TextCard color={color} text={postText(post).trim()} /> : <ItemText text={post.content} />}
 
       {post.imageUrl && !imageFailed && (
         <button type="button" className="post-media" onClick={() => onOpenImage(post.imageUrl!)} aria-label={tr('Ver a imagem em tamanho grande')}>
@@ -502,9 +511,10 @@ export const PrayerCard: React.FC<PrayerCardProps> = ({ prayer, me, onPray, onAn
   // O pedido aparece sobre a cor; o texto longo fica por baixo, como texto normal
   const color = backgroundColor(prayer.background, prayer.id);
   const shortContent = prayer.content.trim().length <= 200;
-  const praying = names.length
-    ? `${names.slice(0, 2).join(', ')}${prayer.prayCount > 2 ? tr(' e mais {0}', prayer.prayCount - 2) : ''} ${prayer.prayCount === 1 ? tr('está orando') : tr('estão orando')}`
-    : null;
+  const praying = !names.length ? null
+    : prayer.prayCount > 2 ? tr('{0} e mais {1} estão orando', names.slice(0, 2).join(', '), prayer.prayCount - 2)
+      : prayer.prayCount === 1 ? tr('{0} está orando', names.slice(0, 2).join(', '))
+        : names.length > 1 ? tr('{0}, {1} estão orando', names[0], names[1]) : tr('{0} estão orando', names[0]);
 
   return (
     <article ref={article} className="post" aria-labelledby={`prayer-${prayer.id}`}>
@@ -766,7 +776,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
         </div>
       )}
       {video.status === 'pending' && own && <p className="post-note">{tr('Esperando a aprovação do líder. Por enquanto, só você e os líderes veem este vídeo.')}</p>}
-      {video.status === 'rejected' && <p className="post-note">{tr('Recusado pelo líder{0} Só você vê este aviso.', video.reason ? `: ${video.reason}` : '.')}</p>}
+      {video.status === 'rejected' && <p className="post-note">{video.reason ? tr('Recusado pelo líder: {0} Só você vê este aviso.', video.reason) : tr('Recusado pelo líder. Só você vê este aviso.')}</p>}
       {short && video.status === 'approved' && (
         <p className="video-all"><Link to={`/reels?v=${encodeURIComponent(video.id)}`}><Icon name="play-circle" size={16} /> {tr('Assistir em Reels')}</Link></p>
       )}

@@ -24,7 +24,7 @@ export const whereAmI = (): Promise<{ latitude: number; longitude: number; accur
 export const doorUrl = (id: string, key: string) => `${window.location.origin}/porta/${id}?k=${encodeURIComponent(key)}`;
 
 export const posterFileName = (name: string) =>
-  `QR-porta-${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'igreja'}.png`;
+  `${tr('QR-porta')}-${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'igreja'}.png`;
 
 const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
   const img = new Image();
@@ -37,7 +37,7 @@ const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, rejec
 const fitText = (g: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, size: number, weight = 700) => {
   let s = size;
   do {
-    g.font = tr('{0} {1}px Arial, Helvetica, sans-serif', weight, s);
+    g.font = `${weight} ${s}px Arial, Helvetica, sans-serif`;
     s -= 4;
   } while (g.measureText(text).width > maxWidth && s > 28);
   g.fillText(text, x, y);

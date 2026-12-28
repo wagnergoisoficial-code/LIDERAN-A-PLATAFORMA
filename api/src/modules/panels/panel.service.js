@@ -6,11 +6,16 @@ const { requireChurch, canManageChurch, hasCargo, CARGOS } = require('../../shar
 const { isMinor } = require('../../shared/utils/minor.util');
 const { notifyUser } = require('../../shared/utils/notifier');
 const { attendanceScope } = require('../congregations/congregation.service');
-const { campaignOf } = require('../treasury/treasury.service');
+const { campaignOf, claimDescription } = require('../treasury/treasury.service');
 const points = require('../points/points.service');
-const { perLang, tr, trKey } = require('../../shared/i18n');
+const { perLang, tr } = require('../../shared/i18n');
 
-const CARGO_NAMES = { secretario: trKey('secretário(a)'), tesoureiro: 'tesoureiro(a)', regente: 'regente', auxiliar: 'auxiliar da secretaria', vice_lider: trKey('vice-líder'), vertice: trKey('Vértice'), ester: trKey('Projeto Ester') };
+// "Você agora é {cargo} de …"
+const cargoName = (cargo) => ({
+  secretario: tr('secretário(a)##você agora é'), tesoureiro: tr('tesoureiro(a)##você agora é'), regente: tr('regente##você agora é'),
+  auxiliar: tr('auxiliar da secretaria##você agora é'), vice_lider: tr('vice-líder##você agora é'),
+  vertice: tr('Vértice##você agora é'), ester: tr('Projeto Ester##você agora é'),
+}[cargo]);
 const FINANCE_KINDS = ['entrada', 'saida'];
 const DOCUMENT_KINDS = ['ata', 'recomendacao', 'transferencia', 'batismo', 'ficha', 'outro'];
 const MAX_CENTS = 1000000000;
@@ -57,7 +62,7 @@ const dateOf = (value, required = false) => {
 };
 
 const linkOf = (value) => {
-  const link = text(value, 500, 'o link');
+  const link = text(value, 500, tr('o link'));
   if (!link) return null;
   let url;
   try {
@@ -88,11 +93,11 @@ const memberOf = async (churchId, memberId) => {
 const donationMethod = (m = {}) => {
   const method = {
     id: typeof m.id === 'string' && /^[\w-]{1,40}$/.test(m.id) ? m.id : crypto.randomUUID(),
-    label: text(m.label, 60, 'o nome da forma de doar', true),
-    details: text(m.details, 500, 'os dados da conta'),
-    pixKey: text(m.pixKey, 100, 'a chave Pix'),
-    pixName: text(m.pixName, 25, 'o nome do recebedor'),
-    pixCity: text(m.pixCity, 15, 'a cidade'),
+    label: text(m.label, 60, tr('o nome da forma de doar'), true),
+    details: text(m.details, 500, tr('os dados da conta')),
+    pixKey: text(m.pixKey, 100, tr('a chave Pix')),
+    pixName: text(m.pixName, 25, tr('o nome do recebedor')),
+    pixCity: text(m.pixCity, 15, tr('a cidade')),
     qrUrl: m.qrUrl ? String(m.qrUrl) : null,
   };
   if (method.qrUrl && !isUploadUrl(method.qrUrl)) throw new ValidationError(tr('Imagem do QR Code inválida'));
@@ -107,8 +112,8 @@ const donationMethod = (m = {}) => {
 
 const songData = (body) => ({
   title: text(body.title, 120, tr('o título'), true),
-  artist: text(body.artist, 120, 'o autor'),
-  musicKey: text(body.musicKey, 10, 'o tom'),
+  artist: text(body.artist, 120, tr('o autor')),
+  musicKey: text(body.musicKey, 10, tr('o tom')),
   link: linkOf(body.link),
   notes: text(body.notes, 2000, tr('as observações')),
 });
@@ -139,7 +144,7 @@ module.exports = {
 
     await prisma().user.update({ where: { id: member.id }, data: { cargo } });
     await notifyUser(member.id, perLang(() => (cargo
-      ? { type: 'cargo', title: tr('Você agora é {0} de {1}', CARGO_NAMES[cargo], church.name), body: tr('Acesse o seu painel pelo menu da sua conta.'), linkType: 'panel' }
+      ? { type: 'cargo', title: tr('Você agora é {0} de {1}', cargoName(cargo), church.name), body: tr('Acesse o seu painel pelo menu da sua conta.'), linkType: 'panel' }
       : { type: 'cargo', title: tr('Você deixou de ter cargo em {0}', church.name), body: tr('Continua sendo membro da comunidade.') })));
     return { id: member.id, cargo };
   },
@@ -161,7 +166,8 @@ module.exports = {
       prisma().financeEntry.groupBy({ by: ['kind'], where: { churchId: church.id }, _sum: { amountCents: true } }),
     ]);
     const sum = (kind) => totals.find((t) => t.kind === kind)?._sum.amountCents || 0;
-    return { entries, balanceCents: sum('entrada') - sum('saida') };
+    // A descrição automática de uma doação confirmada aparece no idioma de quem lê
+    return { entries: entries.map((e) => ({ ...e, description: claimDescription(e.description) })), balanceCents: sum('entrada') - sum('saida') };
   },
 
   async createFinance(user, body = {}) {
@@ -172,7 +178,7 @@ module.exports = {
     return prisma().financeEntry.create({
       data: {
         kind: body.kind,
-        category: text(body.category, 60, 'a categoria', true),
+        category: text(body.category, 60, tr('a categoria'), true),
         amountCents,
         date: dateOf(body.date, true),
         description: text(body.description, 300, tr('a descrição')),
@@ -209,7 +215,7 @@ module.exports = {
         date: dateOf(body.date),
         memberId: await memberOf(church.id, body.memberId),
         // O texto de uma ata (presentes, assuntos e decisões) pode ser longo
-        notes: text(body.notes, 20000, 'o texto'),
+        notes: text(body.notes, 20000, tr('o texto')),
         mimeType: file?.mimeType || null,
         size: file ? file.data.length : null,
         data: file?.data || null,
@@ -265,7 +271,7 @@ module.exports = {
       if (!Number.isFinite(balanceGoalCents) || balanceGoalCents <= 0 || balanceGoalCents > MAX_CENTS) throw new ValidationError(tr('Meta do caixa inválida'));
     }
     const config = {
-      currency: body.currency, message: text(body.message, 300, 'a mensagem'), methods: methods.map(donationMethod),
+      currency: body.currency, message: text(body.message, 300, tr('a mensagem')), methods: methods.map(donationMethod),
       showBalance: body.showBalance === true, balanceGoalCents,
     };
     await prisma().church.update({ where: { id: church.id }, data: { donationConfig: JSON.stringify(config) } });
@@ -296,7 +302,7 @@ module.exports = {
       if (!found) throw new ValidationError(tr('Igreja não encontrada nesta comunidade'));
       congregationId = found.id;
     }
-    const data = { date: dateOf(body.date, true), title: text(body.title, 80, 'o encontro', true), congregationId: congregationId || null };
+    const data = { date: dateOf(body.date, true), title: text(body.title, 80, tr('o encontro'), true), congregationId: congregationId || null };
     const ids = [...new Set((Array.isArray(body.presentIds) ? body.presentIds : []).map(String))];
     const members = ids.length
       ? await prisma().user.findMany({ where: { id: { in: ids }, churchId: church.id, ...(congregationId && { congregationId }) }, select: { id: true } })

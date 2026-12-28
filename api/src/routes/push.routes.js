@@ -24,7 +24,7 @@ router.post('/unsubscribe', handle(async (req, res) => {
   res.json({ success: true, message: tr('Notificações desativadas neste aparelho') });
 }));
 router.post('/test', handle(async (req, res) => {
-  const result = await push.sendToUsers([req.user.id], perLang(() => ({ title: tr('Fourux'), body: tr('As notificações estão funcionando neste aparelho ✅'), url: '/' })));
+  const result = await push.sendToUsers([req.user.id], perLang(() => ({ title: 'Fourux', body: tr('As notificações estão funcionando neste aparelho ✅'), url: '/' })));
   res.json({ success: true, data: result });
 }));
 

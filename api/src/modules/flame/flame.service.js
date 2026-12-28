@@ -12,9 +12,11 @@ const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared
 const { requireChurch } = require('../../shared/utils/church.util');
 const { notifyUser, notifyUsers } = require('../../shared/utils/notifier');
 const points = require('../points/points.service');
+const { BOOKS, ENGLISH_NAMES } = require('../bible/books');
 const dailyQuestion = require('../engage/daily-question.service');
 const conversationService = require('../conversations/conversation.service');
-const { perLang, tr } = require('../../shared/i18n');
+const { leftText, storedNudge } = require('./nudge-text');
+const { currentLang, perLang, tr } = require('../../shared/i18n');
 
 const TIME_ZONE = 'America/New_York';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,28 +48,41 @@ const hoursLeft = (now = new Date()) => {
   const { hour, minute } = clockOf(now);
   return Math.max(0, Math.floor((24 * 60 - (hour * 60 + minute)) / 60));
 };
-const leftText = (hours) => (hours >= 2 ? tr('Faltam {0} horas', hours) : hours === 1 ? tr('Falta 1 hora') : tr('Falta menos de 1 hora'));
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || tr('Seu amigo');
 
 /* ─── Versículo do dia: um por dia da lista de versículos que a Fourux já sugere ao publicar ── */
-let versesCache = null;
-const versePool = () => {
-  if (!versesCache) {
+const VERSE_FOLDERS = { pt: 'livre', en: 'bsb' };
+const versesCache = {};
+const versePool = (lang) => {
+  if (!versesCache[lang]) {
     try {
-      versesCache = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../public/bible-data/livre/sugestoes.json'), 'utf8'));
+      versesCache[lang] = JSON.parse(fs.readFileSync(path.resolve(__dirname, `../../../../public/bible-data/${VERSE_FOLDERS[lang]}/sugestoes.json`), 'utf8'));
     } catch {
-      versesCache = [];
+      versesCache[lang] = [];
     }
   }
-  return versesCache;
+  return versesCache[lang];
+};
+// "Salmos 23:1" → "Psalm 23:1", para os dois idiomas lerem o mesmo versículo no mesmo dia
+const englishReference = (reference) => {
+  const [, name, place] = /^(.+) (\d+:.+)$/.exec(reference) || [];
+  const book = BOOKS.find((b) => b.name === name);
+  return book ? `${book.id === 'PSA' ? 'Psalm' : ENGLISH_NAMES[book.number - 1]} ${place}` : null;
 };
 const verseOfDay = (day) => {
-  const pool = versePool();
+  const pool = versePool('pt');
   if (!pool.length) return null;
   // O mesmo dia dá o mesmo versículo para todos (mistura simples do número do dia)
   let x = dayNumber(day) * 2654435761;
   x = (x ^ (x >>> 15)) >>> 0;
-  const [reference, text] = pool[x % pool.length];
+  let [reference, text] = pool[x % pool.length];
+  if (currentLang() === 'en') {
+    const english = versePool('en');
+    const same = englishReference(reference);
+    // Sem a mesma referência na lista em inglês: outro versículo dela, também igual para todos nesse dia
+    const found = english.find(([ref]) => ref === same) || english[x % english.length];
+    if (found) [reference, text] = found;
+  }
   return { reference, text };
 };
 
@@ -418,12 +433,12 @@ const nudge = async (user, pairId, now = new Date()) => {
   if ((mine?.nudges || 0) >= NUDGES_PER_DAY) throw new ValidationError(tr('Você já chamou 3 vezes hoje'));
   await prisma().flameMission.update({ where: { id: mine.id }, data: { nudges: { increment: 1 } } });
 
-  const left = leftText(hoursLeft(now));
+  const hours = hoursLeft(now);
   const conversation = await conversationService.start(user, partnerId);
-  await conversationService.send(user, conversation.id, tr('Salva a chama! 🔥 {0} para a meia-noite. Faz a missão de hoje na Fourux (1 minuto) 🙏', left), { kind: 'chama' }, { push: false });
+  await conversationService.send(user, conversation.id, storedNudge(hours), { kind: 'chama' }, { push: false });
   await notifyUser(partnerId, perLang(() => ({
     type: 'flame',
-    title: tr('Salva a chama! 🔥 {0}', left),
+    title: tr('Salva a chama! 🔥 {0}', leftText(hours)),
     body: tr('{0} já fez a missão de hoje. Só falta você.', firstName(user.name)),
     linkId: pair.id,
     linkType: 'flame',
@@ -515,12 +530,12 @@ const runReminders = async (now = new Date()) => {
     const done = await doneSet(ids, today);
     if (done.size) continue;
     const graceUsed = !!(await prisma().flameDay.findFirst({ where: { pairId: pair.id, state: 'grace', day: { gte: weekOf(today), lte: today } }, select: { id: true } }));
-    const message = pair.count === 0
+    const message = () => (pair.count === 0
       ? { title: tr('🔥 A chama de vocês ainda não acendeu'), body: tr('Façam os dois a missão de hoje (1 minuto).') }
       : graceUsed
-        ? { title: tr('🔥 A chama de vocês apaga à meia-noite'), body: tr('{0} {1} de chama. Façam a missão de hoje (1 minuto).', pair.count, pair.count === 1 ? 'dia' : 'dias') }
-        : { title: tr('🔥 Ninguém fez a missão hoje'), body: tr('Se ninguém fizer até a meia-noite, vocês gastam a folga da semana.') };
-    await notifyUsers(ids, perLang(() => ({ type: 'flame', ...message, linkId: pair.id, linkType: 'flame', push: true })));
+        ? { title: tr('🔥 A chama de vocês apaga à meia-noite'), body: pair.count === 1 ? tr('{0} dia de chama. Façam a missão de hoje (1 minuto).', pair.count) : tr('{0} dias de chama. Façam a missão de hoje (1 minuto).', pair.count) }
+        : { title: tr('🔥 Ninguém fez a missão hoje'), body: tr('Se ninguém fizer até a meia-noite, vocês gastam a folga da semana.') });
+    await notifyUsers(ids, perLang(() => ({ type: 'flame', ...message(), linkId: pair.id, linkType: 'flame', push: true })));
     sent += 1;
   }
   return { sent };

@@ -5,7 +5,7 @@ const { panelWhere } = require('../../shared/utils/cargo-titles');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, hasCargo } = require('../../shared/utils/church.util');
 const { notifyUser, notifyUsers } = require('../../shared/utils/notifier');
-const { locale, perLang, tr } = require('../../shared/i18n');
+const { inLang, locale, perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 const MAX_CENTS = 1000000000;
 const MAX_PENDING_PER_PERSON = 10;
@@ -23,7 +23,7 @@ const text = (value, max, label, required = false) => {
   return clean;
 };
 
-const centsOf = (value, label = 'o valor') => {
+const centsOf = (value, label = tr('o valor')) => {
   const cents = Math.round(Number(String(value ?? '').replace(',', '.')) * 100);
   if (!Number.isFinite(cents) || cents <= 0 || cents > MAX_CENTS) throw new ValidationError(tr('Informe {0} (maior que zero)', label));
   return cents;
@@ -104,9 +104,9 @@ const listCampaigns = async (user) => {
 };
 
 const campaignData = (body) => ({
-  title: text(body.title, 80, 'o nome da campanha', true),
+  title: text(body.title, 80, tr('o nome da campanha'), true),
   description: text(body.description, 500, tr('a descrição')),
-  goalCents: centsOf(body.goal, 'a meta'),
+  goalCents: centsOf(body.goal, tr('a meta')),
   endsAt: dateOf(body.endsAt),
 });
 
@@ -148,9 +148,17 @@ const CLAIM_SELECT = {
   campaign: { select: { id: true, title: true } },
 };
 
+// Motivos prontos (os mesmos do site): gravados em português e lidos no idioma de cada um; os escritos à mão não mudam
+const READY_REASONS = [
+  trKey('O valor ainda não chegou à conta'),
+  trKey('O comprovante não está legível: mande de novo'),
+  trKey('O valor é diferente do comprovante'),
+];
+const shownReason = (reason) => (READY_REASONS.includes(reason) ? trData(reason) : reason);
+
 const formatClaim = (c) => {
   const { proofMime, ...rest } = c;
-  return { ...rest, hasProof: !!proofMime };
+  return { ...rest, reason: shownReason(c.reason), hasProof: !!proofMime };
 };
 
 /** O membro avisa que doou. O comprovante (imagem ou PDF) é opcional, mas ajuda a tesouraria. */
@@ -165,7 +173,7 @@ const createClaim = async (user, body = {}, proof = null) => {
   const claim = await prisma().donationClaim.create({
     data: {
       amountCents,
-      note: text(body.note, 300, 'a mensagem'),
+      note: text(body.note, 300, tr('a mensagem')),
       proofMime: proof?.mimeType || null,
       proofSize: proof ? proof.data.length : null,
       proofData: proof?.data || null,
@@ -227,6 +235,14 @@ const claimProof = async (user, id) => {
   return { mimeType: claim.proofMime, data: claim.proofData };
 };
 
+// Lançamento de uma doação confirmada: a descrição fica gravada em português e é lida no idioma de cada um
+const claimText = (rest) => tr('Doação avisada pelo app{0}', rest);
+const claimDescription = (description) => {
+  const start = inLang('pt', () => claimText(''));
+  if (description !== start && !String(description || '').startsWith(`${start}: `)) return description;
+  return claimText(description.slice(start.length));
+};
+
 const pendingClaim = async (churchId, id) => {
   const claim = await prisma().donationClaim.findFirst({
     where: { id, churchId },
@@ -245,7 +261,7 @@ const confirmClaim = async (user, id, body = {}) => {
   const church = await treasuryChurch(user);
   const claim = await pendingClaim(church.id, id);
   const amountCents = body.amount !== undefined && body.amount !== '' ? centsOf(body.amount) : claim.amountCents;
-  const category = text(body.category, 60, 'a categoria') || (claim.campaignId ? tr('Campanha') : tr('Oferta'));
+  const category = text(body.category, 60, tr('a categoria')) || (claim.campaignId ? trKey('Campanha') : trKey('Oferta'));
   const date = dateOf(body.date) || new Date();
 
   const entry = await prisma().$transaction(async (tx) => {
@@ -260,7 +276,7 @@ const confirmClaim = async (user, id, body = {}) => {
         category,
         amountCents,
         date,
-        description: tr('Doação avisada pelo app{0}', claim.note ? `: ${claim.note}` : '').slice(0, 300),
+        description: inLang('pt', () => claimText(claim.note ? `: ${claim.note}` : '')).slice(0, 300),
         memberId: claim.userId,
         campaignId: claim.campaignId,
         createdById: user.id,
@@ -283,7 +299,7 @@ const confirmClaim = async (user, id, body = {}) => {
 const rejectClaim = async (user, id, body = {}) => {
   const church = await treasuryChurch(user);
   const claim = await pendingClaim(church.id, id);
-  const reason = text(body.reason, 200, 'o motivo', true);
+  const reason = text(body.reason, 200, tr('o motivo'), true);
   const { count } = await prisma().donationClaim.updateMany({
     where: { id: claim.id, status: 'pending' },
     data: { status: 'rejected', reason, reviewedById: user.id, reviewedAt: new Date() },
@@ -292,12 +308,12 @@ const rejectClaim = async (user, id, body = {}) => {
   await notifyUser(claim.userId, perLang(() => ({
     type: 'donation',
     title: tr('A tesouraria não confirmou a sua doação de {0}', money(claim.amountCents, currencyOf(church))),
-    body: reason,
+    body: shownReason(reason),
   })));
   return { id: claim.id, status: 'rejected', reason };
 };
 
 module.exports = {
-  activeCampaigns, listCampaigns, createCampaign, updateCampaign, campaignOf,
+  activeCampaigns, listCampaigns, createCampaign, updateCampaign, campaignOf, claimDescription,
   createClaim, myClaims, listClaims, claimProof, confirmClaim, rejectClaim,
 };

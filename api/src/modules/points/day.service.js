@@ -4,7 +4,7 @@ const { getPrismaClient } = require('../../config/database');
 const { notifyUser } = require('../../shared/utils/notifier');
 const { ValidationError } = require('../../shared/errors/AppError');
 const points = require('./points.service');
-const { perLang, tr, trKey } = require('../../shared/i18n');
+const { perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 const SUMMARY_AT = { hour: 21, minute: 30 }; // depois que o Desafio do dia fecha (21h)
@@ -22,7 +22,7 @@ const DAILY = [
   { key: 'missao', actions: ['missao'], label: trKey('Missão do dia (publicar, curtir, story e Bíblia)') },
   { key: 'quiz', actions: ['quiz'], label: trKey('Quiz da Bíblia (Jogos)') },
 ];
-const SHORT = { desafio: 'desafio', biblia: trKey('Bíblia'), pergunta: 'pergunta do dia', publicacao: 'publicar', interacao: 'comentar', curtida: 'curtir', story: 'story', missao: trKey('missão'), quiz: 'quiz' };
+const SHORT = { desafio: trKey('desafio'), biblia: trKey('Bíblia'), pergunta: trKey('pergunta do dia'), publicacao: trKey('publicar'), interacao: trKey('comentar'), curtida: trKey('curtir'), story: 'story', missao: trKey('missão'), quiz: 'quiz' };
 
 const shiftDay = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
@@ -46,13 +46,13 @@ const summaryOf = async (userId, day) => {
     const rule = points.RULES[item.actions[0]];
     const max = rule.maxPoints || rule.points * rule.cap;
     item.actions.forEach((a) => counted.add(a));
-    if (times) done.push({ key: item.key, label: item.label, times, points: got, max });
-    else missing.push({ key: item.key, label: item.label, max });
+    if (times) done.push({ key: item.key, label: trData(item.label), times, points: got, max });
+    else missing.push({ key: item.key, label: trData(item.label), max });
   }
   // O resto (presença, live, voto, Chama Viva, frutos, marcos…) só aparece quando aconteceu
   for (const [action, a] of Object.entries(byAction)) {
     if (counted.has(action)) continue;
-    done.push({ key: action, label: points.RULES[action]?.label || tr('Pontos'), times: a.times, points: a.points, max: null });
+    done.push({ key: action, label: trData(points.RULES[action]?.label) || tr('Pontos'), times: a.times, points: a.points, max: null });
   }
   const total = events.reduce((n, e) => n + e.points, 0);
   return { day, total, done, missing };
@@ -72,8 +72,8 @@ const myDay = async (user, rawDay, now = new Date()) => {
 
 /** O texto do aviso: o total e um resumo curto do que fez e do que faltou. */
 const messageOf = (s) => {
-  const did = s.done.map((d) => SHORT[d.key] || null).filter(Boolean);
-  const miss = s.missing.map((m) => SHORT[m.key]);
+  const did = s.done.map((d) => trData(SHORT[d.key]) || null).filter(Boolean);
+  const miss = s.missing.map((m) => trData(SHORT[m.key]));
   const parts = [];
   if (did.length) parts.push(tr('Fez: {0}.', did.join(', ')));
   if (miss.length) parts.push(tr('Faltou: {0}.', miss.join(', ')));
@@ -101,8 +101,7 @@ const summaryTick = async (now = new Date()) => {
     for (const { id } of active) {
       const s = await summaryOf(id, day);
       if (!s.total) continue;
-      const { title, body } = messageOf(s);
-      await notifyUser(id, perLang(() => ({ type: 'points_day', title, body, linkId: day, linkType: 'meu_dia', push: true, tag: `meu-dia-${day}` })));
+      await notifyUser(id, perLang(() => ({ type: 'points_day', ...messageOf(s), linkId: day, linkType: 'meu_dia', push: true, tag: `meu-dia-${day}` })));
       sent += 1;
     }
   }

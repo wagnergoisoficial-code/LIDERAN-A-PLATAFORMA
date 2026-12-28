@@ -8,7 +8,7 @@ export const STORY_THEMES: StoryTheme[] = [
   { id: 'noite', label: tr('Noite'), from: '#0b1023', to: '#2a1b5c', glow: 'rgba(129, 140, 248, 0.35)', text: '#f8fafc', accent: '#c7d2fe' },
   { id: 'aurora', label: tr('Aurora'), from: '#3b0a45', to: '#c2410c', glow: 'rgba(251, 191, 36, 0.35)', text: '#fff7ed', accent: '#fde68a' },
   { id: 'mar', label: tr('Mar'), from: '#042f2e', to: '#0e7490', glow: 'rgba(94, 234, 212, 0.3)', text: '#f0fdfa', accent: '#99f6e4' },
-  { id: 'papel', label: tr('Papel'), from: '#f5efe3', to: '#e7dcc6', glow: 'rgba(255, 255, 255, 0.6)', text: '#1c1917', accent: '#92400e' },
+  { id: 'papel', label: tr('Papel##tema'), from: '#f5efe3', to: '#e7dcc6', glow: 'rgba(255, 255, 255, 0.6)', text: '#1c1917', accent: '#92400e' },
 ];
 
 const W = 1080;
@@ -66,7 +66,7 @@ export const renderVerseStory = async (text: string, reference: string, theme: S
   let size = 76;
   let lines: string[] = [];
   for (; size >= 34; size -= 2) {
-    ctx.font = tr('500 {0}px {1}', size, SERIF);
+    ctx.font = `500 ${size}px ${SERIF}`;
     lines = wrap(ctx, quote, maxWidth);
     if (lines.length * size * 1.38 <= maxHeight) break;
   }
@@ -100,7 +100,7 @@ export const renderVerseStory = async (text: string, reference: string, theme: S
 
 /** Abre a partilha do telemóvel (Instagram, WhatsApp…); onde não há, descarrega a imagem. */
 export const shareVerseStory = async (blob: Blob, reference: string) => {
-  const name = tr('{0}.png', reference.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, ''));
+  const name = `${reference.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')}.png`;
   const file = new File([blob], name, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try {

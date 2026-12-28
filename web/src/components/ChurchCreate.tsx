@@ -3,7 +3,7 @@ import UIkit from 'uikit';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { celebrate } from '../lib/motion';
-import { tr, trx } from '../lib/i18n';
+import { tr, trx, trData, trKey } from '../lib/i18n';
 
 interface ChurchFormValues {
   id: string;
@@ -19,7 +19,8 @@ interface ChurchCreateProps {
   onCancel?: () => void;
 }
 
-const WEEKDAYS = ['domingo', 'segunda', tr('terça'), 'quarta', 'quinta', 'sexta', tr('sábado')];
+// Gravados sempre em português; mostrados com trData
+const WEEKDAYS = [trKey('domingo'), trKey('segunda'), trKey('terça'), trKey('quarta'), trKey('quinta'), trKey('sexta'), trKey('sábado')];
 
 const ChurchCreate: React.FC<ChurchCreateProps> = ({ church, onChurchCreated, onCancel }) => {
   const { applySession } = useAuth();
@@ -99,7 +100,7 @@ const ChurchCreate: React.FC<ChurchCreateProps> = ({ church, onChurchCreated, on
             {WEEKDAYS.map(dia => (
               <button key={dia} type="button" aria-pressed={formData.cultosDias.includes(dia)} onClick={() => toggleDay(dia)}
                 style={{ textTransform: 'capitalize' }}>
-                {dia}
+                {trData(dia)}
               </button>
             ))}
           </div>

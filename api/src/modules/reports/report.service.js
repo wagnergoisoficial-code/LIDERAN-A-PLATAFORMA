@@ -3,17 +3,17 @@ const { NotFoundError, ValidationError, ForbiddenError } = require('../../shared
 const { requireChurch, canManageChurch } = require('../../shared/utils/church.util');
 const { isMinor } = require('../../shared/utils/minor.util');
 const { notifyUsers } = require('../../shared/utils/notifier');
-const { perLang, tr, trKey } = require('../../shared/i18n');
+const { perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 const TARGET_TYPES = ['conversation', 'community_chat', 'post', 'prayer_request', 'video', 'profile'];
 const STATUSES = ['open', 'resolved', 'dismissed'];
 const TYPE_LABELS = {
-  conversation: 'uma conversa privada',
-  community_chat: 'uma mensagem no chat da comunidade',
+  conversation: trKey('uma conversa privada'),
+  community_chat: trKey('uma mensagem no chat da comunidade'),
   post: trKey('uma publicação'),
   prayer_request: trKey('um pedido de oração'),
   video: trKey('um vídeo'),
-  profile: 'um perfil',
+  profile: trKey('um perfil'),
 };
 const USER_BRIEF = { id: true, name: true, profileImage: true, role: true, birthDate: true, age: true, status: true };
 // Denúncias iguais seguidas não se repetem no painel do líder
@@ -257,7 +257,7 @@ class ReportService {
     await notifyUsers(recipients.filter((id) => id !== reporter.id), perLang(() => ({
         type: 'report',
         title: tr('Nova denúncia'),
-        body: tr('{0}{1} denunciou {2}', reporter.name, reporter.role === 'guardian' ? tr(' (responsável)') : '', TYPE_LABELS[report.targetType]),
+        body: tr('{0}{1} denunciou {2}', reporter.name, reporter.role === 'guardian' ? tr(' (responsável)') : '', trData(TYPE_LABELS[report.targetType])),
         linkId: report.id,
         linkType: 'report',
       })));

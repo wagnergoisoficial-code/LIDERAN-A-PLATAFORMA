@@ -11,7 +11,7 @@ import EmptyState from '../../components/EmptyState';
 import AttendanceQr from '../../components/AttendanceQr';
 import DoorQrCard from '../../components/DoorQrCard';
 import { canOpen } from '../../lib/cargos';
-import { tr, trx, LOCALE } from '../../lib/i18n';
+import { tr, trx, trData, trKey, LOCALE } from '../../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
@@ -36,7 +36,10 @@ const guessInviter = (text: string | null | undefined, members: { id: string; na
 
 // A participação conta as últimas chamadas
 const RECENT = 10;
-const TITLES = [tr('Culto de jovens'), tr('Ensaio'), tr('Reunião'), tr('Encontro')];
+// O título fica gravado em português; cada pessoa vê estes no seu idioma (os que alguém escreveu ficam iguais)
+const TITLES: string[] = [trKey('Culto de jovens'), trKey('Ensaio'), trKey('Reunião'), trKey('Encontro')];
+const shownTitle = (title: string) => (TITLES.includes(title) ? trData(title) : title);
+const storedTitle = (shown: string) => TITLES.find(t => trData(t) === shown.trim()) || shown;
 const today = () => new Date().toLocaleDateString('en-CA');
 // O dia da chamada não tem hora: lê-se em UTC para não mudar de dia
 const dayOf = (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) =>
@@ -77,11 +80,11 @@ const Attendance = () => {
   const membersOf = (id: string) => (id ? members.filter(m => m.congregationId === id) : members);
   // Chamadas que contam para uma igreja: as dela e as de todas as igrejas
   const callsOf = (id: string) => (calls || []).filter(c => !id || !c.congregationId || c.congregationId === id);
-  const newDraft = (thenQr = false) => setDraft({ date: today(), title: TITLES[0], present: [], congregationId: helperOf || filter, thenQr });
+  const newDraft = (thenQr = false) => setDraft({ date: today(), title: shownTitle(TITLES[0]), present: [], congregationId: helperOf || filter, thenQr });
 
   // Encontros da agenda nesse dia sugerem o nome da chamada
   const suggestions = draft
-    ? [...new Set([...events.filter(e => new Date(e.startDate).toLocaleDateString('en-CA') === draft.date).map(e => e.title), ...TITLES])]
+    ? [...new Set([...events.filter(e => new Date(e.startDate).toLocaleDateString('en-CA') === draft.date).map(e => e.title), ...TITLES.map(shownTitle)])]
     : [];
 
   const toggle = (id: string) => setDraft(d => d && { ...d, present: d.present.includes(id) ? d.present.filter(x => x !== id) : [...d.present, id] });
@@ -92,7 +95,7 @@ const Attendance = () => {
     setSaving(true);
     try {
       const res = await api.saveRollCall({
-        date: draft.date, title: draft.title, presentIds: draft.present, congregationId: draft.congregationId || null,
+        date: draft.date, title: storedTitle(draft.title), presentIds: draft.present, congregationId: draft.congregationId || null,
         ...(draft.base && { baseIds: draft.base }),
       }, draft.id);
       setCalls(list => [res.data, ...(list || []).filter(c => c.id !== res.data.id)].sort(byDate));
@@ -107,7 +110,7 @@ const Attendance = () => {
   };
 
   const remove = async (call: RollCall) => {
-    if (!confirm(tr('Apagar a chamada "{0}" de {1}?', call.title, dayOf(call.date)))) return;
+    if (!confirm(tr('Apagar a chamada "{0}" de {1}?', shownTitle(call.title), dayOf(call.date)))) return;
     try {
       await api.deleteRollCall(call.id);
       setCalls(list => (list || []).filter(c => c.id !== call.id));
@@ -204,7 +207,7 @@ const Attendance = () => {
             {todayCalls.length
               ? todayCalls.slice(0, 3).map(c => (
                 <button key={c.id} type="button" className="uk-button uk-button-primary" onClick={() => setQrFor(c.id)}>
-                  <Icon name="qr" size={18} /> {todayCalls.length > 1 ? (c.congregationId ? congregationName(c.congregationId) : c.title) : tr('Mostrar QR')}
+                  <Icon name="qr" size={18} /> {todayCalls.length > 1 ? (c.congregationId ? congregationName(c.congregationId) : shownTitle(c.title)) : tr('Mostrar QR')}
                 </button>
               ))
               : <button type="button" className="uk-button uk-button-default" onClick={() => newDraft(true)}><Icon name="plus" size={18} /> {tr('Criar e mostrar QR')}</button>}
@@ -224,7 +227,7 @@ const Attendance = () => {
                 <span style={{ flex: '1 1 200px', minWidth: 0 }}>
                   <span className="list-row-title"><span className="truncate">{v.name}</span></span>
                   <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>
-                    {v.rollCall.title} · {dayOf(v.rollCall.date, { day: '2-digit', month: '2-digit' })}
+                    {shownTitle(v.rollCall.title)} · {dayOf(v.rollCall.date, { day: '2-digit', month: '2-digit' })}
                     {v.invitedByText ? tr(' · disse que foi convidado por "{0}"', v.invitedByText) : tr(' · não disse quem convidou')}
                   </span>
                 </span>
@@ -262,17 +265,17 @@ const Attendance = () => {
                     <tr key={call.id}>
                       <td className="muted" style={{ whiteSpace: 'nowrap' }}>{dayOf(call.date)}</td>
                       <td style={{ minWidth: '160px' }}>
-                        <strong>{call.title}</strong>
+                        <strong>{shownTitle(call.title)}</strong>
                         {congregations.length > 0 && !helperOf && <span className="muted" style={{ display: 'block', fontSize: '13px' }}>{congregationName(call.congregationId)}</span>}
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         {call.presentIds.length}{members.length ? <span className="muted"> {tr('de {0}', membersOf(call.congregationId || '').length)}</span> : null}
                       </td>
                       <td style={{ textAlign: 'right' }}>
-                        <MoreMenu label={tr('Opções da chamada {0}', call.title)} actions={[
+                        <MoreMenu label={tr('Opções da chamada {0}', shownTitle(call.title))} actions={[
                           ...(call.date.slice(0, 10) === today() ? [{ label: tr('QR de presença'), icon: 'qr' as const, onSelect: () => setQrFor(call.id) }] : []),
                           { label: tr('Adicionar visitante'), icon: 'user-plus' as const, onSelect: () => setAddingFor(call) },
-                          { label: tr('Corrigir'), icon: 'pencil', onSelect: () => setDraft({ id: call.id, date: call.date.slice(0, 10), title: call.title, present: call.presentIds, base: call.presentIds, congregationId: call.congregationId || '' }) },
+                          { label: tr('Corrigir'), icon: 'pencil', onSelect: () => setDraft({ id: call.id, date: call.date.slice(0, 10), title: shownTitle(call.title), present: call.presentIds, base: call.presentIds, congregationId: call.congregationId || '' }) },
                           { label: tr('Apagar'), icon: 'trash', danger: true, onSelect: () => remove(call) },
                         ]} />
                       </td>
@@ -309,7 +312,7 @@ const Attendance = () => {
       {qrFor && <AttendanceQr rollCallId={qrFor} onClose={closeQr} />}
 
       {addingFor && (
-        <Modal title={tr('Visitante · {0}', addingFor.title)} onClose={() => setAddingFor(null)} width={460} onSubmit={addVisitor}>
+        <Modal title={tr('Visitante · {0}', shownTitle(addingFor.title))} onClose={() => setAddingFor(null)} width={460} onSubmit={addVisitor}>
           <label className="form-label" htmlFor="add-vis-name">{tr('Nome do visitante')}</label>
           <input id="add-vis-name" className="form-input" required minLength={2} maxLength={60} value={newVisitor.name}
             onChange={e => setNewVisitor({ ...newVisitor, name: e.target.value })} />

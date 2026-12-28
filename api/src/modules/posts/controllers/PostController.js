@@ -1,5 +1,6 @@
 const CreatePostDto = require('../dtos/CreatePostDto');
 const { formatTags } = require('../../tags/tag.service');
+const { postText } = require('../birthday-text');
 const { tr } = require('../../../shared/i18n');
 
 class PostController {
@@ -15,7 +16,7 @@ class PostController {
     });
     return {
       id: post.id,
-      content: post.content,
+      content: postText(post),
       imageUrl: post.imageUrl,
       isPinned: post.isPinned || false,
       // No topo do feed (fixada, da liderança ou aniversário recente)

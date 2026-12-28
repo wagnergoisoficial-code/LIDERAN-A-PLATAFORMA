@@ -4,7 +4,7 @@ import { api } from '../../services/api';
 import PageHeader from '../../components/PageHeader';
 import Avatar from '../../components/Avatar';
 import Icon from '../../components/Icon';
-import { tr, trx, LOCALE } from '../../lib/i18n';
+import { tr, trx, trData, LOCALE } from '../../lib/i18n';
 
 // Pontos de cada jovem: para a liderança responder na hora quem diz que "não está ganhando ponto"
 interface Row { id: string; name: string; profileImage?: string | null; congregation: string | null; month: number; today: number; lastAt: string | null }
@@ -15,8 +15,8 @@ interface Detail {
 }
 type Filter = 'todos' | 'sem-igreja' | 'zero';
 
-const MONTHS = ['janeiro', 'fevereiro', tr('março'), 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const monthName = (m: string) => MONTHS[Number(m.slice(5, 7)) - 1] || m;
+// "2026-12" → "dezembro" ou "December"
+const monthName = (m: string) => new Date(`${m.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString(LOCALE, { month: 'long', timeZone: 'UTC' });
 const when = (iso: string) => new Date(iso).toLocaleString(LOCALE, { timeZone: 'America/New_York', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -89,14 +89,14 @@ const MemberPoints = () => {
                           <h3 className="mp-sub">{tr('De onde vieram')}</h3>
                           <ul className="mp-actions">
                             {d.byAction.map(a => (
-                              <li key={a.action}><span>{a.label} <span className="muted">{trx('· {0}×', a.times)}</span></span><strong>+{a.points}</strong></li>
+                              <li key={a.action}><span>{trData(a.label)} <span className="muted">{trx('· {0}×', a.times)}</span></span><strong>+{a.points}</strong></li>
                             ))}
                           </ul>
                           <h3 className="mp-sub">{tr('Últimas ações')}</h3>
                           <ul className="mp-actions is-recent">
                             {d.recent.map((r, i) => (
                               <li key={i}>
-                                <span>{r.label}<span className="mp-meta">{when(r.at)}{!r.counted && tr(' · não contou para a igreja')}</span></span>
+                                <span>{trData(r.label)}<span className="mp-meta">{when(r.at)}{!r.counted && tr(' · não contou para a igreja')}</span></span>
                                 <strong>+{r.points}</strong>
                               </li>
                             ))}

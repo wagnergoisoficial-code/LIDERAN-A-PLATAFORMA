@@ -78,7 +78,7 @@ const Reports: React.FC = () => {
 
   return (
     <div>
-      <PageHeader title={tr('Relatórios')} subtitle={tr('Participação na comunidade{0}, desde o início.', church ? ` ${church.name}` : '')} />
+      <PageHeader title={tr('Relatórios')} subtitle={church ? tr('Participação na comunidade {0}, desde o início.', church.name) : tr('Participação na comunidade, desde o início.')} />
 
       <section className="card" aria-label={tr('Resumo')}>
         <div className="stat-grid">

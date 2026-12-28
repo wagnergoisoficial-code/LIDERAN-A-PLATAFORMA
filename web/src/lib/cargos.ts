@@ -9,7 +9,7 @@ export const panelsOf = (user?: PanelUser | null): string[] => (user?.cargos?.le
 
 export const CARGOS: { value: Cargo; label: string; area: string }[] = [
   { value: 'secretario', label: tr('Secretário(a)'), area: tr('Secretaria') },
-  { value: 'tesoureiro', label: 'Tesoureiro(a)', area: tr('Tesouraria') },
+  { value: 'tesoureiro', label: tr('Tesoureiro(a)'), area: tr('Tesouraria') },
   { value: 'regente', label: tr('Regente'), area: tr('Regência') },
   // Faz a chamada só da sua igreja (precisa de ter a igreja escolhida)
   { value: 'auxiliar', label: tr('Auxiliar da secretaria'), area: tr('Secretaria') },
@@ -39,11 +39,14 @@ export const canOpen = (user: PanelUser | null | undefined, area: Area) => {
 
 export const hasPanel = (user?: PanelUser | null) => isLeader(user) || !!(panelsOf(user).length && user?.churchId);
 
-const ONE_PANEL: Record<string, string> = { vice_lider: tr('Painel do vice-líder'), vertice: tr('Painel do Vértice'), ester: tr('Painel do Projeto Ester') };
+// Frases inteiras: em inglês a ordem das palavras é outra
+const ONE_PANEL: Record<string, string> = {
+  secretario: tr('Painel da secretaria'), auxiliar: tr('Painel da secretaria'), tesoureiro: tr('Painel da tesouraria'), regente: tr('Painel da regência'),
+  vice_lider: tr('Painel do vice-líder'), vertice: tr('Painel do Vértice'), ester: tr('Painel do Projeto Ester'),
+};
 export const panelLabel = (user?: PanelUser | null) => {
   if (isLeader(user)) return tr('Painel do líder');
   const mine = panelsOf(user);
   if (mine.length > 1) return tr('Meus painéis');
-  const one = mine[0];
-  return ONE_PANEL[one] || tr('Painel da {0}', (CARGOS.find(c => c.value === one)?.area || '').toLowerCase());
+  return ONE_PANEL[mine[0]] || tr('Painel');
 };

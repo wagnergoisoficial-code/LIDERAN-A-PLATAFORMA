@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import UIkit from 'uikit';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { BIBLE_BOOKS, loadChapter, type Verse } from '../lib/bible';
+import { BIBLE_BOOKS, loadChapter, nameWithChapter, type Verse } from '../lib/bible';
 import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
 import { announcePoints } from './Scoreboard';
-import { tr, trx } from '../lib/i18n';
+import { tr } from '../lib/i18n';
 
 interface Member { id: string; name: string; profileImage?: string | null; status?: string }
 
@@ -123,9 +123,9 @@ export const PropheticDialog: React.FC<{ onClose: () => void }> = ({ onClose }) 
                 {Array.from({ length: bookInfo.chapters }, (_, i) => <option key={i + 1} value={i + 1}>{tr('Cap. {0}', i + 1)}</option>)}
               </select>
               <select className="form-input" aria-label={tr('Versículo')} value={verse} disabled={!verses?.length} onChange={e => setVerse(Number(e.target.value))}>
-                {(verses?.length ? verses.map(v => v.verse) : [verse]).map(n => <option key={n} value={n}>{trx('Vers. {0}', n)}</option>)}
+                {(verses?.length ? verses.map(v => v.verse) : [verse]).map(n => <option key={n} value={n}>{tr('Vers. {0}', n)}</option>)}
               </select>
-              <p className="prophetic-verse-text">{verses === null ? tr('Carregando…') : verseText ? <>“{verseText}” <strong>{bookInfo.name} {chapter}:{verse}</strong></> : tr('Versículo não encontrado.')}</p>
+              <p className="prophetic-verse-text">{verses === null ? tr('Carregando…') : verseText ? <>“{verseText}” <strong>{nameWithChapter(bookInfo.name)} {chapter}:{verse}</strong></> : tr('Versículo não encontrado.')}</p>
             </div>
           )}
           <p className="form-hint">{tr('Vai direto no PV. Conversas com menores ficam guardadas e a liderança pode vê-las.')}</p>
@@ -162,7 +162,7 @@ export const PropheticButton: React.FC = () => {
 /** No PV: a mensagem da palavra profética com o visual especial. */
 export const PropheticBubble: React.FC<{ content: string; verseRef?: string | null; verseText?: string | null; from: string; mine: boolean }> = ({ content, verseRef, verseText, from, mine }) => (
   <div className={`prophetic-bubble${mine ? ' is-mine' : ''}`}>
-    <span className="prophetic-bubble-tag"><Icon name="sparkles" size={14} /> {tr('Palavra profética{0}', mine ? '' : tr(' de {0}', from.split(' ')[0]))}</span>
+    <span className="prophetic-bubble-tag"><Icon name="sparkles" size={14} /> {mine ? tr('Palavra profética') : tr('Palavra profética de {0}', from.split(' ')[0])}</span>
     <p className="prophetic-bubble-text">{content}</p>
     {verseRef && (
       <p className="prophetic-bubble-verse">“{verseText}” <strong>{verseRef}</strong></p>

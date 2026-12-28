@@ -84,7 +84,7 @@ const Songs = () => {
         <div className="card table-scroll">
           <table className="data-table">
             <thead>
-              <tr><th scope="col">{tr('Música')}</th><th scope="col">{tr('Tom')}</th><th scope="col">{tr('Link')}</th><th scope="col"><span className="visually-hidden">{tr('Ações')}</span></th></tr>
+              <tr><th scope="col">{tr('Música##canção')}</th><th scope="col">{tr('Tom')}</th><th scope="col">{tr('Link')}</th><th scope="col"><span className="visually-hidden">{tr('Ações')}</span></th></tr>
             </thead>
             <tbody>
               {shown.map(song => (

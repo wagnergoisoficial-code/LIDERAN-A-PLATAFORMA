@@ -8,7 +8,7 @@ const { requireChurch, canManageChurch } = require('../../shared/utils/church.ut
 const { ValidationError, ForbiddenError, NotFoundError } = require('../../shared/errors/AppError');
 const tags = require('../tags/tag.service');
 const { plainText } = require('../../shared/utils/mentions');
-const { perLang, tr } = require('../../shared/i18n');
+const { currentLang, perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
@@ -34,14 +34,17 @@ const FREE_LICENSES = ['cc0', 'by'];
 const searchCache = new Map();
 const SEARCH_TTL = 60 * 60 * 1000;
 
-const musicLibrary = () => LIBRARY.map(({ id, title, artist, mood, file }) => ({ id, title, artist, mood, url: file, source: 'biblioteca' }));
+const trackTitle = (m) => (currentLang() === 'en' ? m.titleEn : m.title);
+const musicLibrary = () => LIBRARY.map(({ artist, mood, file, id, ...m }) => ({ id, title: trackTitle(m), artist, mood, url: file, source: 'biblioteca' }));
 
+const TOO_MANY = trKey('Muitas buscas de música agora. Tente de novo em instantes.');
 const openverseFetch = async (url) => {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
+    // idioma-ok: nome técnico do pedido, não aparece para ninguém
     const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Fourux/1.0 (https://fourux.com)' }, signal: ctrl.signal });
-    if (res.status === 429) throw new ValidationError(tr('Muitas buscas de música agora. Tente de novo em instantes.'));
+    if (res.status === 429) throw new ValidationError(TOO_MANY);
     if (!res.ok) throw new ValidationError(tr('A busca de músicas está fora do ar agora. Use a biblioteca do culto.'));
     return await res.json();
   } catch (error) {
@@ -52,14 +55,20 @@ const openverseFetch = async (url) => {
   }
 };
 
+// Gravados em português no story; mostrados no idioma de quem lê
+const NO_TITLE = trKey('Sem título');
+const NO_ARTIST = trKey('Artista desconhecido');
+const SOMEONE = trKey('Alguém');
+const shown = (text, known) => (text === known ? trData(text) : text);
+
 // Só o que pode tocar: licença cc0/by, do Jamendo, com arquivo de áudio em https
 const fromOpenverse = (r) => {
   const license = String(r?.license || '').toLowerCase();
   if (!r?.id || !FREE_LICENSES.includes(license) || r.source !== 'jamendo' || !/^https:\/\//.test(r.url || '')) return null;
   return {
     id: r.id,
-    title: String(r.title || tr('Sem título')).slice(0, 120),
-    artist: String(r.creator || tr('Artista desconhecido')).slice(0, 120),
+    title: String(r.title || NO_TITLE).slice(0, 120),
+    artist: String(r.creator || NO_ARTIST).slice(0, 120),
     url: r.url,
     license,
     licenseUrl: r.license_url || null,
@@ -70,7 +79,7 @@ const fromOpenverse = (r) => {
 };
 
 /** Busca no Openverse (guardada por 1 hora para respeitar o limite de uso sem chave). */
-const searchMusic = async (q) => {
+const findMusic = async (q) => {
   const term = String(q || '').trim().slice(0, 60);
   if (term.length < 2) return [];
   const key = term.toLowerCase();
@@ -84,6 +93,9 @@ const searchMusic = async (q) => {
   return items;
 };
 
+/** O resultado da busca para quem lê. */
+const searchMusic = async (q) => (await findMusic(q)).map((m) => ({ ...m, title: shown(m.title, NO_TITLE), artist: shown(m.artist, NO_ARTIST) }));
+
 // Louvor livre para uso comercial quase não existe no Jamendo: a busca sugere palavras que trazem músicas
 const SUGGESTIONS = ['piano', 'acoustic', 'ambient', 'peaceful', 'inspirational', 'guitar', 'calm', 'hope'];
 /** Só as sugestões que hoje têm músicas livres (cada palavra fica guardada 1 hora, então custa pouco). */
@@ -93,7 +105,7 @@ const musicSuggestions = async () => {
     try {
       if ((await searchMusic(term)).length) out.push(term);
     } catch (error) {
-      if (/Muitas buscas/.test(error.message)) break;
+      if (error.message === trData(TOO_MANY)) break;
     }
   }
   return out;
@@ -116,8 +128,14 @@ const resolveMusic = async ({ musicSource, musicId } = {}) => {
   throw new ValidationError(tr('Música inválida'));
 };
 
+// A biblioteca tem o título também em inglês; em português vale o que ficou gravado
+const libraryTitle = (s) => {
+  if (currentLang() !== 'en') return null;
+  const track = s.musicSource === 'biblioteca' && LIBRARY.find((m) => m.file === s.musicUrl);
+  return track ? trackTitle(track) : null;
+};
 const musicOf = (s) => (s.musicUrl ? {
-  title: s.musicTitle, artist: s.musicArtist, url: s.musicUrl, source: s.musicSource,
+  title: libraryTitle(s) || shown(s.musicTitle, NO_TITLE), artist: shown(s.musicArtist, NO_ARTIST), url: s.musicUrl, source: s.musicSource,
   license: s.musicLicense, licenseUrl: s.musicLicenseUrl, sourceUrl: s.musicSourceUrl,
 } : null);
 
@@ -166,7 +184,7 @@ const list = async (user, now = new Date()) => {
       seen: mine || s.views.length > 0,
       myReactions: s.reactions.map((r) => r.type),
       comments: s._count.comments,
-      sharedFrom: s.sharedFromName ? { id: s.sharedFromUserId, name: s.sharedFromName } : null,
+      sharedFrom: s.sharedFromName ? { id: s.sharedFromUserId, name: shown(s.sharedFromName, SOMEONE) } : null,
       tags: tags.formatTags(s.tags),
       ...(mine && { views: s._count.views, reactions: s._count.reactions }),
     });
@@ -352,7 +370,7 @@ const comment = async (user, id, text, now = new Date()) => {
       type: 'story', title: tr('{0} comentou no seu story', user.name), body: plainText(clean).slice(0, 120), linkId: story.id, linkType: 'story',
     })));
   }
-  await tags.notifyMentions(user, mention.ids, { skip: [story.authorId], text: clean, linkId: story.id, linkType: 'story', where: 'num story' });
+  await tags.notifyMentions(user, mention.ids, { skip: [story.authorId], text: clean, linkId: story.id, linkType: 'story', where: trKey('num story') });
   return { ...created, canDelete: true };
 };
 
@@ -381,7 +399,7 @@ const repost = async (user, id, now = new Date()) => {
   // Repost de um repost: o crédito continua sendo de quem postou primeiro
   const original = story.sharedFromStoryId
     ? { storyId: story.sharedFromStoryId, userId: story.sharedFromUserId, name: story.sharedFromName }
-    : { storyId: story.id, userId: story.authorId, name: story.author?.name || tr('Alguém') };
+    : { storyId: story.id, userId: story.authorId, name: story.author?.name || SOMEONE };
   if (original.userId === user.id) throw new ValidationError(tr('Este story já é seu'));
   const already = await prisma().story.count({ where: { authorId: user.id, sharedFromStoryId: original.storyId, expiresAt: { gt: now } } });
   if (already) throw new ValidationError(tr('Você já repostou este story'));

@@ -1,9 +1,10 @@
 const ValidationUtil = require('../../../shared/utils/validation.util');
 const { ValidationError } = require('../../../shared/errors/AppError');
 const { isUploadUrl } = require('../../../shared/utils/url.util');
-const { tr, trKey } = require('../../../shared/i18n');
+const { tr } = require('../../../shared/i18n');
 
-const VALID_DAYS = ['domingo', 'segunda', trKey('terça'), 'quarta', 'quinta', 'sexta', trKey('sábado')];
+// Valores gravados no banco: sempre em português
+const VALID_DAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']; // idioma-ok
 
 class CreateChurchDto {
   constructor(data = {}) {

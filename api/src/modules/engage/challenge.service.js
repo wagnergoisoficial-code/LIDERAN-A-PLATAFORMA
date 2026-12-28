@@ -10,7 +10,8 @@ const { requireChurch, hasCargo } = require('../../shared/utils/church.util');
 const { notifyUsers } = require('../../shared/utils/notifier');
 const points = require('../points/points.service');
 const { BANK } = require('./challenge-bank');
-const { perLang, tr, trKey } = require('../../shared/i18n');
+const { BANK: BANK_EN } = require('./challenge-bank.en');
+const { currentLang, perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 const TIME_ZONE = 'America/New_York';
 const OPENS = 6; // 6h
@@ -58,6 +59,16 @@ const phaseOf = (now = new Date()) => {
 
 /** Desafio do banco para um dia (sempre o mesmo para o mesmo dia). */
 const fromBank = (day) => BANK[((dayNumber(day) % BANK.length) + BANK.length) % BANK.length];
+
+/** Título e texto para quem lê: o desafio do banco fica gravado em português; o que alguém escreveu não se traduz. */
+const shownText = (c) => {
+  if (currentLang() === 'en' && !c.createdById) {
+    const i = BANK.findIndex((item) => item.title === c.title && item.text === c.text);
+    if (i >= 0) return BANK_EN[i];
+  }
+  return { title: c.title, text: c.text };
+};
+const kindLabel = (kind) => trData(KIND_LABELS[kind]) || tr('Desafio');
 
 const churchOf = async (user) => {
   const church = await prisma().church.findUnique({ where: { id: requireChurch(user) }, select: { id: true, leaderID: true } });
@@ -149,9 +160,8 @@ const today = async (user, now = new Date()) => {
     ...base,
     id: challenge.id,
     kind: challenge.kind,
-    kindLabel: KIND_LABELS[challenge.kind] || tr('Desafio'),
-    title: challenge.title,
-    text: challenge.text,
+    kindLabel: kindLabel(challenge.kind),
+    ...shownText(challenge),
     minutes: challenge.minutes,
     canTake: !!entry,
     done: !!entry?.doneAt,
@@ -239,7 +249,7 @@ const cleanText = (value, { min, max, label, optional = false }) => {
 };
 
 const formatManaged = (c) => ({
-  id: c.id, day: c.day, kind: c.kind, kindLabel: KIND_LABELS[c.kind] || tr('Desafio'), title: c.title, text: c.text, minutes: c.minutes,
+  id: c.id, day: c.day, kind: c.kind, kindLabel: kindLabel(c.kind), ...shownText(c), minutes: c.minutes,
   isAuto: !c.createdById, done: c._count?.entries ?? 0,
 });
 
@@ -262,7 +272,7 @@ const scheduled = async (user, now = new Date()) => {
   });
   return {
     today: day,
-    kinds: KINDS.map((k) => ({ value: k, label: KIND_LABELS[k] })),
+    kinds: KINDS.map((k) => ({ value: k, label: kindLabel(k) })),
     challenges: list.map(formatManaged),
     doneToday: doneToday.filter((e) => e.user).map((e) => ({
       id: e.user.id, name: e.user.name, profileImage: e.user.profileImage, congregation: e.user.congregation?.name || null, doneAt: e.doneAt, note: e.note,
@@ -329,7 +339,7 @@ const tick = async (now = new Date()) => {
       const { count } = await prisma().dailyChallenge.updateMany({ where: { id: challenge.id, pushedAt: null }, data: { pushedAt: now } });
       if (count) {
         await notifyUsers(people.map((p) => p.id), perLang(() => ({
-          type: 'challenge', title: tr('🔥 Desafio do dia: {0}', challenge.title), body: tr('Vale {0} pontos para a sua igreja. Até as 21h!', points.RULES.desafio.points),
+          type: 'challenge', title: tr('🔥 Desafio do dia: {0}', shownText(challenge).title), body: tr('Vale {0} pontos para a sua igreja. Até as 21h!', points.RULES.desafio.points),
           linkType: 'post', push: true, tag: `desafio-${day}`,
         })));
         sent += 1;
@@ -343,7 +353,7 @@ const tick = async (now = new Date()) => {
         const missing = people.map((p) => p.id).filter((id) => !doneIds.has(id));
         if (missing.length) {
           await notifyUsers(missing, perLang(() => ({
-            type: 'challenge', title: tr('⏰ Faltam 3 horas para o Desafio do dia'), body: tr('{0} · vale {1} pontos', challenge.title, points.RULES.desafio.points),
+            type: 'challenge', title: tr('⏰ Faltam 3 horas para o Desafio do dia'), body: tr('{0} · vale {1} pontos', shownText(challenge).title, points.RULES.desafio.points),
             linkType: 'post', push: true, tag: `desafio-${day}`,
           })));
         }

@@ -5,10 +5,11 @@ const { getPrismaClient } = require('../../config/database');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { requireChurch, hasCargo } = require('../../shared/utils/church.util');
 const { getChapter } = require('../bible/bible-text');
-const { findBook } = require('../bible/books');
+const { findBook, bookName } = require('../bible/books');
 const points = require('../points/points.service');
 const { BANK } = require('./question-bank');
-const { tr } = require('../../shared/i18n');
+const { BANK: BANK_EN } = require('./question-bank.en');
+const { currentLang, tr } = require('../../shared/i18n');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -27,6 +28,9 @@ const fromBank = (day) => BANK[((dayNumber(day) % BANK.length) + BANK.length) % 
 
 const refCode = (ref) => (ref ? `${ref[0]} ${ref[1]}:${ref[2]}` : null);
 
+// Um salmo só é "Psalm 23" em inglês (o livro é "Psalms")
+const verseBook = (book) => (book.id === 'PSA' && currentLang() === 'en' ? 'Psalm' : bookName(book));
+
 // "GEN 6:13" → { label: "Gênesis 6:13", text: "…" }
 const verseOf = (code) => {
   const match = /^([1-3]?[A-Z]{2,3}) (\d+):(\d+)$/.exec(code || '');
@@ -35,7 +39,7 @@ const verseOf = (code) => {
   const chapter = getChapter(match[1], Number(match[2]));
   const verse = chapter?.verses.find((v) => v.verse === Number(match[3]));
   if (!book || !verse) return null;
-  return { label: `${book.name} ${match[2]}:${match[3]}`, text: verse.text };
+  return { label: `${verseBook(book)} ${match[2]}:${match[3]}`, text: verse.text };
 };
 
 const parseOptions = (raw) => {
@@ -45,6 +49,15 @@ const parseOptions = (raw) => {
   } catch {
     return [];
   }
+};
+
+/** Pergunta e respostas para quem lê: a do banco fica gravada em português; a que alguém escreveu não se traduz. */
+const shownText = (question) => {
+  if (currentLang() === 'en' && !question.createdById) {
+    const i = BANK.findIndex((item) => item.q === question.question && JSON.stringify(item.o) === question.options);
+    if (i >= 0) return { question: BANK_EN[i].q, options: BANK_EN[i].o };
+  }
+  return { question: question.question, options: parseOptions(question.options) };
 };
 
 const churchOf = async (user) => {
@@ -85,7 +98,7 @@ const congregationsOf = (churchId) =>
 
 // Estado para o jovem: antes de responder, só a pergunta; depois, o resultado
 const format = async (question, user) => {
-  const options = parseOptions(question.options);
+  const { question: asked, options } = shownText(question);
   const answers = await prisma().dailyAnswer.findMany({
     where: { questionId: question.id },
     select: { userId: true, option: true, congregationId: true },
@@ -94,7 +107,7 @@ const format = async (question, user) => {
   const base = {
     id: question.id,
     day: question.day,
-    question: question.question,
+    question: asked,
     options,
     isQuiz: Number.isInteger(question.answerIndex),
     myAnswer: mine ? mine.option : null,
@@ -159,8 +172,7 @@ const cleanText = (value, { min, max, label }) => {
 const formatManaged = (q) => ({
   id: q.id,
   day: q.day,
-  question: q.question,
-  options: parseOptions(q.options),
+  ...shownText(q),
   answerIndex: Number.isInteger(q.answerIndex) ? q.answerIndex : null,
   isAuto: !q.createdById,
   answers: q._count?.answers || 0,

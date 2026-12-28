@@ -67,7 +67,7 @@ const MonthCalendar: React.FC<MonthCalendarProps> = ({ events, selected, onSelec
               type="button"
               className={className}
               aria-pressed={key === selected}
-              aria-label={tr('{0} de {1}{2}', d.getDate(), monthName(d), list.length ? `, ${list.length} ${list.length === 1 ? 'encontro' : 'encontros'}` : '')}
+              aria-label={tr('{0} de {1}{2}', d.getDate(), monthName(d), !list.length ? '' : list.length === 1 ? tr(', 1 encontro') : tr(', {0} encontros', list.length))}
               onClick={() => onSelect(key === selected || !list.length ? null : key)}
             >
               <span className="calendar-num">{d.getDate()}</span>

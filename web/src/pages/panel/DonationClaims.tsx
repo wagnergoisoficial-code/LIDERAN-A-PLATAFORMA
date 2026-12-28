@@ -7,7 +7,7 @@ import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
-import { tr, trx, LOCALE } from '../../lib/i18n';
+import { tr, trx, trData, trKey, LOCALE } from '../../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
@@ -26,6 +26,15 @@ interface Claim {
 
 const when = (iso: string) => new Date(iso).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const STATUS_LABEL = { pending: tr('À espera'), confirmed: tr('Confirmada'), rejected: tr('Não confirmada') };
+
+// O motivo fica gravado em português; cada pessoa vê estes no seu idioma (os que alguém escreveu ficam iguais)
+const REASONS: string[] = [
+  trKey('O valor ainda não chegou à conta'),
+  trKey('O comprovante não está legível: mande de novo'),
+  trKey('O valor é diferente do comprovante'),
+];
+const shownReason = (reason: string) => (REASONS.includes(reason) ? trData(reason) : reason);
+const storedReason = (shown: string) => REASONS.find(r => trData(r) === shown.trim()) || shown;
 
 /** Tesouraria: os "Já doei" dos membros. Confirmar cria o lançamento de entrada; não confirmar avisa com o motivo. */
 const DonationClaims = () => {
@@ -79,7 +88,7 @@ const DonationClaims = () => {
     if (!rejecting) return;
     setBusy(true);
     try {
-      await api.rejectDonationClaim(rejecting.claim.id, rejecting.reason);
+      await api.rejectDonationClaim(rejecting.claim.id, storedReason(rejecting.reason));
       notify(tr('{0} foi avisado(a)', rejecting.claim.user.name), 'success');
       setRejecting(null);
       load();
@@ -116,7 +125,7 @@ const DonationClaims = () => {
               </span>
               {c.note && <span className="claim-note">“{c.note}”</span>}
               {c.status !== 'pending' && (
-                <span className={`claim-status is-${c.status}`}>{STATUS_LABEL[c.status]}{c.reason ? `: ${c.reason}` : ''}</span>
+                <span className={`claim-status is-${c.status}`}>{STATUS_LABEL[c.status]}{c.reason ? `: ${shownReason(c.reason)}` : ''}</span>
               )}
             </span>
             <span className="claim-side">
@@ -173,9 +182,7 @@ const DonationClaims = () => {
           <input id="claim-reason" className="form-input" maxLength={200} required data-autofocus list="claim-reasons"
             placeholder={tr('Ex.: o valor ainda não chegou à conta')} value={rejecting.reason} onChange={e => setRejecting({ ...rejecting, reason: e.target.value })} />
           <datalist id="claim-reasons">
-            <option value="O valor ainda não chegou à conta" />
-            <option value="O comprovante não está legível: mande de novo" />
-            <option value="O valor é diferente do comprovante" />
+            {REASONS.map(r => <option key={r} value={trData(r)} />)}
           </datalist>
           <div className="form-btn-row">
             <button type="button" className="form-btn" onClick={() => setRejecting(null)}>{tr('Cancelar')}</button>

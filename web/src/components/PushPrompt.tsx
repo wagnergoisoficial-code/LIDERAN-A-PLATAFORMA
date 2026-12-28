@@ -66,7 +66,7 @@ const PushPrompt: React.FC = () => {
           <>
             <h2 id="push-title">{tr('Receba os avisos no iPhone')}</h2>
             <ol className="push-steps">
-              <li>{trx('Toque em {0}', <strong>{tr('Compartilhar')}</strong>)} <span className="push-share" aria-hidden="true"><ShareGlyph /></span> {tr('no navegador')}</li>
+              <li>{trx('Toque em {0} {1} no navegador', <strong>{tr('Compartilhar')}</strong>, <span className="push-share" aria-hidden="true"><ShareGlyph /></span>)}</li>
               <li>{trx('Escolha {0}', <strong>{tr('Adicionar à Tela de Início')}</strong>)}</li>
               <li>{trx('Abra a Fourux pelo ícone e toque em {0}', <strong>{tr('Ativar')}</strong>)}</li>
             </ol>

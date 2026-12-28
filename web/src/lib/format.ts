@@ -1,4 +1,4 @@
-import { tr, LOCALE } from './i18n';
+import { tr, trData, lang, LOCALE } from './i18n';
 // Datas e textos curtos em pt-BR, iguais em toda a app
 
 const MINUTE = 60_000;
@@ -9,10 +9,10 @@ const DAY = 24 * HOUR;
 export const timeAgo = (value: string | Date) => {
   const date = new Date(value);
   const diff = Date.now() - date.getTime();
-  if (diff < MINUTE) return 'agora';
+  if (diff < MINUTE) return tr('agora');
   if (diff < HOUR) return tr('há {0} min', Math.floor(diff / MINUTE));
   if (diff < DAY) return tr('há {0} h', Math.floor(diff / HOUR));
-  if (diff < 2 * DAY) return 'ontem';
+  if (diff < 2 * DAY) return tr('ontem');
   if (diff < 7 * DAY) return tr('há {0} dias', Math.floor(diff / DAY));
   const sameYear = date.getFullYear() === new Date().getFullYear();
   return date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
@@ -23,7 +23,7 @@ export const fullDate = (value: string | Date) =>
   new Date(value).toLocaleString(LOCALE, { dateStyle: 'long', timeStyle: 'short' });
 
 export const timeOnly = (value: string | Date) =>
-  new Date(value).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  new Date(value).toLocaleTimeString(LOCALE, { hour: lang === 'en' ? 'numeric' : '2-digit', minute: '2-digit' });
 
 /** "sáb., 8 de nov." */
 export const dayLabel = (value: string | Date) =>
@@ -44,11 +44,11 @@ export const firstName = (name?: string | null) => (name || '').trim().split(/\s
 export const roleLabel = (role?: string) =>
   role === 'admin' ? tr('Administrador') : role === 'leader' ? tr('Líder') : role === 'guardian' ? tr('Responsável') : tr('Membro');
 
-/** ["domingo", "quarta"] → "domingo e quarta" */
+/** ["domingo", "quarta"] → "domingo e quarta". Os dias vêm do banco em português (as frases estão em ChurchCreate). */
 export const listDays = (days?: string[] | null) => {
-  const list = days || [];
+  const list = (days || []).map(day => trData(day));
   if (list.length <= 1) return list.join('');
-  return `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}`;
+  return tr('{0} e {1}', list.slice(0, -1).join(', '), list[list.length - 1]);
 };
 
 /** "US$ 20,00", "R$ 5" (decimals = 0 nos botões de valor). */

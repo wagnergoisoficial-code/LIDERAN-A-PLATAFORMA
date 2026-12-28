@@ -9,7 +9,7 @@ import Icon from '../../components/Icon';
 import Avatar from '../../components/Avatar';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
-import { tr, trx } from '../../lib/i18n';
+import { tr, trx, trData } from '../../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
@@ -94,7 +94,7 @@ const Cargos = () => {
                 <Avatar name={r.name} profileImage={r.profileImage} size={40} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span className="list-row-title"><span className="truncate">{r.name}</span></span>
-                  <span className="list-row-meta" style={{ display: 'block' }}>{trx('Pediu: {0}', <strong>{r.requestLabel}</strong>)}</span>
+                  <span className="list-row-meta" style={{ display: 'block' }}>{trx('Pediu: {0}', <strong>{trData(r.requestLabel)}</strong>)}</span>
                 </span>
                 <span className="cargo-request-actions">
                   <button type="button" className="uk-button uk-button-default uk-button-small" disabled={saving === r.id} onClick={() => decide(r, false)}>{tr('Recusar')}</button>
@@ -132,7 +132,7 @@ const Cargos = () => {
                             {titlesOf(m).map(t => (
                               <span key={t} className="cargo-title-chip">
                                 {cargoTitleLabel(t)}
-                                <button type="button" className="link-btn" aria-label={tr('Tirar o cargo {0} de {1}', cargoTitleLabel(t), m.name)} onClick={() => removeTitle(m, t)}>{tr('×')}</button>
+                                <button type="button" className="link-btn" aria-label={tr('Tirar o cargo {0} de {1}', cargoTitleLabel(t), m.name)} onClick={() => removeTitle(m, t)}>×</button>
                               </span>
                             ))}
                             {titlesOf(m).length < MAX_TITLES && (

@@ -6,16 +6,19 @@ import { forWho } from '../../lib/radio';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
-import { tr } from '../../lib/i18n';
+import { tr, trData, trKey } from '../../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
 interface Req { id: string; kind: 'oracao' | 'louvor'; text: string; dedication?: string | null; anonymous: boolean; status: 'new' | 'read'; createdAt: string; name: string; church: string | null }
 
+// O nome de sempre fica gravado em português; cada pessoa vê-o no seu idioma
+const RADIO_NAME = trKey('Rádio Fourux');
+
 /** Administração: link da rádio (vale para todas as comunidades) e os pedidos para ler no ar. */
 const AdminRadio: React.FC = () => {
   const [url, setUrl] = useState('');
-  const [name, setName] = useState(tr('Rádio Fourux'));
+  const [name, setName] = useState(trData(RADIO_NAME));
   const [live, setLive] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState<'off' | 'loading' | 'ok' | 'fail'>('off');
@@ -24,7 +27,7 @@ const AdminRadio: React.FC = () => {
   const test = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    api.getRadio().then(res => { setUrl(res.data?.streamUrl || ''); setName(res.data?.name || tr('Rádio Fourux')); setLive(!!res.data?.live); }).catch(() => {});
+    api.getRadio().then(res => { setUrl(res.data?.streamUrl || ''); setName(!res.data?.name || res.data.name === RADIO_NAME ? trData(RADIO_NAME) : res.data.name); setLive(!!res.data?.live); }).catch(() => {});
     return () => { test.current?.pause(); };
   }, []);
 
@@ -41,8 +44,9 @@ const AdminRadio: React.FC = () => {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    const typed = name.trim();
     try {
-      const res = await api.setRadioConfig({ streamUrl: url.trim(), name: name.trim() });
+      const res = await api.setRadioConfig({ streamUrl: url.trim(), name: !typed || typed === trData(RADIO_NAME) ? RADIO_NAME : typed });
       setLive(!!res.data?.live);
       notify(res.data?.live ? tr('Rádio no ar para todas as comunidades') : tr('Rádio desligada'), 'success');
     } catch (err: any) {

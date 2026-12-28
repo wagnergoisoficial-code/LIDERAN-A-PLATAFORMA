@@ -6,16 +6,16 @@ const mix = (a) => { a = [...a]; for (let i = a.length; i-- > 1;) { const j = Ma
 
 // Os dez montes: nome, onde aparece na Bíblia, desafio, regra, dificuldade e segundos no frente a frente
 const M = [0,
-  ['Carmelo', '1 Reis 18', 'Certo ou errado?', 'A frase é certa ou errada? Cuidado com o que todo mundo repete.', 'Fácil', 10],
-  ['Tabor', 'Juízes 4', 'Quem foi?', 'Descubra o personagem.', 'Fácil', 12],
-  ['Oliveiras', 'Lucas 22', 'Quem disse?', 'Leia a frase e diga de quem ela é.', 'Médio', 13],
-  ['Moriá', 'Gênesis 22', 'Complete o versículo', 'Falta uma palavra. Qual é?', 'Médio', 14],
-  ['Nebo', 'Deuteronômio 34', 'Linha do tempo', 'Toque nos quatro fatos na ordem em que aconteceram.', 'Difícil', 35],
-  ['Gilboa', '1 Samuel 31', 'O intruso', 'Três combinam e um não. Ache o intruso.', 'Difícil', 18],
-  ['Gerizim', 'Deuteronômio 11', 'Que livro é?', 'Leia o versículo e diga em que livro ele está.', 'Muito difícil', 20],
-  ['Sinai', 'Êxodo 19', 'Palavra trocada', 'Uma palavra do versículo foi trocada. Toque nela.', 'Muito difícil', 30],
-  ['Hermom', 'Salmo 133', 'Detalhe de escriba', 'Nomes e números que quase ninguém guarda.', 'Dificílimo', 20],
-  ['Ararate', 'Gênesis 8', 'Quem é?', 'As pistas aparecem uma por uma. Quem espera sabe mais, quem arrisca sai na frente.', 'Dificílimo', 32],
+  [tr('Carmelo'), tr('1 Reis 18'), tr('Certo ou errado?'), tr('A frase é certa ou errada? Cuidado com o que todo mundo repete.'), tr('Fácil'), 10],
+  [tr('Tabor'), tr('Juízes 4'), tr('Quem foi?'), tr('Descubra o personagem.'), tr('Fácil'), 12],
+  [tr('Oliveiras'), tr('Lucas 22'), tr('Quem disse?'), tr('Leia a frase e diga de quem ela é.'), tr('Médio'), 13],
+  [tr('Moriá'), tr('Gênesis 22'), tr('Complete o versículo'), tr('Falta uma palavra. Qual é?'), tr('Médio'), 14],
+  [tr('Nebo'), tr('Deuteronômio 34'), tr('Linha do tempo'), tr('Toque nos quatro fatos na ordem em que aconteceram.'), tr('Difícil'), 35],
+  [tr('Gilboa'), tr('1 Samuel 31'), tr('O intruso'), tr('Três combinam e um não. Ache o intruso.'), tr('Difícil'), 18],
+  [tr('Gerizim'), tr('Deuteronômio 11'), tr('Que livro é?'), tr('Leia o versículo e diga em que livro ele está.'), tr('Muito difícil'), 20],
+  [tr('Sinai'), tr('Êxodo 19'), tr('Palavra trocada'), tr('Uma palavra do versículo foi trocada. Toque nela.'), tr('Muito difícil'), 30],
+  [tr('Hermom'), tr('Salmo 133'), tr('Detalhe de escriba'), tr('Nomes e números que quase ninguém guarda.'), tr('Dificílimo'), 20],
+  [tr('Ararate'), tr('Gênesis 8'), tr('Quem é?'), tr('As pistas aparecem uma por uma. Quem espera sabe mais, quem arrisca sai na frente.'), tr('Dificílimo'), 32],
 ];
 const POR_MONTE = 2, SO_UM = 6, RISCO = 6; // perguntas por monte na subida; perguntas num monte só; monte em que errar passa a tirar pontos
 const vale = (lv) => lv * 10, multa = (lv) => (lv >= RISCO ? lv * 5 : 0);
@@ -34,7 +34,7 @@ const ICO = {
 const ico = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="#1b1035" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
 const naFourux = location.pathname.startsWith('/jogos/'); // dentro da Fourux: mostra a seta de volta para /jogos
 const mudo = () => !Som.on.fx && !Som.on.music;
-const btSom = () => `<button class="redondo" data-a="som" aria-label="${mudo() ? 'Ligar o som' : 'Desligar o som'}">${ico(mudo() ? 'mudo' : 'som')}</button>`;
+const btSom = () => `<button class="redondo" data-a="som" aria-label="${mudo() ? tr('Ligar o som') : tr('Desligar o som')}">${ico(mudo() ? 'mudo' : 'som')}</button>`;
 const placar = (vez = -1) => `<div class="placar">${S.times.map((t, i) => `<div class="pl ${i ? 'b' : ''} ${vez === i ? 'vez' : ''}">${mascote(t.m)}<div><span>${esc(t.n)}</span><b>${t.p}</b></div></div>`).join('')}</div>`;
 
 /* ─── telas ─── */
@@ -43,28 +43,28 @@ const TELAS = {
     const [a, b] = S.times, seg = S.plano.length && S.i < S.plano.length;
     Som.music(0);
     app.innerHTML = `<section class="tela inicio">${monte(1, { a: a.m, b: b.m, pa: 0.5, pb: 0.5, ma: 'feliz', mb: 'feliz', big: 1, tam: 1.5, encaixe: 'meet' })}
-      <div class="topo">${naFourux ? `<a class="redondo volta" href="/jogos" aria-label="Voltar para os jogos">${ico('volta')}</a>` : '<claude-share></claude-share>'}${btSom()}</div>
-      <h1 class="titulo">Duelo <small>de igrejas</small></h1>
+      <div class="topo">${naFourux ? `<a class="redondo volta" href="/jogos" aria-label="${tr('Voltar para os jogos')}">${ico('volta')}</a>` : '<claude-share></claude-share>'}${btSom()}</div>
+      <h1 class="titulo">${tr('Duelo <small>de igrejas</small>')}</h1>
       <div style="flex:1"></div>
-      <div class="fundo">${naFourux ? '<button class="bt" data-a="aovivo">Duelo ao vivo</button>' : ''}${seg ? `<button class="bt ${naFourux ? 'claro' : ''}" data-a="continua">Continuar o duelo</button><button class="bt claro" data-a="preparo">Começar outro</button>` : `<button class="bt ${naFourux ? 'claro' : ''}" data-a="preparo">${naFourux ? 'Jogar neste celular, sem pontos' : 'Jogar'}</button>`}</div></section>`;
+      <div class="fundo">${naFourux ? `<button class="bt" data-a="aovivo">${tr('Duelo ao vivo')}</button>` : ''}${seg ? `<button class="bt ${naFourux ? 'claro' : ''}" data-a="continua">${tr('Continuar o duelo')}</button><button class="bt claro" data-a="preparo">${tr('Começar outro')}</button>` : `<button class="bt ${naFourux ? 'claro' : ''}" data-a="preparo">${naFourux ? tr('Jogar neste celular, sem pontos') : tr('Jogar')}</button>`}</div></section>`;
   },
   preparo() {
     app.innerHTML = `<section class="tela painel"><div class="dentro">
-      <div class="barra"><button class="redondo" data-a="inicio" aria-label="Voltar">${ico('volta')}</button><h2>Quem joga?</h2>${btSom()}</div>
-      <div class="times">${S.times.map((t, i) => `<div class="time ${i ? 'b' : ''}"><button class="muda" data-a="mascote" data-i="${i}" aria-label="Trocar mascote (${NOMES[t.m]})">${mascote(t.m, 'feliz')}</button><label>Igreja ${i + 1}<input id="nome${i}" maxlength="18" autocomplete="off" value="${esc(t.n)}"></label></div>`).join('')}</div>
-      <p style="text-align:center;font-weight:700">Toque no bicho para trocar o mascote.</p>
-      <div class="barra"><h2>Como vão jogar?</h2></div>
+      <div class="barra"><button class="redondo" data-a="inicio" aria-label="${tr('Voltar')}">${ico('volta')}</button><h2>${tr('Quem joga?')}</h2>${btSom()}</div>
+      <div class="times">${S.times.map((t, i) => `<div class="time ${i ? 'b' : ''}"><button class="muda" data-a="mascote" data-i="${i}" aria-label="${tr('Trocar mascote ({0})', NOMES[t.m])}">${mascote(t.m, 'feliz')}</button><label>${tr('Igreja {0}', i + 1)}<input id="nome${i}" maxlength="18" autocomplete="off" value="${esc(t.n)}"></label></div>`).join('')}</div>
+      <p style="text-align:center;font-weight:700">${tr('Toque no bicho para trocar o mascote.')}</p>
+      <div class="barra"><h2>${tr('Como vão jogar?')}</h2></div>
       <div class="modos">
-        <button class="modo" data-a="modo" data-m="face" aria-pressed="${S.modo === 'face'}"><svg viewBox="0 0 88 74"><rect x="27" y="4" width="34" height="66" rx="7" fill="#1b1035"/><rect x="30" y="8" width="28" height="28" rx="3" fill="#0b63e5"/><rect x="30" y="38" width="28" height="28" rx="3" fill="#e5195f"/><circle cx="12" cy="37" r="9" fill="#ffd23f"/><circle cx="76" cy="37" r="9" fill="#ffd23f"/></svg><b>Frente a frente</b>Um celular deitado na mesa e um jogador de cada lado. Quem acerta primeiro leva.</button>
-        <button class="modo" data-a="modo" data-m="tv" aria-pressed="${S.modo === 'tv'}"><svg viewBox="0 0 88 74"><rect x="8" y="4" width="72" height="44" rx="6" fill="#1b1035"/><rect x="12" y="8" width="64" height="36" rx="3" fill="#ffd23f"/><rect x="20" y="15" width="20" height="9" rx="3" fill="#e5195f"/><rect x="48" y="15" width="20" height="9" rx="3" fill="#0b63e5"/><rect x="20" y="29" width="48" height="8" rx="3" fill="#fff"/><g fill="#ff9d4d"><circle cx="20" cy="62" r="8"/><circle cx="44" cy="62" r="8"/><circle cx="68" cy="62" r="8"/></g></svg><b>Telão</b>Na TV ou no projetor. Cada igreja responde na sua vez, e o erro vira rebote.</button>
+        <button class="modo" data-a="modo" data-m="face" aria-pressed="${S.modo === 'face'}"><svg viewBox="0 0 88 74"><rect x="27" y="4" width="34" height="66" rx="7" fill="#1b1035"/><rect x="30" y="8" width="28" height="28" rx="3" fill="#0b63e5"/><rect x="30" y="38" width="28" height="28" rx="3" fill="#e5195f"/><circle cx="12" cy="37" r="9" fill="#ffd23f"/><circle cx="76" cy="37" r="9" fill="#ffd23f"/></svg><b>${tr('Frente a frente')}</b>${tr('Um celular deitado na mesa e um jogador de cada lado. Quem acerta primeiro leva.')}</button>
+        <button class="modo" data-a="modo" data-m="tv" aria-pressed="${S.modo === 'tv'}"><svg viewBox="0 0 88 74"><rect x="8" y="4" width="72" height="44" rx="6" fill="#1b1035"/><rect x="12" y="8" width="64" height="36" rx="3" fill="#ffd23f"/><rect x="20" y="15" width="20" height="9" rx="3" fill="#e5195f"/><rect x="48" y="15" width="20" height="9" rx="3" fill="#0b63e5"/><rect x="20" y="29" width="48" height="8" rx="3" fill="#fff"/><g fill="#ff9d4d"><circle cx="20" cy="62" r="8"/><circle cx="44" cy="62" r="8"/><circle cx="68" cy="62" r="8"/></g></svg><b>${tr('Telão')}</b>${tr('Na TV ou no projetor. Cada igreja responde na sua vez, e o erro vira rebote.')}</button>
       </div>
-      <button class="bt" data-a="montes">Escolher o monte</button><p class="credito">Versículos da Bíblia Livre, © Diego Santos, Mario Sérgio e Marco Teles, licença Creative Commons Atribuição 3.0 Brasil.</p></div></section>`;
+      <button class="bt" data-a="montes">${tr('Escolher o monte')}</button><p class="credito">${tr('Versículos da Bíblia Livre, © Diego Santos, Mario Sérgio e Marco Teles, licença Creative Commons Atribuição 3.0 Brasil.')}</p></div></section>`;
   },
   montes() {
     app.innerHTML = `<section class="tela painel"><div class="dentro">
-      <div class="barra"><button class="redondo" data-a="preparo" aria-label="Voltar">${ico('volta')}</button><h2>Dez montes</h2>${btSom()}</div>
-      <button class="bt" data-a="subida">Subir os 10 montes</button>
-      <p style="text-align:center;font-weight:700">Do fácil ao dificílimo, com ${POR_MONTE} perguntas em cada um. Ou treine um monte só:</p>
+      <div class="barra"><button class="redondo" data-a="preparo" aria-label="${tr('Voltar')}">${ico('volta')}</button><h2>${tr('Dez montes')}</h2>${btSom()}</div>
+      <button class="bt" data-a="subida">${tr('Subir os 10 montes')}</button>
+      <p style="text-align:center;font-weight:700">${tr('Do fácil ao dificílimo, com {0} perguntas em cada um. Ou treine um monte só:', POR_MONTE)}</p>
       <div class="montes">${M.slice(1).map((m, k) => `<button class="monte" data-a="um" data-lv="${k + 1}">${monte(k + 1)}<span><b>${k + 1}. ${m[0]}</b>${m[2]}<br>${m[4]}</span></button>`).join('')}</div></div></section>`;
   },
   entrada() {
@@ -72,9 +72,9 @@ const TELAS = {
     const pos = (t) => S.tipo === 'subida' ? Math.min(0.92, S.i / S.plano.length * 0.3 + t.p / max * 0.6) : 0.1;
     Som.music(lv); Som.play('monte', 0.15);
     app.innerHTML = `<section class="tela entrada" style="--chao:${COR[lv][6]}"><div class="vista">${monte(lv, { a: S.times[0].m, b: S.times[1].m, big: 1, tam: 1.7, encaixe: 'meet' })}${placar()}</div>
-      <div class="cartao"><span class="selo">${des ? 'Desempate' : `Monte ${lv} de 10. ${m[4]}`}</span><h2>${m[0]} <small>${m[1]}</small></h2><h3>${m[2]}</h3><p>${m[3]}</p>
-      <p><strong>Acerto vale ${vale(lv)}.</strong> ${multa(lv) && !des ? `Errar tira ${multa(lv)}.` : 'Errar não tira pontos.'}</p>
-      <button class="bt" data-a="valendo">Valendo!</button></div></section>`;
+      <div class="cartao"><span class="selo">${des ? tr('Desempate') : tr('Monte {0} de 10. {1}', lv, m[4])}</span><h2>${m[0]} <small>${m[1]}</small></h2><h3>${m[2]}</h3><p>${m[3]}</p>
+      <p><strong>${tr('Acerto vale {0}.', vale(lv))}</strong> ${multa(lv) && !des ? tr('Errar tira {0}.', multa(lv)) : tr('Errar não tira pontos.')}</p>
+      <button class="bt" data-a="valendo">${tr('Valendo!')}</button></div></section>`;
     const g = $$('.sobe', app);
     later(() => S.times.forEach((t, i) => { const [x, y] = lugar(lv, i, pos(t)); g[i].style.transform = `translate(${x}px,${y}px)`; }), 350);
   },
@@ -83,10 +83,10 @@ const TELAS = {
     Som.music(0); Som.play(win < 0 ? 'monte' : 'vitoria', 0.1);
     app.innerHTML = `<section class="tela final" style="--chao:${COR[lv][6]}"><div class="vista">${monte(lv, { a: a.m, b: b.m, tam: 1.9, encaixe: 'meet', pa: win === 0 ? 1 : win < 0 ? 0.6 : 0.3, pb: win === 1 ? 1 : win < 0 ? 0.6 : 0.3, ma: win === 1 ? 'triste' : 'feliz', mb: win === 0 ? 'triste' : 'feliz', big: 1 })}</div>
       ${win < 0 ? '' : `<div class="papel">${Array.from({ length: 46 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${['#ffd23f', '#e5195f', '#4be39d', '#0b63e5', '#d3a5ff', '#ff9d4d'][i % 6]};animation-delay:-${(i * 0.37) % 3.4}s"></i>`).join('')}</div>`}
-      <div class="cartao"><span class="selo">${S.tipo === 'subida' ? 'Fim da subida' : `Fim do monte ${M[lv][0]}`}</span>
-      <h2>${win < 0 ? 'Empate!' : `${esc(S.times[win].n)} venceu!`}</h2><div class="pontos"><span>${esc(a.n)} ${a.p}</span><span>${esc(b.n)} ${b.p}</span></div>
-      <p>Quem acertou cada pergunta:</p><div class="quadro">${S.log.map((l) => `<i class="${l.t === 0 ? 'a' : l.t === 1 ? 'b' : 'e'}" title="${M[l.lv][0]}">${l.lv}</i>`).join('')}</div>
-      <button class="bt" data-a="revanche">Revanche</button><div class="dois"><button class="bt claro" data-a="montes">Outro monte</button><button class="bt claro" data-a="inicio">Início</button></div></div></section>`;
+      <div class="cartao"><span class="selo">${S.tipo === 'subida' ? tr('Fim da subida') : tr('Fim do monte {0}', M[lv][0])}</span>
+      <h2>${win < 0 ? tr('Empate!') : tr('{0} venceu!', esc(S.times[win].n))}</h2><div class="pontos"><span>${esc(a.n)} ${a.p}</span><span>${esc(b.n)} ${b.p}</span></div>
+      <p>${tr('Quem acertou cada pergunta:')}</p><div class="quadro">${S.log.map((l) => `<i class="${l.t === 0 ? 'a' : l.t === 1 ? 'b' : 'e'}" title="${M[l.lv][0]}">${l.lv}</i>`).join('')}</div>
+      <button class="bt" data-a="revanche">${tr('Revanche')}</button><div class="dois"><button class="bt claro" data-a="montes">${tr('Outro monte')}</button><button class="bt claro" data-a="inicio">${tr('Início')}</button></div></div></section>`;
   },
   jogo() { comeca(); },
 };
@@ -114,24 +114,24 @@ const monta = () => {
   const { lv, id, des } = S.plano[S.i], q = P[lv].find((x) => x.id === id);
   Q = { lv, q, des, tipo: lv === 5 ? 'ordem' : lv === 8 ? 'palavra' : 'escolha', trava: [false, false], pick: [[], []], fora: [], fase: 'espera', pistas: 1 };
   if (Q.tipo === 'palavra') { Q.tok = q.v.split(' '); Q.alvo = Q.tok.findIndex((t) => limpo(t) === q.c); Q.tok[Q.alvo] = troca(Q.tok[Q.alvo], q.c, q.f); }
-  else if (lv === 1) { Q.ops = ['Certo', 'Errado']; Q.certa = Q.ops.indexOf(q.o[0]); }
+  else if (lv === 1) { Q.ops = [tr('Certo'), tr('Errado')]; Q.certa = Q.ops.indexOf(q.o[0]); }
   else { do Q.ops = mix(q.o); while (Q.tipo === 'ordem' && Q.ops.every((x, i) => x === q.o[i])); Q.certa = Q.ops.indexOf(q.o[0]); }
   Q.total = M[lv][5] * (S.modo === 'tv' ? 1.7 : 1); Q.resta = Q.total;
   Q.vez = (S.comeco + S.i) % 2;
 };
 const pergunta = (t) => {
   const { q, lv } = Q, asp = (s) => `“${esc(s)}”`;
-  if (Q.tipo === 'palavra') return `<div class="perg toque"><small>${esc(q.ref)}, Bíblia Livre. Toque na palavra trocada</small><div class="verso">${Q.tok.map((w, i) => `<button class="pal ${Q.fora.includes(i) ? 'fora' : ''}" data-o="${i}" data-t="${t}">${esc(w)}</button>`).join('')}</div></div>`;
+  if (Q.tipo === 'palavra') return `<div class="perg toque"><small>${tr('{0}, Bíblia Livre. Toque na palavra trocada', esc(q.ref))}</small><div class="verso">${Q.tok.map((w, i) => `<button class="pal ${Q.fora.includes(i) ? 'fora' : ''}" data-o="${i}" data-t="${t}">${esc(w)}</button>`).join('')}</div></div>`;
   let corpo;
-  if (lv === 10) corpo = `<small>Quem é?</small>${q.k.map((k, i) => `<span class="pista ${i < Q.pistas ? (i === Q.pistas - 1 && i ? 'nova' : '') : 'oculta'}">${i < Q.pistas ? esc(k) : 'Mais uma pista vem aí'}</span>`).join('')}`;
-  else if (Q.tipo === 'ordem') corpo = '<small>Linha do tempo</small><span>Toque na ordem em que aconteceu, do primeiro ao último.</span>';
-  else if (lv === 4) corpo = `<small>Complete o versículo (Bíblia Livre)</small><span>“${esc(q.q).replace('___', '<span class="falta"></span>')}”</span>`;
-  else if (lv === 3 || lv === 7) corpo = `<small>${M[lv][2].replace('?', '')}? (Bíblia Livre)</small><span>${asp(q.q)}</span>`;
-  else corpo = `${lv === 1 ? '<small>Certo ou errado?</small>' : ''}<span>${esc(q.q)}</span>`;
+  if (lv === 10) corpo = `<small>${tr('Quem é?')}</small>${q.k.map((k, i) => `<span class="pista ${i < Q.pistas ? (i === Q.pistas - 1 && i ? 'nova' : '') : 'oculta'}">${i < Q.pistas ? esc(k) : tr('Mais uma pista vem aí')}</span>`).join('')}`;
+  else if (Q.tipo === 'ordem') corpo = `<small>${tr('Linha do tempo')}</small><span>${tr('Toque na ordem em que aconteceu, do primeiro ao último.')}</span>`;
+  else if (lv === 4) corpo = `<small>${tr('Complete o versículo (Bíblia Livre)')}</small><span>“${esc(q.q).replace('___', '<span class="falta"></span>')}”</span>`;
+  else if (lv === 3 || lv === 7) corpo = `<small>${tr('{0} (Bíblia Livre)', M[lv][2])}</small><span>${asp(q.q)}</span>`;
+  else corpo = `${lv === 1 ? `<small>${tr('Certo ou errado?')}</small>` : ''}<span>${esc(q.q)}</span>`;
   return `<div class="perg">${corpo}</div><div class="ops">${Q.ops.map((o, i) => `<button class="op ${Q.fora.includes(i) ? 'fora' : ''}" data-o="${i}" data-t="${t}">${Q.tipo === 'ordem' ? '<u></u>' : ''}<span>${esc(o)}</span></button>`).join('')}</div>`;
 };
 const cab = (t, tag = '') => `<div class="cab">${mascote(S.times[t].m)}<b>${esc(S.times[t].n)}</b>${tag}<i>${S.times[t].p}</i></div>`;
-const meio = () => `<div class="meio"><button class="redondo" data-a="pausa" aria-label="Pausar">${ico('pausa')}</button><div class="tempo"><i></i></div><span class="vale">${vale(Q.lv)}</span></div>`;
+const meio = () => `<div class="meio"><button class="redondo" data-a="pausa" aria-label="${tr('Pausar')}">${ico('pausa')}</button><div class="tempo"><i></i></div><span class="vale">${vale(Q.lv)}</span></div>`;
 
 // Letra do maior tamanho que couber em cada lado
 const cabe = () => $$('.lado', app).forEach((l) => {
@@ -145,7 +145,7 @@ const desenha = () => {
   if (S.modo === 'face') app.innerHTML = `<section class="tela jogo face"><div class="lado b vira" data-l="1">${cab(1)}<div class="corpo">${pergunta(1)}</div></div>${meio()}<div class="lado" data-l="0">${cab(0)}<div class="corpo">${pergunta(0)}</div></div></section>`;
   else {
     const t = Q.vez, reb = Q.fase === 'rebote';
-    app.innerHTML = `<section class="tela jogo tv" style="--ceu:${COR[Q.lv][0]}">${monte(Q.lv, { big: 1 })}${placar(t)}<div class="lado ${t ? 'b' : ''}" data-l="${t}">${`<div class="cab">${mascote(S.times[t].m)}<b>${reb ? 'Rebote: ' : 'Vez de '}${esc(S.times[t].n)}</b><em>${M[Q.lv][0]}</em></div>`}<div class="corpo">${pergunta(t)}</div><div class="acoes">${Q.lv >= RISCO && !reb && !Q.des ? '<button class="bt claro" data-a="passa">Passar</button>' : ''}<button class="bt" data-a="confirma" disabled>Confirmar</button></div></div>${meio()}</section>`;
+    app.innerHTML = `<section class="tela jogo tv" style="--ceu:${COR[Q.lv][0]}">${monte(Q.lv, { big: 1 })}${placar(t)}<div class="lado ${t ? 'b' : ''}" data-l="${t}">${`<div class="cab">${mascote(S.times[t].m)}<b>${reb ? tr('Rebote: {0}', esc(S.times[t].n)) : tr('Vez de {0}', esc(S.times[t].n))}</b><em>${M[Q.lv][0]}</em></div>`}<div class="corpo">${pergunta(t)}</div><div class="acoes">${Q.lv >= RISCO && !reb && !Q.des ? `<button class="bt claro" data-a="passa">${tr('Passar')}</button>` : ''}<button class="bt" data-a="confirma" disabled>${tr('Confirmar')}</button></div></div>${meio()}</section>`;
     $('.vale', app).textContent = reb ? vale(Q.lv) / 2 : vale(Q.lv);
   }
   cabe();
@@ -200,7 +200,7 @@ const julga = (t) => {
   if (S.modo === 'tv') return paraRebote();
   if (Q.trava[0] && Q.trava[1]) return later(() => revela(-1, 0), 700);
   const l = $(`.lado[data-l="${t}"]`, app), x = document.createElement('div'); x.className = 'trava';
-  x.innerHTML = `${mascote(S.times[t].m, 'triste')}Errou!<small>${tirou ? `Menos ${tirou} pontos. ` : ''}Agora a chance é só do outro lado.</small>`;
+  x.innerHTML = `${mascote(S.times[t].m, 'triste')}${tr('Errou!')}<small>${tirou ? `${tr('Menos {0} pontos.', tirou)} ` : ''}${tr('Agora a chance é só do outro lado.')}</small>`;
   l.append(x); $('.cab i', l).textContent = S.times[t].p;
 };
 const paraRebote = () => {
@@ -215,7 +215,7 @@ const certaHtml = () => {
   const { q, lv } = Q;
   if (Q.tipo === 'ordem') return `<ol>${q.o.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
   if (Q.tipo === 'palavra') return `<div class="cert"><s>${esc(q.f)}</s> <mark>${esc(q.c)}</mark></div>`;
-  if (lv === 1) return `<div class="cert"><mark>A frase está ${q.o[0] === 'Certo' ? 'certa' : 'errada'}</mark></div>`;
+  if (lv === 1) return `<div class="cert"><mark>${q.o[0] === tr('Certo') ? tr('A frase está certa') : tr('A frase está errada')}</mark></div>`;
   return `<div class="cert"><mark>${esc(q.o[0])}</mark></div>`;
 };
 const revela = (t, pts) => {
@@ -224,15 +224,15 @@ const revela = (t, pts) => {
   if (t >= 0) S.times[t].p += pts;
   S.log.push({ lv: Q.lv, t }); S.i++; salva();
   Som.play(t < 0 ? 'ninguem' : 'certo');
-  const res = (i) => `<div class="res">${`<h3 class="${t === i ? 'sim' : 'nao'}">${t === i ? `Mais ${pts}!` : t < 0 ? 'Ninguém pontuou' : `Ponto de ${esc(S.times[t].n)}`}</h3>`}${certaHtml()}<p>${esc(Q.q.w)}</p><small>${esc(Q.q.ref)}</small></div>`;
+  const res = (i) => `<div class="res">${`<h3 class="${t === i ? 'sim' : 'nao'}">${t === i ? tr('Mais {0}!', pts) : t < 0 ? tr('Ninguém pontuou') : tr('Ponto de {0}', esc(S.times[t].n))}</h3>`}${certaHtml()}<p>${esc(Q.q.w)}</p><small>${esc(Q.q.ref)}</small></div>`;
   if (S.modo === 'face') $$('.lado', app).forEach((l) => { const i = +l.dataset.l; l.innerHTML = cab(i) + res(i); $('.cab .masc', l).outerHTML = mascote(S.times[i].m, t === i ? 'feliz' : t < 0 ? 'normal' : 'triste'); });
   else {
     const l = $('.lado', app); $('.placar', app).outerHTML = placar(t);
     if (t >= 0) l.classList.toggle('b', t === 1);
-    l.innerHTML = `<div class="cab">${mascote(S.times[Math.max(t, 0)].m, t < 0 ? 'triste' : 'feliz')}<b>${t < 0 ? 'Ninguém pontuou' : `Ponto de ${esc(S.times[t].n)}!`}</b></div>` + res(t);
-    if (t >= 0) $('.res h3', l).textContent = `Mais ${pts}!`; else $('.res h3', l).remove();
+    l.innerHTML = `<div class="cab">${mascote(S.times[Math.max(t, 0)].m, t < 0 ? 'triste' : 'feliz')}<b>${t < 0 ? tr('Ninguém pontuou') : tr('Ponto de {0}!', esc(S.times[t].n))}</b></div>` + res(t);
+    if (t >= 0) $('.res h3', l).textContent = tr('Mais {0}!', pts); else $('.res h3', l).remove();
   }
-  $('.meio', app).innerHTML = `<button class="redondo" data-a="pausa" aria-label="Pausar">${ico('pausa')}</button><button class="bt" data-a="proxima">${S.i < S.plano.length ? 'Próxima' : 'Resultado'}</button>`;
+  $('.meio', app).innerHTML = `<button class="redondo" data-a="pausa" aria-label="${tr('Pausar')}">${ico('pausa')}</button><button class="bt" data-a="proxima">${S.i < S.plano.length ? tr('Próxima') : tr('Resultado')}</button>`;
   Q.pronto = performance.now() + 500; // evita passar sem querer com o toque da resposta
   cabe();
 };
@@ -254,7 +254,7 @@ const proxima = () => {
 const pausa = () => {
   if ($('.pausa', app)) return; paused = true;
   const d = document.createElement('div'); d.className = 'pausa';
-  d.innerHTML = `<div role="dialog" aria-label="Pausa"><h2>Pausa</h2><button class="bt" data-a="volta">Continuar</button><button class="liga" data-a="liga" data-k="fx">Sons do jogo<b>${Som.on.fx ? 'ligados' : 'desligados'}</b></button><button class="liga" data-a="liga" data-k="music">Música<b>${Som.on.music ? 'ligada' : 'desligada'}</b></button><button class="bt claro" data-a="sai">Sair do duelo</button></div>`;
+  d.innerHTML = `<div role="dialog" aria-label="${tr('Pausa')}"><h2>${tr('Pausa')}</h2><button class="bt" data-a="volta">${tr('Continuar')}</button><button class="liga" data-a="liga" data-k="fx">${tr('Sons do jogo')}<b>${Som.on.fx ? tr('ligados') : tr('desligados')}</b></button><button class="liga" data-a="liga" data-k="music">${tr('Música')}<b>${Som.on.music ? tr('ligada') : tr('desligada')}</b></button><button class="bt claro" data-a="sai">${tr('Sair do duelo')}</button></div>`;
   app.append(d);
 };
 const A = {
@@ -267,9 +267,9 @@ const A = {
   sai: () => vai('inicio'),
   passa: () => { if (Q?.fase === 'vale') { Q.pick[Q.vez] = []; paraRebote(); } },
   confirma: () => { if (Q && ['vale', 'rebote'].includes(Q.fase)) julga(Q.vez); },
-  liga: (b) => { const on = Som.toggle(b.dataset.k); $('b', b).textContent = b.dataset.k === 'fx' ? (on ? 'ligados' : 'desligados') : (on ? 'ligada' : 'desligada'); },
+  liga: (b) => { const on = Som.toggle(b.dataset.k); $('b', b).textContent = b.dataset.k === 'fx' ? (on ? tr('ligados') : tr('desligados')) : (on ? tr('ligada') : tr('desligada')); },
   som: (b) => { const m = mudo(); if (Som.on.fx !== m) Som.toggle('fx'); if (Som.on.music !== m) Som.toggle('music'); b.outerHTML = btSom(); },
-  mascote: (b) => { const i = +b.dataset.i; let k = KINDS.indexOf(S.times[i].m); do k = (k + 1) % KINDS.length; while (KINDS[k] === S.times[1 - i].m); S.times[i].m = KINDS[k]; b.innerHTML = mascote(KINDS[k], 'feliz'); b.setAttribute('aria-label', `Trocar mascote (${NOMES[KINDS[k]]})`); salva(); },
+  mascote: (b) => { const i = +b.dataset.i; let k = KINDS.indexOf(S.times[i].m); do k = (k + 1) % KINDS.length; while (KINDS[k] === S.times[1 - i].m); S.times[i].m = KINDS[k]; b.innerHTML = mascote(KINDS[k], 'feliz'); b.setAttribute('aria-label', tr('Trocar mascote ({0})', NOMES[KINDS[k]])); salva(); },
   modo: (b) => { S.modo = b.dataset.m; $$('.modo', app).forEach((x) => x.setAttribute('aria-pressed', x === b)); salva(); },
 };
 // As respostas valem no instante em que o dedo encosta, para os dois lados poderem tocar juntos
@@ -280,7 +280,7 @@ app.addEventListener('click', (e) => {
   Som.wake(); if (!['valendo', 'proxima', 'confirma'].includes(b.dataset.a)) Som.play('toque');
   A[b.dataset.a](b);
 });
-app.addEventListener('input', (e) => { const m = /^nome([01])$/.exec(e.target.id); if (m) { S.times[m[1]].n = e.target.value.trim() || `Igreja ${+m[1] + 1}`; salva(); } });
+app.addEventListener('input', (e) => { const m = /^nome([01])$/.exec(e.target.id); if (m) { S.times[m[1]].n = e.target.value.trim() || tr('Igreja {0}', +m[1] + 1); salva(); } });
 addEventListener('resize', () => cabe());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Q && Q.fase !== 'fim') pausa(); Som.dorme?.(); } });
 document.addEventListener('gesturestart', (e) => e.preventDefault());

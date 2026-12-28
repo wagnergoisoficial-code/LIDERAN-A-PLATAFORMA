@@ -1,17 +1,32 @@
 const { getPrismaClient } = require('../../config/database');
 const { ValidationError, NotFoundError, ConflictError, ForbiddenError } = require('../../shared/errors/AppError');
 const { notifyUsers, notifyUser } = require('../../shared/utils/notifier');
-const { perLang, tr, trKey } = require('../../shared/i18n');
+const { perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 // Campos obrigatórios do pedido e como pedi-los ao líder
 const FIELDS = {
   churchName: trKey('a igreja onde é líder'),
-  position: 'o seu cargo na igreja',
-  city: 'a cidade',
+  position: trKey('o seu cargo na igreja'),
+  city: trKey('a cidade'),
   region: trKey('a província ou o estado'),
   country: trKey('o país'),
-  phone: 'um telefone de contacto',
+  phone: trKey('um telefone de contacto'),
 };
+// Textos prontos do administrador (os mesmos do site) e o automático: ficam gravados em português e cada um
+// lê no seu idioma. O que o administrador escreveu volta como está.
+const READY_NOTES = [
+  trKey('Dados e documentos confirmados. Bem-vindo à Fourux! Você já pode criar a sua comunidade.'),
+  trKey('Tudo certo com o seu cadastro. Que Deus abençoe o seu ministério com os jovens!'),
+  trKey('Verificação concluída. Crie a comunidade e convide os jovens com o link de convite.'),
+  trKey('O documento de identificação está ilegível. Envie uma foto nítida, com todos os dados visíveis.'),
+  trKey('Falta o comprovante de liderança: envie uma carta ou credencial da igreja, assinada pelo pastor.'),
+  trKey('Os dados da igreja não conferem com os documentos. Confira o nome e a cidade da igreja e envie de novo.'),
+  trKey('O documento enviado está fora da validade. Envie um documento válido.'),
+  trKey('Não conseguimos confirmar o telefone informado. Atualize o contato e envie o pedido de novo.'),
+  trKey('A conta passou a jovem da comunidade'),
+];
+const shownNote = (note) => (READY_NOTES.includes(note) ? trData(note) : note);
+const shown = (v) => (v ? { ...v, reason: shownNote(v.reason) } : v);
 const STATUSES = ['pending', 'approved', 'rejected'];
 const DOCUMENT_SELECT = { id: true, kind: true, mimeType: true, size: true, createdAt: true };
 const clean = (value, max = 200) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -27,7 +42,7 @@ class LeaderVerificationService {
       where: { userId: user.id },
       include: { documents: { select: DOCUMENT_SELECT } },
     });
-    return { verified: user.role === 'admin' || !!user.leaderVerifiedAt, verification };
+    return { verified: user.role === 'admin' || !!user.leaderVerifiedAt, verification: shown(verification) };
   }
 
   async submit(user, body, documents) {
@@ -37,7 +52,7 @@ class LeaderVerificationService {
     const data = {};
     for (const [key, label] of Object.entries(FIELDS)) {
       data[key] = clean(body[key]);
-      if (data[key].length < 2) throw new ValidationError(tr('Indique {0}', label));
+      if (data[key].length < 2) throw new ValidationError(tr('Indique {0}', trData(label)));
     }
     data.address = clean(body.address) || null;
 
@@ -85,7 +100,7 @@ class LeaderVerificationService {
   }
 
   async list(status) {
-    return this.prisma.leaderVerification.findMany({
+    const rows = await this.prisma.leaderVerification.findMany({
       where: STATUSES.includes(status) ? { status } : {},
       include: {
         user: { select: { id: true, name: true, email: true, createdAt: true } },
@@ -93,6 +108,7 @@ class LeaderVerificationService {
       },
       orderBy: { submittedAt: 'asc' },
     });
+    return rows.map(shown);
   }
 
   async review(admin, id, { status, reason }) {
@@ -114,8 +130,8 @@ class LeaderVerificationService {
     ]);
 
     await notifyUser(verification.userId, perLang(() => (status === 'approved'
-      ? { type: 'verification_approved', title: tr('Conta de líder verificada'), body: note || tr('Já pode criar a sua comunidade.'), linkId: id, linkType: 'verification' }
-      : { type: 'verification_rejected', title: tr('Verificação recusada'), body: note, linkId: id, linkType: 'verification' })));
+      ? { type: 'verification_approved', title: tr('Conta de líder verificada'), body: shownNote(note) || tr('Já pode criar a sua comunidade.'), linkId: id, linkType: 'verification' }
+      : { type: 'verification_rejected', title: tr('Verificação recusada'), body: shownNote(note), linkId: id, linkType: 'verification' })));
 
     const admins = await this.prisma.user.findMany({ where: { role: 'admin' }, select: { id: true } });
     await notifyUsers(admins.map((a) => a.id), perLang(() => ({
@@ -125,7 +141,7 @@ class LeaderVerificationService {
       linkId: id,
       linkType: 'verification',
     })));
-    return updated;
+    return shown(updated);
   }
 }
 

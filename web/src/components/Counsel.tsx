@@ -14,7 +14,7 @@ export interface Counselor { id: string; name: string; profileImage?: string | n
 const CrisisNote = () => (
   <div className="counsel-crisis" role="note">
     <strong>{tr('É uma emergência?')}</strong>
-    <p>{tr('Em perigo agora: ligue')} <a href="tel:911">911</a>{tr('. Pensando em se machucar ou numa crise: ligue ou mande mensagem para o')} <a href="tel:988">988</a> {tr('(grátis, 24 horas). Na ligação, dá para pedir intérprete em português.')}</p>
+    <p>{trx('Em perigo agora: ligue {0}. Pensando em se machucar ou numa crise: ligue ou mande mensagem para o {1} (grátis, 24 horas). Na ligação, dá para pedir intérprete em português.', <a href="tel:911">911</a>, <a href="tel:988">988</a>)}</p>
   </div>
 );
 

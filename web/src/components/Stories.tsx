@@ -55,8 +55,8 @@ export const unlockStoryAudio = () => {
 };
 const MOODS: Record<string, string> = { adoracao: tr('Adoração'), gospel: tr('Gospel'), piano: tr('Piano'), violao: tr('Violão'), paz: tr('Paz') };
 const musicCredit = (m: StoryMusic) => (m.source === 'openverse'
-  ? tr('{0} · Jamendo', m.license === 'cc0' ? 'CC0' : 'CC BY')
-  : tr('Pixabay'));
+  ? `${m.license === 'cc0' ? 'CC0' : 'CC BY'} · Jamendo`
+  : 'Pixabay');
 const MAX_TEXT = 200;
 export const STORY_BG: Record<string, string> = {
   roxo: 'linear-gradient(160deg, #7c3aed, #db2777)',
@@ -65,13 +65,14 @@ export const STORY_BG: Record<string, string> = {
   laranja: 'linear-gradient(160deg, #ea580c, #f59e0b)',
   preto: 'linear-gradient(160deg, #111827, #374151)',
 };
+const BG_NAMES: Record<string, string> = { roxo: tr('roxo'), azul: tr('azul'), verde: tr('verde'), laranja: tr('laranja'), preto: tr('preto') };
 const firstName = (name?: string) => (name || '').trim().split(/\s+/)[0] || '';
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 export const storyAgo = (iso: string, now = Date.now()) => {
   const min = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
-  if (min < 1) return 'agora';
+  if (min < 1) return tr('agora');
   if (min < 60) return tr('{0} min', min);
-  return `${Math.floor(min / 60)} h`;
+  return tr('{0} h', Math.floor(min / 60));
 };
 const firstUnseen = (g: StoryGroup) => Math.max(0, g.items.findIndex(i => !i.seen));
 
@@ -267,7 +268,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
           </div>
           <div className="story-colors" role="radiogroup" aria-label={tr('Cor do fundo')}>
             {Object.keys(STORY_BG).map(k => (
-              <button key={k} type="button" role="radio" aria-checked={bg === k} aria-label={k} className={`story-color${bg === k ? ' is-on' : ''}`} style={{ background: STORY_BG[k] }} onClick={() => setBg(k)} />
+              <button key={k} type="button" role="radio" aria-checked={bg === k} aria-label={BG_NAMES[k]} className={`story-color${bg === k ? ' is-on' : ''}`} style={{ background: STORY_BG[k] }} onClick={() => setBg(k)} />
             ))}
           </div>
         </>
@@ -638,7 +639,7 @@ export const StoriesBar: React.FC = () => {
           <span className="story-name">{tr('Seu story')}</span>
         </div>
         {others.map(g => (
-          <button key={g.author.id} type="button" className="story-bubble" onClick={() => watch(g)} aria-label={tr('Story de {0}{1}', g.author.name, g.allSeen ? '' : ', novo')}>
+          <button key={g.author.id} type="button" className="story-bubble" onClick={() => watch(g)} aria-label={tr('Story de {0}{1}', g.author.name, g.allSeen ? '' : tr(', novo'))}>
             <span className={`story-ring${g.allSeen ? ' is-seen' : ''}`}><Avatar name={g.author.name} profileImage={g.author.profileImage} size={58} /></span>
             <span className="story-name">{firstName(g.author.name)}</span>
           </button>

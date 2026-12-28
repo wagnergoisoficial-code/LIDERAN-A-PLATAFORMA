@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
-import { BIBLE_BOOKS, BibleMark, findBook, loadChapter } from '../lib/bible';
+import { BIBLE_BOOKS, BibleMark, findBook, loadChapter, nameWithChapter } from '../lib/bible';
 import EmptyState from './EmptyState';
 import Icon from './Icon';
 import { tr } from '../lib/i18n';
@@ -81,7 +81,7 @@ const MyBible: React.FC = () => {
       <ul className="my-bible-list">
         {shown.map(m => {
           const key = `${m.book}.${m.chapter}.${m.verse}`;
-          const ref = `${findBook(m.book)?.name || m.book} ${m.chapter}:${m.verse}`;
+          const ref = `${nameWithChapter(findBook(m.book)?.name || m.book)} ${m.chapter}:${m.verse}`;
           return (
             <li key={key}>
               <button type="button" className={`my-bible-item${m.color ? ` hl-${m.color}` : ''}`}

@@ -56,7 +56,7 @@ const InviteRegister: React.FC = () => {
       const res = await api.registerByInvite(code, { ...rest, language: lang, ...(congregationId && { congregationId }), ...(por && { por }) });
       login(res.data.user, res.data.token);
       celebrate(submitRef.current);
-      UIkit.notification({ message: tr('Bem-vindo à {0}!', church?.name || tr('comunidade')), status: 'success', pos: 'top-right' });
+      UIkit.notification({ message: tr('Bem-vindo à {0}!', church?.name || tr('comunidade##convite')), status: 'success', pos: 'top-right' });
       navigate('/');
     } catch (err: any) {
       shake(formRef.current);

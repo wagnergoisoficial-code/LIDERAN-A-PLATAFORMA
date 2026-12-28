@@ -187,7 +187,7 @@ const Messages = () => {
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span className="conversation-name"><span className="truncate">{tr('Chat da comunidade')}</span></span>
                   <span className="conversation-preview" style={{ display: 'block' }}>
-                    {chatNew ? `${chatNew === 1 ? '1 mensagem nova' : tr('{0} mensagens novas', chatNew > 9 ? '9+' : chatNew)}` : tr('Grupo com todos de {0}', community.name)}
+                    {chatNew ? (chatNew === 1 ? tr('1 mensagem nova') : tr('{0} mensagens novas', chatNew > 9 ? '9+' : chatNew)) : tr('Grupo com todos de {0}', community.name)}
                   </span>
                 </span>
                 {chatNew > 0 && <span className="nav-badge" aria-hidden="true">{chatNew > 9 ? '9+' : chatNew}</span>}

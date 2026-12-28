@@ -3,7 +3,7 @@
 // cada cargo com painel abre o seu painel.
 // cargo: o painel que o cargo abre (null: só o título no perfil). Há a forma masculina e a feminina.
 // minors: o painel do Vértice não mostra dados de ninguém, por isso também vale para menores
-const { trKey } = require('../i18n');
+const { trKey, trData } = require('../i18n');
 const TITLES = {
   lider: { label: trKey('1º Líder'), cargo: null },
   vice_lider: { label: trKey('2º Líder (vice-líder)'), cargo: 'vice_lider' },
@@ -30,7 +30,8 @@ const TITLES = {
 const NONE = 'nenhum';
 const MAX_TITLES = 3;
 
-const labelOf = (key) => TITLES[key]?.label || null;
+/** O nome do cargo no idioma do pedido (em TITLES fica sempre em português). */
+const labelOf = (key) => trData(TITLES[key]?.label) || null;
 
 /** Os cargos aprovados de alguém (lista guardada em cargoTitles; contas antigas só têm cargoTitle). */
 const titlesOf = (user) => {

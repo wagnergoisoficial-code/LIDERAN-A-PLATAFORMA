@@ -7,7 +7,7 @@ import Icon from '../components/Icon';
 import { PasswordInput } from '../components/AuthLayout';
 import { LanguageSwitch } from '../components/Language';
 import { isTooYoungToSignUp, todayInput } from '../components/GuardianFields';
-import { tr, trx, lang } from '../lib/i18n';
+import { tr, trx, trData, lang } from '../lib/i18n';
 
 // Quem leu o QR sem a conta aberta: o bilhete fica guardado enquanto entra (15 minutos)
 export const PENDING_CHECKIN_KEY = 'fourux-presenca-pendente';
@@ -149,8 +149,8 @@ const CheckIn = () => {
         {state.kind === 'done' && (
           <>
             <span className="checkin-icon ok"><Icon name="check" size={40} /></span>
-            <h1>{state.created ? `Bem-vindo${firstName ? `, ${firstName}` : ''}!` : state.already ? tr('Você já estava na chamada') : tr('Presença marcada{0}!', firstName ? `, ${firstName}` : '')}</h1>
-            <p className="checkin-what">{state.title}{state.congregation ? ` · ${state.congregation}` : ''}</p>
+            <h1>{state.created ? tr('Bem-vindo{0}!', firstName ? `, ${firstName}` : '') : state.already ? tr('Você já estava na chamada') : tr('Presença marcada{0}!', firstName ? `, ${firstName}` : '')}</h1>
+            <p className="checkin-what">{trData(state.title)}{state.congregation ? ` · ${state.congregation}` : ''}</p>
             {state.points > 0 && <p className="checkin-points">{tr('+{0} pontos{1}', state.points, state.congregation ? tr(' para a {0}', state.congregation) : '')}</p>}
             <p className="muted">{state.created ? tr('A sua conta foi criada e a presença já conta.') : tr('Bom encontro. Pode guardar o celular.')}</p>
             <Link to="/" className="form-btn primary checkin-btn">{tr('Abrir a Fourux')}</Link>

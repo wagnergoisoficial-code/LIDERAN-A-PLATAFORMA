@@ -12,7 +12,7 @@ const { requireChurch, canManageChurch } = require('../../shared/utils/church.ut
 const { ValidationError, ForbiddenError, NotFoundError } = require('../../shared/errors/AppError');
 const points = require('../points/points.service');
 const { notifyUser } = require('../../shared/utils/notifier');
-const { perLang, tr, trKey } = require('../../shared/i18n');
+const { perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
 
@@ -26,8 +26,8 @@ const LEVELS = [
 ];
 const MILESTONES = [
   { count: 1, action: 'fruto_1', seal: trKey('Primeiro fruto') },
-  { count: 5, action: 'fruto_5', seal: '5 frutos dourados' },
-  { count: 10, action: 'fruto_10', seal: '10 frutos dourados' },
+  { count: 5, action: 'fruto_5', seal: trKey('5 frutos dourados') },
+  { count: 10, action: 'fruto_10', seal: trKey('10 frutos dourados') },
 ];
 const ORIGINS = ['pessoa', 'sozinho', 'familia', 'outra'];
 const ORIGIN_LABELS = { sozinho: trKey('Veio sozinho(a)'), familia: trKey('Veio com a família'), outra: trKey('Outra pessoa trouxe') };
@@ -36,14 +36,15 @@ const PERSON = { id: true, name: true, gender: true, profileImage: true, status:
 const YOUTH_ROLES = ['member', 'leader'];
 
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || tr('Alguém');
-const art = (gender) => (gender === 'feminino' ? 'a' : gender === 'masculino' ? 'o' : 'o(a)');
+const broughtTitle = (gender, name) => (gender === 'feminino' ? tr('Você trouxe a {0}?', name)
+  : gender === 'masculino' ? tr('Você trouxe o {0}?', name) : tr('Você trouxe o(a) {0}?', name));
 const person = (u) => (u ? { id: u.id, name: u.name, gender: u.gender || null, profileImage: u.profileImage || null } : null);
 
 const levelOf = (count) => {
   let i = 0;
   LEVELS.forEach((l, idx) => { if (count >= l.min) i = idx; });
   const next = LEVELS[i + 1] || null;
-  return { key: LEVELS[i].key, name: LEVELS[i].name, next: next ? { name: next.name, missing: next.min - count } : null };
+  return { key: LEVELS[i].key, name: trData(LEVELS[i].name), next: next ? { name: trData(next.name), missing: next.min - count } : null };
 };
 
 // Busca sem acentos e sem maiúsculas ("joao" encontra "João")
@@ -77,11 +78,11 @@ const repeatedReason = async (child, churchId) => {
       where: { deviceId: { in: mine }, userId: { not: child.id }, user: { churchId } },
       select: { id: true },
     });
-    if (shared) return 'mesmo aparelho de outra conta';
+    if (shared) return trKey('mesmo aparelho de outra conta');
   }
   const key = emailKey(child.email);
   const others = await prisma().user.findMany({ where: { churchId, id: { not: child.id } }, select: { email: true } });
-  if (others.some((o) => emailKey(o.email) === key)) return 'mesmo e-mail de outra conta';
+  if (others.some((o) => emailKey(o.email) === key)) return trKey('mesmo e-mail de outra conta');
   return null;
 };
 
@@ -209,7 +210,7 @@ const profile = async (viewer, userId) => {
   let root = null;
   if (rootLink?.status === 'confirmed' && rootLink.parent?.churchId === churchId) root = { type: 'pessoa', person: person(rootLink.parent) };
   else if (rootLink?.status === 'pending' && own) root = { type: 'pendente', person: person(rootLink.parent) };
-  else if (ORIGIN_LABELS[target.treeOrigin]) root = { type: target.treeOrigin, label: ORIGIN_LABELS[target.treeOrigin] };
+  else if (ORIGIN_LABELS[target.treeOrigin]) root = { type: target.treeOrigin, label: trData(ORIGIN_LABELS[target.treeOrigin]) };
   return {
     person: person(target),
     own,
@@ -220,7 +221,7 @@ const profile = async (viewer, userId) => {
     golden: goldens,
     reach: reachOf(target.id, kids),
     level: levelOf(fruits.length),
-    seals: MILESTONES.filter((m) => goldens >= m.count).map((m) => m.seal),
+    seals: MILESTONES.filter((m) => goldens >= m.count).map((m) => trData(m.seal)),
     invite: own ? await invitePath(viewer) : null,
   };
 };
@@ -269,7 +270,7 @@ const choose = async (user, { type, userId } = {}, deviceId = null) => {
   });
   await notifyUser(target.id, perLang(() => ({
     type: 'tree',
-    title: tr('Você trouxe {0} {1}?', art(me.gender), firstName(me.name)),
+    title: broughtTitle(me.gender, firstName(me.name)),
     body: tr('Responda na sua Árvore da Mocidade'),
     linkId: link.id,
     linkType: 'tree',
@@ -377,13 +378,13 @@ const onPresence = async (childId) => {
     await notifyUser(link.parentId, perLang(() => ({
       type: 'tree',
       title: tr('Fruto dourado! ✨'),
-      body: tr('{0} veio ao culto.{1}{2}', firstName(link.child.name), total ? tr(' +{0} pontos.', total) : '', mark ? tr(' Selo: {0}.', mark.seal) : ''),
+      body: tr('{0} veio ao culto.{1}{2}', firstName(link.child.name), total ? tr(' +{0} pontos.', total) : '', mark ? tr(' Selo: {0}.', trData(mark.seal)) : ''),
       linkId: link.id,
       linkType: 'tree',
       push: true,
       tag: `tree-${link.id}`,
     })));
-    return { linkId: link.id, points: total, seal: mark?.seal || null };
+    return { linkId: link.id, points: total, seal: trData(mark?.seal) || null };
   } catch (error) {
     console.error('Não foi possível dourar o fruto:', error.message);
     return null;
@@ -434,7 +435,7 @@ const church = async (user, now = new Date()) => {
     .filter((m) => !hasRoot.has(m.id) && !(kids.get(m.id) || []).length)
     .map((m) => ({
       person: person(m),
-      answer: pendingChild.has(m.id) ? tr('Aguardando confirmação') : (ORIGIN_LABELS[m.treeOrigin] || (m.treeOrigin === 'pessoa' ? tr('Aguardando confirmação') : tr('Ainda não respondeu'))),
+      answer: pendingChild.has(m.id) ? tr('Aguardando confirmação') : (trData(ORIGIN_LABELS[m.treeOrigin]) || (m.treeOrigin === 'pessoa' ? tr('Aguardando confirmação') : tr('Ainda não respondeu'))),
     }));
 
   const month = points.monthOf(now);
@@ -459,7 +460,7 @@ const church = async (user, now = new Date()) => {
     roots,
     alone,
     top,
-    blocked: blocked.map((b) => ({ id: b.id, reason: b.blockReason, child: person(b.child), parent: person(b.parent) })),
+    blocked: blocked.map((b) => ({ id: b.id, reason: trData(b.blockReason), child: person(b.child), parent: person(b.parent) })),
   };
 };
 

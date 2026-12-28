@@ -7,7 +7,10 @@ const config = require('../../config/environment');
 const { ValidationError, NotFoundError, ForbiddenError } = require('../../shared/errors/AppError');
 const { attendanceScope } = require('./congregation.service');
 const points = require('../points/points.service');
-const { tr } = require('../../shared/i18n');
+const { tr, trKey, trData } = require('../../shared/i18n');
+
+// Títulos prontos das chamadas: gravados em português e traduzidos ao mostrar, com trData
+const CALL_TITLES = [trKey('Culto de jovens'), trKey('Ensaio'), trKey('Reunião'), trKey('Encontro')];
 
 const WINDOW_MS = 30 * 1000;
 // A chamada só aceita presenças por QR perto do dia do encontro (o dia é guardado à meia-noite UTC)
@@ -16,7 +19,7 @@ const DAY_TOLERANCE_MS = 36 * 60 * 60 * 1000;
 const prisma = () => getPrismaClient();
 
 const sign = (rollCallId, window) =>
-  crypto.createHmac('sha256', tr('{0}:presenca-qr', config.jwt.secret)).update(`${rollCallId}:${window}`).digest('base64url').slice(0, 22);
+  crypto.createHmac('sha256', `${config.jwt.secret}:presenca-qr`).update(`${rollCallId}:${window}`).digest('base64url').slice(0, 22);
 
 const windowAt = (now) => Math.floor(now / WINDOW_MS);
 
@@ -37,7 +40,7 @@ const validToken = (rollCallId, token, now = Date.now()) => {
 // e confirmar (o QR já terá mudado quando terminar de entrar)
 const TICKET_MS = 15 * 60 * 1000;
 const ticketSig = (rollCallId, expiresAt) =>
-  crypto.createHmac('sha256', tr('{0}:presenca-bilhete', config.jwt.secret)).update(`${rollCallId}:${expiresAt}`).digest('base64url').slice(0, 27);
+  crypto.createHmac('sha256', `${config.jwt.secret}:presenca-bilhete`).update(`${rollCallId}:${expiresAt}`).digest('base64url').slice(0, 27);
 
 // Bilhete de 15 minutos para uma chamada (também usado pelo QR fixo da porta)
 const ticketFor = (rollCallId, now = Date.now()) => {
@@ -92,7 +95,7 @@ const qrToken = async (user, rollCallId, now = Date.now()) => {
   return {
     token: sign(call.id, window),
     expiresInMs: (window + 1) * WINDOW_MS - now,
-    title: call.title,
+    title: trData(call.title),
     congregation: call.congregation?.name || null,
     present: call.present.map((p) => p.user),
     visitors: call.visitors || [],
@@ -111,7 +114,7 @@ const checkIn = async (user, rollCallId, token, now = Date.now(), ticket = null)
   }
   if (!isNearToday(call.date, now)) throw new ValidationError(tr('Esta chamada já terminou'));
   if (call.congregationId && call.congregationId !== user.congregationId) {
-    throw new ForbiddenError(tr('Esta chamada é só da {0}. Fale com a secretaria.', call.congregation?.name || 'outra igreja'));
+    throw new ForbiddenError(tr('Esta chamada é só da {0}. Fale com a secretaria.', call.congregation?.name || tr('outra igreja')));
   }
 
   const existing = await prisma().rollCallPresence.findUnique({ where: { rollCallId_userId: { rollCallId: call.id, userId: user.id } } });
@@ -130,7 +133,7 @@ const checkIn = async (user, rollCallId, token, now = Date.now(), ticket = null)
     : await points.award({ userId: user.id, action: 'presenca', refId: call.id, day: new Date(call.date).toISOString().slice(0, 10) });
   // Árvore da Mocidade: quem trouxe esta pessoa ganha o fruto dourado (nunca faz falhar o check-in)
   if (!existing) await require('../tree/tree.service').onPresence(user.id);
-  return { title: call.title, alreadyMarked: !!existing, congregation: mine?.name || null, points: award?.points || 0 };
+  return { title: trData(call.title), alreadyMarked: !!existing, congregation: mine?.name || null, points: award?.points || 0 };
 };
 
-module.exports = { qrToken, checkIn, issueTicket, callForTicket, validToken, validTicket, ticketFor, sign, windowAt, isNearToday, WINDOW_MS };
+module.exports = { qrToken, checkIn, issueTicket, callForTicket, validToken, validTicket, ticketFor, sign, windowAt, isNearToday, WINDOW_MS, CALL_TITLES };

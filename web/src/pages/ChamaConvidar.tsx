@@ -48,7 +48,8 @@ const ChamaConvidar = () => {
           <div key={c.id} className={`flame-person${c.available ? '' : ' is-off'}`}>
             <Avatar name={c.name} profileImage={c.profileImage} size={42} />
             <span className="flame-person-name"><strong className="truncate">{c.name}</strong>{c.note && <span className="muted">{c.note}</span>}</span>
-            <button type="button" className="form-btn primary" disabled={!c.available || !!busy || c.note === 'Convite enviado'} onClick={() => invite(c)}>
+            {/* Livre e com nota = convite já enviado (o texto da nota vem no idioma da pessoa) */}
+            <button type="button" className="form-btn primary" disabled={!c.available || !!busy || !!c.note} onClick={() => invite(c)}>
               {busy === c.id ? '…' : <><Icon name="fire" size={16} /> {tr('Convidar')}</>}
             </button>
           </div>

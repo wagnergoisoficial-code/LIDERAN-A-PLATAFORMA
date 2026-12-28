@@ -70,7 +70,7 @@ const Loading = () => <div className="loading-block" role="status" aria-label={t
 const RoleTag = ({ person }: { person: Person }) => (
   <span className="tag">
     {roleLabel(person.role)}
-    {person.role === 'leader' && (person.leaderVerifiedAt ? ' · verificado' : tr(' · por verificar'))}
+    {person.role === 'leader' && (person.leaderVerifiedAt ? tr(' · verificado') : tr(' · por verificar'))}
   </span>
 );
 
@@ -139,6 +139,7 @@ const DIALOG: Record<DialogKind, { title: string; field: string; submit: string;
     hint: tr('Para quem criou conta de líder por engano. A pessoa vira jovem da comunidade escolhida e entra com o mesmo e-mail e a mesma senha. Menores de 18 anos não: a liderança cadastra com os responsáveis.'),
     placeholder: '',
   },
+  // A palavra EXCLUIR é a mesma nos dois idiomas: o servidor confere-a
   delete: {
     title: tr('Excluir conta'), field: tr('Para confirmar, digite EXCLUIR'), submit: tr('Excluir conta'), danger: true,
     hint: tr('Apaga a conta e tudo o que é dela: publicações, comentários, mensagens e pontos. Não tem volta. Se a pessoa estiver numa igreja, os pontos dela saem do placar.'),
@@ -211,7 +212,7 @@ const usePersonActions = (onChanged: () => void) => {
     try {
       if (kind === 'member') {
         await api.moderateAsAdmin(person.id, { action: 'make_member', churchId });
-        done(tr('{0} agora é jovem da {1}', person.name, churches?.find((c) => c.id === churchId)?.name || tr('comunidade')));
+        done(tr('{0} agora é jovem da {1}', person.name, churches?.find((c) => c.id === churchId)?.name || tr('comunidade##da')));
       } else if (kind === 'delete') {
         await api.deleteUserAsAdmin(person.id);
         done(tr('A conta de {0} foi excluída', person.name));
@@ -370,10 +371,10 @@ export const AdminOverview = () => {
 
       <section className="card" aria-label={tr('Números da plataforma')}>
         <div className="stat-grid">
-          <Stat label={tr('Pessoas')} value={c.people} sub={`+${c.peopleWeek} nesta semana`} />
+          <Stat label={tr('Pessoas')} value={c.people} sub={tr('+{0} nesta semana', c.peopleWeek)} />
           <Stat label={tr('Líderes')} value={c.leaders} sub={plural(c.verifiedLeaders, tr('verificado'), tr('verificados'))} />
           <Stat label={tr('Comunidades')} value={c.churches} sub={plural(c.members, tr('membro'), tr('membros'))} />
-          <Stat label={tr('Publicações')} value={c.posts} sub={`+${c.postsWeek} nesta semana`} />
+          <Stat label={tr('Publicações')} value={c.posts} sub={tr('+{0} nesta semana', c.postsWeek)} />
           <Stat label={tr('Pedidos de oração')} value={c.prayers} sub={plural(c.events, tr('encontro marcado'), tr('encontros marcados'))} />
           <Stat label={tr('Denúncias abertas')} value={c.openReports} />
         </div>

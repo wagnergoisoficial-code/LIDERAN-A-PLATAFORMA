@@ -14,7 +14,8 @@ const { getPrismaClient } = require('../../../config/database');
 const { SECTORS, canPostAs } = require('../../../shared/utils/sector.util');
 const tags = require('../../tags/tag.service');
 const { plainText } = require('../../../shared/utils/mentions');
-const { perLang, tr } = require('../../../shared/i18n');
+const { storedBirthday, postText } = require('../birthday-text');
+const { perLang, tr, trData } = require('../../../shared/i18n');
 
 
 const REACTION_TYPES = ['amen', 'praying', 'heart', 'fire', 'strong'];
@@ -38,7 +39,7 @@ class PostService {
     const sector = createPostDto.sector || null;
     if (sector) {
       const church = await getPrismaClient().church.findUnique({ where: { id: churchId }, select: { id: true, leaderID: true } });
-      if (!canPostAs(user, church, sector)) throw new ForbiddenError(tr('Só quem é do setor {0} posta em nome dele', SECTORS[sector].label));
+      if (!canPostAs(user, church, sector)) throw new ForbiddenError(tr('Só quem é do setor {0} posta em nome dele', trData(SECTORS[sector].label)));
     }
 
     const post = await this.postRepository.create({
@@ -58,7 +59,7 @@ class PostService {
 
     await notifyChurch(churchId, user.id, perLang(() => ({
       type: 'new_post',
-      title: sector ? tr('{0} publicou no feed', SECTORS[sector].label) : donation ? tr('{0} publicou uma doação', user.name) : tr('{0} publicou no feed', user.name),
+      title: sector ? tr('{0} publicou no feed', trData(SECTORS[sector].label)) : donation ? tr('{0} publicou uma doação', user.name) : tr('{0} publicou no feed', user.name),
       body: preview(post.content) || tr('Nova imagem compartilhada'),
       linkId: post.id,
       linkType: 'post',
@@ -94,7 +95,7 @@ class PostService {
         userId: member.id,
         churchId,
         year,
-        content: tr('{0} é aniversário de {1}! 🎂 Deixe sua mensagem de parabéns.', tomorrow ? tr('Amanhã') : tr('Hoje'), member.name),
+        content: storedBirthday(member.name, tomorrow),
       });
     }
   }
@@ -193,7 +194,7 @@ class PostService {
       await notifyUser(post.userId, perLang(() => ({
         type: 'reaction',
         title: tr('{0} reagiu à sua publicação', user.name),
-        body: preview(post.content) || tr('Sua imagem recebeu uma reação'),
+        body: preview(postText(post)) || tr('Sua imagem recebeu uma reação'),
         linkId: post.id,
         linkType: 'post',
       })));
