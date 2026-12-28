@@ -7,7 +7,9 @@ window.AoVivo = (K) => {
   /* ─── servidor ─── */
   const token = () => { try { return localStorage.getItem('auth_token'); } catch { return null; } };
   const lembra = (k, v) => { try { if (v === undefined) return localStorage.getItem('canaa-vivo-' + k); localStorage.setItem('canaa-vivo-' + k, v); } catch {} return null; };
+  const exemplo = window.CanaaExemplo; // só na página de demonstração: faz o papel do servidor
   const pede = async (caminho = '', corpo) => {
+    if (exemplo) return exemplo.pede(caminho, corpo);
     let r;
     try {
       r = await fetch(`/api/games/canaa${caminho}`, { method: corpo ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token() || ''}` }, ...(corpo ? { body: JSON.stringify(corpo) } : {}) });
@@ -47,25 +49,27 @@ window.AoVivo = (K) => {
   const recado = (titulo, texto, botao = '') => casca(`<div class="recado"><img src="img/jer.webp" alt=""><h2>${titulo}</h2><p>${texto}</p>${botao}</div>`);
   const abre = async () => {
     on = true;
-    if (!token()) return recado('Entre na Fourux', 'Para jogar pela sua igreja, entre na sua conta e volte aqui.', '<a class="bt" href="/">Entrar</a>');
+    if (!exemplo && !token()) return recado('Entre na Fourux', 'Para jogar pela sua igreja, entre na sua conta e volte aqui.', '<a class="bt" href="/">Entrar</a>');
     casca('<div class="recado"><p>Abrindo o mapa…</p></div>');
     try { V = await pede(); } catch (e) { return recado('Não abriu', esc(e.message), '<button class="bt" data-a="vivo">Tentar de novo</button>'); }
     if (on) mostra();
   };
   const sai = () => { if (K.ocupado) return; para(); K.inicio(); };
-  const para = () => { on = false; clearTimeout(relogio); clearInterval(tique); };
+  const para = () => { on = false; K.Guia.quieta = false; clearTimeout(relogio); clearInterval(tique); };
 
   const mostra = async () => {
     const w = V.war;
     if (!w) return vazio();
+    K.Guia.quieta = true;
     pos = w.side === 1 ? [1, 0, 2, 3] : [0, 1, 2, 3]; fim = performance.now() + w.left;
+    // Quem chega pela primeira vez vê a explicação antes de tudo, mesmo no meio da semana
+    if (!w.finished && K.Guia.falta('vivo')) { K.J = atual(); K.arena(); await K.Guia.telas('vivo', 'Ver o mapa'); if (!on) return; }
     const chave = `${w.id}:${w.last?.night || 0}`;
     if (w.last && lembra('visto') !== chave) { lembra('visto', chave); await revela(w); if (!on) return; }
-    if (w.finished) return acabou();
+    if (w.finished) { K.Guia.quieta = false; return acabou(); }
     K.J = atual(); K.arena();
     if (w.last && K.aviso) { app.querySelector('.arena').insertAdjacentHTML('beforeend', K.aviso); K.aviso = null; subiu(); }
-    else if (!w.last && !lembra('ola')) { lembra('ola', '1'); ola(); }
-    marca();
+    K.Guia.quieta = false; K.Guia.olha(); marca();
   };
   const vazio = () => {
     if (!V.leader) return recado('Ainda não começou', 'A liderança vai marcar a primeira semana de Canaã. Enquanto isso, treine sozinho.', '<button class="bt" data-a="caminho">Treinar</button>');
@@ -73,10 +77,8 @@ window.AoVivo = (K) => {
   };
   const forma = (titulo) => {
     const op = (i) => V.teams.map((t, k) => `<option value="${esc(t.id)}" ${k === i ? 'selected' : ''}>${esc(t.name)}</option>`).join(''), h = V.hours;
-    return `<div class="forma"><h2>${titulo}</h2><label>Uma igreja<select id="ta">${op(0)}</select></label><label>Contra<select id="tb">${op(1)}</select></label><label>Hora do resultado, todo dia<select id="hora">${Array.from({ length: h[1] - h[0] + 1 }, (_, i) => h[0] + i).map((x) => `<option value="${x}" ${x === 21 ? 'selected' : ''}>${x}h</option>`).join('')}</select></label><p>São 7 noites. Dois reis do computador também disputam o mapa.</p>${erro ? `<p class="erro">${esc(erro)}</p>` : ''}<button class="bt" data-a="comeca">Começar</button></div>`;
+    return `<div class="forma"><h2>${titulo}</h2><label>Uma igreja<select id="ta">${op(0)}</select></label><label>Contra<select id="tb">${op(1)}</select></label><label>Hora do resultado, todo dia<select id="hora">${Array.from({ length: h[1] - h[0] + 1 }, (_, i) => h[0] + i).map((x) => `<option value="${x}" ${x === 21 ? 'selected' : ''}>${x}h</option>`).join('')}</select></label><p>São 7 noites. Dois reis do computador também disputam o mapa.</p><p><b>Junte pelo menos 5 jovens em cada igreja.</b> Ao tocar em Começar, os jovens das duas já veem o jogo.</p>${erro ? `<p class="erro">${esc(erro)}</p>` : ''}<button class="bt" data-a="comeca">Começar</button></div>`;
   };
-  const ola = () => $('.arena').insertAdjacentHTML('beforeend', `<div class="veu" data-a="fecha"><div class="aviso abre"><div class="foto"><img src="img/jer.webp" alt=""><h2><small>7 noites</small>${esc(K.J.nomes[0])} contra ${esc(K.J.nomes[1])}</h2></div>
-    <ol class="passos"><li><b>Mande a sua companhia</b> para uma terra vizinha, ou para defender uma da sua igreja.</li><li><b>Combinem o plano.</b> Vocês veem as jogadas uns dos outros. A outra igreja, não.</li><li><b>Às ${V.war.hour}h a noite passa</b> e o mapa muda para todos.</li></ol><button class="bt" data-a="fecha">Ver o mapa</button></div></div>`);
 
   /* ─── a noite que passou ─── */
   const revela = async (w) => {
@@ -95,7 +97,7 @@ window.AoVivo = (K) => {
     app.innerHTML = `<section class="tela fim ${venceu ? 'venceu' : ''}"><div class="rola"><h1>${venceu ? 'Vitória!' : nome ? `${esc(nome)} venceu` : 'Empate'}</h1><p>${venceu ? `Quem jogou ${V.points.minNights} noites ou mais ganhou ${V.points.win} pontos para a igreja.` : nome ? `Ficou ${plural(Math.abs(j.e.lados[0].pts - j.e.lados[1].pts), 'estrela', 'estrelas')} na frente de ${esc(j.nomes[1 - troca(w.winner)])}.` : 'As duas igrejas terminaram iguais.'}${w.repeat ? ' O mapa recomeça amanhã, com todos do zero.' : ''}</p>
       <div class="barras">${p.map((x) => `<div style="--c:${K.CORES[j.m[x.s]].cor}">${escudo(j.m[x.s])}<span><b>${esc(j.nomes[x.s])}</b><i style="width:${Math.max(6, x.pts / max * 100)}%"></i></span><em>${x.pts}</em></div>`).join('')}</div>${w.side >= 0 ? K.faixaPosto(V.honor) : ''}${V.leader ? `<div class="recado">${volta(w)}<button class="bt claro" data-a="nova">Nova semana</button></div>` : ''}</div>
       <div class="pe"><button class="bt" data-a="caminho">Treinar sozinho</button><button class="bt claro" data-a="inicio">Início</button></div></section>`;
-    if (w.side >= 0) subiu();
+    if (w.side >= 0) { subiu(); setTimeout(() => K.Guia.olha('fim'), 1200); }
   };
 
   /* ─── de dia ─── */
@@ -160,5 +162,5 @@ window.AoVivo = (K) => {
     },
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && on && V?.war && !K.ocupado) atualiza(); });
-  return { painel, abre, sai, para, A };
+  return { painel, abre, sai, para, A, get V() { return V; } };
 };

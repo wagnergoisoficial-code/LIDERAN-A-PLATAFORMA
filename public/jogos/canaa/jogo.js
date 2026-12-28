@@ -2,12 +2,12 @@
 (() => {
   const R = Regras, { T } = R, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], app = $('#app');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-  const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms)), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, naFourux = location.pathname.startsWith('/jogos/');
+  const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms)), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, naFourux = location.pathname.startsWith('/jogos/'), temVivo = naFourux || !!window.CanaaExemplo;
   const IGREJAS = { leao: { nome: 'Leão', o: 'o Leão', cor: '#ff7a00', escura: '#a84a00' }, aguia: { nome: 'Águia', o: 'a Águia', cor: '#1677ff', escura: '#0b469e' }, cordeiro: { nome: 'Cordeiro', o: 'o Cordeiro', cor: '#ee1c5c', escura: '#98093a' }, peixe: { nome: 'Peixe', o: 'o Peixe', cor: '#9a3dff', escura: '#5b1aa6' } };
   const IC = {
     volta: '<path d="M15 5l-7 7l7 7"/>', som: '<path d="M4 9.500h3.500l4.500 -4v13l-4.500 -4h-3.500zM15.500 9q1.800 3 0 6M18 6.500q3.500 5.500 0 11"/>', mudo: '<path d="M4 9.500h3.500l4.500 -4v13l-4.500 -4h-3.500zM16 9.500l5 5M21 9.500l-5 5"/>',
     mao: '<path d="M7 12v-5a1.500 1.500 0 0 1 3 0v4M10 10.500v-6a1.500 1.500 0 0 1 3 0v6M13 10.500v-5a1.500 1.500 0 0 1 3 0v6M16 9a1.500 1.500 0 0 1 3 0v5q0 7 -6.500 7q-4 0 -6 -3.500l-2.800 -4.700a1.500 1.500 0 0 1 2.600 -1.500l1.700 2.200"/>',
-    muro: '<path d="M3 20v-13h3v3h3v-3h3v3h3v-3h3v3h3v10zM3 15h18M9 10v5M15 10v5M12 15v5M6 15v5M18 15v5" transform="translate(0 -1.500)"/>', fecha: '<path d="M6 6l12 12M18 6l-12 12"/>', lua: '<path d="M19 14.500a8 8 0 1 1 -8.500 -10.500a6.500 6.500 0 0 0 8.500 10.500z"/>',
+    muro: '<path d="M3 20v-13h3v3h3v-3h3v3h3v-3h3v3h3v10zM3 15h18M9 10v5M15 10v5M12 15v5M6 15v5M18 15v5" transform="translate(0 -1.500)"/>', fecha: '<path d="M6 6l12 12M18 6l-12 12"/>', lua: '<path d="M19 14.500a8 8 0 1 1 -8.500 -10.500a6.500 6.500 0 0 0 8.500 10.500z"/>', ajuda: '<path d="M8 9a4 4 0 1 1 6 3.500q-2 1.200 -2 3M12 19.500v.01"/>',
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
   const ESTRELA = 'M0 -5L1.500 -1.700L5 -1.400L2.300 0.900L3.200 4.400L0 2.500L-3.200 4.400L-2.300 0.900L-5 -1.400L-1.500 -1.700z';
@@ -35,7 +35,7 @@
     J = null; window.Vivo?.para(); Som.music(null); const tem = lembra('jogo');
     app.innerHTML = `<section class="tela capa"><div class="topo">${naFourux ? `<a class="redondo" href="/jogos" aria-label="Voltar aos jogos">${ic('volta')}</a>` : ''}<span></span>${btSom()}</div>
       <h1>Conquista<small>de</small>Canaã</h1>
-      <div class="fundo">${tem ? `<button class="bt ${naFourux ? 'claro' : ''}" data-a="continua">Continuar a batalha</button>` : ''}${naFourux ? '<button class="bt" data-a="vivo">Minha igreja, ao vivo</button>' : ''}<button class="bt ${tem || naFourux ? 'claro' : ''}" data-a="caminho">${naFourux ? 'Treinar sozinho' : tem ? 'Escolher batalha' : 'Jogar'}</button><button class="bt claro" data-a="regras">Como se joga</button></div></section>`;
+      <div class="fundo">${tem ? `<button class="bt ${temVivo ? 'claro' : ''}" data-a="continua">Continuar a batalha</button>` : ''}${temVivo ? `<button class="bt" data-a="vivo">Minha igreja, ao vivo${naFourux ? '' : '<small>exemplo</small>'}</button>` : ''}<button class="bt ${tem || temVivo ? 'claro' : ''}" data-a="caminho">${temVivo ? 'Treinar sozinho' : tem ? 'Escolher batalha' : 'Jogar'}</button><button class="bt claro" data-a="ajuda">Como se joga</button></div></section>`;
   };
   const quem = () => {
     app.innerHTML = `<section class="tela areia"><div class="topo"><button class="redondo" data-a="inicio" aria-label="Voltar">${ic('volta')}</button><h2>Sua igreja</h2>${btSom()}</div>
@@ -51,11 +51,6 @@
       <ol class="batalhas">${Niveis.map((b) => { const preso = b.n > ate; return `<li><button data-a="luta" data-n="${b.n}" ${preso ? 'disabled' : ''} class="${preso ? 'presa' : b.n === ate ? 'atual' : ''}"><img src="img/${b.foto}.webp" alt="" loading="lazy"><span><i>${b.n}</i><b>${b.nome}</b><small>${b.forca}${preso ? ', vença a anterior' : ''}</small></span><em>${[1, 2, 3].map((i) => `<svg viewBox="-6 -6 12 12" class="${(eu.estrelas[b.n] || 0) >= i ? 'sim' : ''}"><path d="${ESTRELA}"/></svg>`).join('')}</em></button></li>`; }).join('')}</ol></div></section>`;
     $('.batalhas .atual')?.scrollIntoView({ block: 'center' });
   };
-  const regras = () => {
-    app.insertAdjacentHTML('beforeend', `<div class="veu" data-a="fecha"><div class="aviso" role="dialog" aria-label="Como se joga"><h2>Como se joga</h2>
-      <ol class="passos"><li><b>De dia, você decide.</b> Toque numa terra vizinha para atacar, ou numa terra sua para defender.</li><li><b>De noite, todos jogam juntos.</b> Quem mandou mais força fica com a terra. A muralha também conta.</li><li><b>Cada terra dá estrelas por noite.</b> Quem tiver mais no fim, vence.</li></ol>
-      <p>O exército é igual para todas as igrejas. Ganha quem pensa melhor.</p><p><b>Lutar dá honra</b>, mesmo quando você perde. Com ela você sobe de Espia até General, e cada posto libera uma carta nova.</p><button class="bt" data-a="fecha">Entendi</button></div></div>`);
-  };
 
   /* ─── começar e guardar a batalha ─── */
   const comeca = (n) => {
@@ -65,10 +60,12 @@
     const e = R.nova({ terras: b.terras, casas: b.casas, dias: b.dias, regras: b.regras, seed, lados: m.map(() => ({})) });
     if (b.contra) for (let a = 1; a < m.length; a++) { e.confia[a][0] = 0; for (let c = 1; c < m.length; c++) if (a !== c) e.confia[a][c] = 3; }
     J = { n, e, m, posto: meuPosto(), ordens: [], mao: -1, cartas: [], usada: null, viu: [], planos: null, defesa: 0.5, ganhos: [], minhas: m.map(() => []) };
-    manha(true); arena(); novidade(b);
+    manha(true); arena(); primeira(() => novidade(b));
   };
+  /** Antes da primeira jogada da vida, o jogo explica como funciona. */
+  const primeira = async (depois) => { if (Guia.falta('sozinho')) await Guia.telas('sozinho', 'Jogar'); Guia.fecha(); depois?.(); Guia.olha(); };
   const guarda = () => J && lembra('jogo', { ...J, planos: null, geo: undefined });
-  const continua = () => { J = lembra('jogo'); if (!J) return caminho(); planeja(); arena(); };
+  const continua = () => { J = lembra('jogo'); if (!J) return caminho(); planeja(); arena(); primeira(); };
   /** Começo do dia: carta nova e os rivais decidem (antes de você, sem ver as suas ordens). */
   const manha = () => {
     J.ordens = []; J.usada = null; J.viu = []; J.mao = -1; sel = null; folha = '';
@@ -144,14 +141,14 @@
     app.innerHTML = `<section class="tela arena"><svg id="chao" class="camada" aria-hidden="true"><rect x="-900" y="-900" width="1200" height="2400" fill="#0c5c97"/><rect x="250" y="-900" width="1200" height="2400" fill="#a3764c"/><image href="img/mapa.webp" x="-60" y="-60" width="480" height="660"/></svg>
       <svg id="mapa" class="camada" role="group" aria-label="Mapa de Canaã"><g id="terras"></g><g id="escuro"><rect x="-900" y="-900" width="2400" height="2400"/></g><g id="luz"></g><g id="marcas"></g></svg>
       <svg id="cima" class="camada" aria-hidden="true"><g id="ordens"></g><g id="lutas"></g></svg>
-      <header class="hud"><button class="redondo" data-a="sair" aria-label="Sair da batalha">${ic('volta')}</button><div class="placar"></div>${btSom()}</header>
+      <button class="redondo hud-ajuda" data-a="ajuda" aria-label="Ajuda">${ic('ajuda')}</button><header class="hud"><button class="redondo" data-a="sair" aria-label="Sair da batalha">${ic('volta')}</button><div class="placar"></div>${btSom()}</header>
       <div class="dia"></div><div class="painel"></div></section>`;
     pinta();
   };
   const pinta = () => {
     const e = J.e; $('#terras').innerHTML = camadas(e); $('#marcas').innerHTML = marcas(e); $('#ordens').innerHTML = minhasOrdens();
     if (sel) $(`.terra[data-t=${sel}]`)?.classList.add('sel');
-    pintaPlacar(e); pintaPainel(); enquadra();
+    pintaPlacar(e); pintaPainel(); enquadra(); Guia.olha();
   };
   const pintaPlacar = (e, ganho) => {
     const max = Math.max(...e.lados.map((l) => l.pts));
@@ -234,7 +231,7 @@
   };
 
   /* ─── a noite ─── */
-  const espera = async (ms) => { for (let t = 0; t < ms && !pular; t += 30) await pausa(30); };
+  const espera = async (ms) => { for (let t = 0; t < ms && !pular; t += 30) { await pausa(30); while (Guia.on) await pausa(60); } };
   const numero = (x, y, v, cor, cls = '') => `<g class="num ${cls}" transform="translate(${x} ${y})"><g><rect x="-13" y="-10" width="26" height="20" rx="6" fill="${cor}"/><text y="6">${v}</text></g></g>`;
   const anoitece = async () => {
     if (ocupado) return; ocupado = true; pular = false; sel = null; folha = ''; J.explica = '';
@@ -248,7 +245,7 @@
     const ds = J.ordens.filter((o) => e0.terras[o.t].o === 0).length; J.defesa = J.defesa * 0.7 + 0.3 * Math.min(1, ds / 2);
     J.ordens = []; J.viu = []; pinta(); $('.arena').classList.add('noite'); Som.music('noite'); Som.play('noite');
     const painel = $('.painel'); painel.className = 'painel contando'; const diz = (h) => { painel.innerHTML = `<p class="narra">${h}</p><button class="pula" data-a="pula">Pular</button>`; };
-    diz('Anoiteceu em Canaã…'); await espera(1100);
+    diz('Anoiteceu em Canaã…'); await pausa(700); Guia.olha('noite'); await espera(400);
     // Alianças primeiro
     for (const [a, b] of r.alianca) { Som.play('alianca'); diz(`<b>${esc(nomeDe(a))}</b> e <b>${esc(nomeDe(b))}</b> deram as mãos.`); await espera(1300); }
     if (J.mao > 0 && maos[J.mao] !== 0 && !J.vivo) { const mentiu = J.recados[J.mao].diz === 0; Som.play(mentiu ? 'traicao' : 'volta'); diz(mentiu ? `<b>Traição!</b> ${esc(nomeDe(J.mao))} prometeu e não estendeu a mão.` : `${esc(nomeDe(J.mao))} não estendeu a mão para você.`); await espera(1500); }
@@ -327,7 +324,7 @@
       <div class="pe">${venceu && n < 10 ? `<button class="bt" data-a="luta" data-n="${n + 1}">Próxima batalha</button>` : ''}<button class="bt ${venceu && n < 10 ? 'claro' : ''}" data-a="luta" data-n="${n}">Jogar de novo</button><button class="bt claro" data-a="caminho">Batalhas</button></div></section>`;
     if (venceu && !calmo) $('.fim').insertAdjacentHTML('afterbegin', `<div class="festa">${Array.from({ length: 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#ff7a00', '#1677ff', '#ee1c5c', '#9a3dff', '#ffc400'][i % 5]};animation-delay:${(Math.random() * 1.6).toFixed(2)}s"></i>`).join('')}</div>`);
     J = null;
-    setTimeout(() => { const f = $('.fim .posto'); if (f) { f.outerHTML = faixaPosto(); $('.fim .honra').classList.add('soma'); } if (f && meuPosto() > eraPosto) promove(); }, 1500);
+    setTimeout(() => { const f = $('.fim .posto'); if (f) { f.outerHTML = faixaPosto(); $('.fim .honra').classList.add('soma'); } if (f && meuPosto() > eraPosto) promove(); else setTimeout(() => Guia.olha('fim'), 1100); }, 1500);
   };
   const promove = (honra = eu.honra) => {
     const p = R.POSTOS[R.posto(honra)], c = R.CARTAS[p.carta]; Som.play('conquista'); Som.play('alianca', 0.7);
@@ -337,8 +334,8 @@
   /* ─── toques ─── */
   const abre = (t) => { sel = t; folha = 'terra'; J.explica = ''; Som.play('terra'); pinta(); };
   const A = {
-    inicio, caminho: () => { J = null; Vivo?.para(); Som.music(null); caminho(); }, quem, regras, continua,
-    fecha: (b, ev) => { if (ev.target.closest('.aviso') && !ev.target.closest('.bt')) return; $('.veu')?.remove(); $('.placar')?.classList.remove('ganhou'); if (J && $('.placar')) pintaPlacar(J.e); },
+    inicio, caminho: () => { J = null; Vivo?.para(); Som.music(null); caminho(); }, quem, continua,
+    fecha: (b, ev) => { if (ev.target.closest('.aviso') && !ev.target.closest('.bt')) return; $('.veu')?.remove(); $('.placar')?.classList.remove('ganhou'); if (J && $('.placar')) pintaPlacar(J.e); Guia.olha($('.fim') ? 'fim' : ''); },
     som: (b) => { b.innerHTML = ic(Som.toggle() ? 'som' : 'mudo'); },
     escudo: (b) => { eu.nome = $('#nome').value.trim(); eu.m = b.dataset.m; $$('.escudos button').forEach((x) => x.setAttribute('aria-pressed', x === b)); },
     guarda: () => { eu.nome = $('#nome').value.trim(); eu.m ||= 'leao'; salvaEu(); caminho(); },
@@ -361,13 +358,15 @@
     const b = ev.target.closest('[data-a]'); if (!b) { if (J && !ocupado && folha && ev.target.closest('#mapa')) A.solta(); return; }
     if (b.disabled) return; const a = b.dataset.a;
     if (!['mais', 'menos', 'carta', 'alianca', 'mao', 'noite', 'noiteSim', 'som'].includes(a)) Som.play('toque');
-    (A[a] || Vivo?.A[a])?.(b, ev);
+    (A[a] || Guia.A[a] || Vivo?.A[a])?.(b, ev);
   });
   addEventListener('resize', enquadra);
   document.addEventListener('visibilitychange', () => { if (document.hidden) Som.dorme(); });
   // O que a versão ao vivo (aovivo.js) usa desta tela
-  const Vivo = window.AoVivo?.({ R, T, app, $, esc, plural, ic, est, escudo, comps: null, faixaPosto, promove, btSom, pausa, contaDe, forca, licao, lista, ESTRELA, CORES: IGREJAS, inicio, arena, pinta, pintaPainel, pintaPlacar, passa, nomeDe, corDe,
-    get J() { return J; }, set J(x) { J = x; sel = null; folha = ''; }, get ocupado() { return ocupado; }, get sel() { return sel; }, fecha: () => { sel = null; folha = ''; }, folha: (f) => { sel = null; folha = f; Som.play('toque'); pinta(); }, atualiza: (j) => { J = j; if (!ocupado && $('#mapa')) pinta(); }, get honra() { return eu.honra; } });
+  const K = { eu, lembra, temVivo, seta, numero, livres, get folhaAberta() { return folha; }, R, T, app, $, esc, plural, ic, est, escudo, comps: null, faixaPosto, promove, btSom, pausa, contaDe, forca, licao, lista, ESTRELA, CORES: IGREJAS, inicio, arena, pinta, pintaPainel, pintaPlacar, passa, nomeDe, corDe,
+    get J() { return J; }, set J(x) { J = x; sel = null; folha = ''; }, get ocupado() { return ocupado; }, get sel() { return sel; }, fecha: () => { sel = null; folha = ''; }, folha: (f) => { sel = null; folha = f; Som.play('toque'); pinta(); }, atualiza: (j) => { J = j; if (!ocupado && $('#mapa')) pinta(); }, get honra() { return eu.honra; } };
+  const Guia = window.AoGuia(K); K.Guia = Guia;
+  const Vivo = window.AoVivo?.(K);
   window.Vivo = Vivo;
   window.__canaa = { get J() { return J; }, eu, comeca, anoitece, abre };
   // Quando a página se atualiza sozinha no meio da batalha, volta para onde estava
