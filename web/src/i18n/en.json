@@ -2372,5 +2372,11 @@
   "Zerar agora": "Reset now",
   "Zerar os pontos": "Reset points",
   "Zerar todos os pontos?": "Reset all points?",
-  "Zero no mês": "Zero this month"
+  "Zero no mês": "Zero this month",
+  "Valeu pela sinceridade! +{0} pontos": "Thanks for being honest! +{0} points",
+  "Você tentou. Valeu pela sinceridade!": "You tried. Thanks for being honest!",
+  "Tentei, mas não consegui (+{0})": "I tried, but didn't make it (+{0})",
+  "tentou": "tried",
+  "tentaram": "tried",
+  "Tentou, mas não conseguiu": "Tried, but didn't make it"
 }

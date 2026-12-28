@@ -716,7 +716,7 @@ export const api = {
   // Desafio do dia (6h às 21h)
   getChallenge: () => request('/engage/challenge'),
   startChallenge: () => request('/engage/challenge/start', { method: 'POST' }),
-  completeChallenge: (note?: string) => request('/engage/challenge/complete', { method: 'POST', body: JSON.stringify({ note }) }),
+  completeChallenge: (note?: string, tried?: boolean) => request('/engage/challenge/complete', { method: 'POST', body: JSON.stringify({ note, tried: tried || undefined }) }),
   getScheduledChallenges: () => request('/engage/challenge/scheduled'),
   scheduleChallenge: (data: { day: string; kind: string; title: string; text?: string; minutes?: number | null }) =>
     request('/engage/challenge', { method: 'POST', body: JSON.stringify(data) }),

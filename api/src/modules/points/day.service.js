@@ -12,7 +12,7 @@ const KEEP_DAYS = 7; // dá para ver o dia de hoje e os 6 anteriores
 
 // O que dá para fazer todo dia (o que não foi feito aparece em "Faltou")
 const DAILY = [
-  { key: 'desafio', actions: ['desafio'], label: trKey('Desafio do dia') },
+  { key: 'desafio', actions: ['desafio', 'desafio_tentei'], label: trKey('Desafio do dia') },
   { key: 'biblia', actions: ['biblia'], label: trKey('Ler a Bíblia') },
   { key: 'pergunta', actions: ['pergunta'], label: trKey('Responder a pergunta do dia') },
   { key: 'publicacao', actions: ['publicacao'], label: trKey('Publicar no feed') },

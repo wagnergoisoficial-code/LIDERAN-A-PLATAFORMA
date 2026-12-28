@@ -12,6 +12,7 @@ interface Challenge {
   day: string; phase: 'cedo' | 'aberto' | 'encerrado'; opensAt: string; closesAt: string; points: number;
   id?: string; kind?: 'livre' | 'mensagem' | 'oracao' | 'biblia'; kindLabel?: string; title?: string; text?: string | null; minutes?: number | null;
   canTake?: boolean; done?: boolean; note?: string | null; startedAt?: string | null; doneCount?: number; streak?: number;
+  tried?: boolean; canTry?: boolean; triedPoints?: number; triedCount?: number;
   target?: { id: string; name: string; profileImage?: string | null; congregation?: string | null } | null;
 }
 
@@ -63,7 +64,7 @@ export const ChallengeCard: React.FC = () => {
       setC(res.data);
       if (res.data?.gained) {
         announcePoints();
-        notify(tr('Desafio cumprido! +{0} pontos 🔥', res.data.gained), 'success');
+        notify(res.data.tried ? tr('Valeu pela sinceridade! +{0} pontos', res.data.gained) : tr('Desafio cumprido! +{0} pontos 🔥', res.data.gained), 'success');
       }
     } catch (err: any) {
       notify(err.message || tr('Não deu certo. Tente de novo.'));
@@ -105,7 +106,9 @@ export const ChallengeCard: React.FC = () => {
 
       {c.done ? (
         <div className="challenge-done">
-          <p><Icon name="check" size={20} /> <strong>{tr('Desafio cumprido!')}</strong> {tr('+{0} pontos', c.points)}</p>
+          {c.tried
+            ? <p><Icon name="check" size={20} /> <strong>{tr('Você tentou. Valeu pela sinceridade!')}</strong> {tr('+{0} pontos', c.triedPoints ?? 10)}</p>
+            : <p><Icon name="check" size={20} /> <strong>{tr('Desafio cumprido!')}</strong> {tr('+{0} pontos', c.points)}</p>}
           {!!c.streak && c.streak > 1 && <p className="challenge-streak">{trx('🔥 {0} dias seguidos{1}', c.streak, c.streak % 7 ? tr(' · faltam {0} para o bônus', 7 - (c.streak % 7)) : '')}</p>}
           {c.note && <p className="challenge-note">“{c.note}”</p>}
         </div>
@@ -145,12 +148,19 @@ export const ChallengeCard: React.FC = () => {
             onClick={() => run(() => api.completeChallenge(c.kind === 'livre' ? note.trim() : undefined))}>
             {busy ? tr('Conferindo…') : c.kind === 'mensagem' ? tr('Já mandei') : c.kind === 'biblia' ? tr('Já li') : tr('Cumpri o desafio')}
           </button>}
+          {c.canTry && c.kind === 'livre' && (
+            <button type="button" className="challenge-btn is-light challenge-try" disabled={busy || note.trim().length < 5}
+              onClick={() => run(() => api.completeChallenge(note.trim(), true))}>
+              {tr('Tentei, mas não consegui (+{0})', c.triedPoints ?? 10)}
+            </button>
+          )}
         </>
       )}
 
       <p className="challenge-foot">
         {!closed && !c.done && <span><Icon name="clock" size={14} /> {trx('Termina às 21h · faltam {0}', left(c.closesAt, now))}</span>}
         {!!c.doneCount && <span>{c.doneCount} {c.doneCount === 1 ? tr('jovem já cumpriu') : tr('jovens já cumpriram')}</span>}
+        {!!c.triedCount && <span>{c.triedCount} {c.triedCount === 1 ? tr('tentou') : tr('tentaram')}</span>}
       </p>
     </section>
   );

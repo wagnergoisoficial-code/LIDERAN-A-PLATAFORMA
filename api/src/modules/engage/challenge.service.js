@@ -147,13 +147,14 @@ const today = async (user, now = new Date()) => {
   if (!user?.churchId) return null;
   const day = points.dayOf(now);
   const phase = phaseOf(now);
-  const base = { day, phase, opensAt: atHour(day, OPENS), closesAt: atHour(day, CLOSES), points: points.RULES.desafio.points };
+  const base = { day, phase, opensAt: atHour(day, OPENS), closesAt: atHour(day, CLOSES), points: points.RULES.desafio.points, triedPoints: points.RULES.desafio_tentei.points };
   if (phase === 'cedo') return base;
   const challenge = await ensureChallenge(user.churchId, day);
   const entry = canTake(user) ? await entryOf(challenge, user) : null;
-  const [target, doneCount, streak] = await Promise.all([
+  const [target, doneCount, triedCount, streak] = await Promise.all([
     entry?.targetId ? prisma().user.findUnique({ where: { id: entry.targetId }, select: { ...PERSON, congregation: { select: { name: true } } } }) : null,
-    prisma().dailyChallengeEntry.count({ where: { challengeId: challenge.id, doneAt: { not: null } } }),
+    prisma().dailyChallengeEntry.count({ where: { challengeId: challenge.id, doneAt: { not: null }, tried: { not: true } } }),
+    prisma().dailyChallengeEntry.count({ where: { challengeId: challenge.id, doneAt: { not: null }, tried: true } }),
     entry ? streakOf(user.id, day) : 0,
   ]);
   return {
@@ -165,11 +166,14 @@ const today = async (user, now = new Date()) => {
     minutes: challenge.minutes,
     canTake: !!entry,
     done: !!entry?.doneAt,
+    tried: !!entry?.tried,
+    canTry: challenge.kind === 'livre',
     doneAt: entry?.doneAt || null,
     note: entry?.note || null,
     startedAt: entry?.startedAt || null,
     target: target ? { id: target.id, name: target.name, profileImage: target.profileImage, congregation: target.congregation?.name || null } : null,
     doneCount,
+    triedCount,
     streak,
   };
 };
@@ -201,10 +205,14 @@ const cleanNote = (value, required) => {
   return text || null;
 };
 
-/** Cumpri: confere o que dá para conferir e dá os pontos (uma vez por dia). */
-const complete = async (user, { note } = {}, now = new Date()) => {
+/** Cumpri: confere o que dá para conferir e dá os pontos (uma vez por dia).
+ *  tried: "Tentei, mas não consegui" (só no desafio livre, que a Fourux não confere): vale menos pontos,
+ *  para a sinceridade também contar e ninguém precisar marcar "Cumpri" sem ter cumprido. */
+const complete = async (user, { note, tried } = {}, now = new Date()) => {
   const { challenge, entry } = await openEntry(user, now);
   if (entry.doneAt) return today(user, now);
+  const honest = tried === true;
+  if (honest && challenge.kind !== 'livre') throw new ValidationError(tr('Este desafio a Fourux confere sozinha: ele vale quando você cumprir'));
   const day = challenge.day;
   const since = atHour(day, OPENS);
 
@@ -226,10 +234,10 @@ const complete = async (user, { note } = {}, now = new Date()) => {
   }
   const text = cleanNote(note, challenge.kind === 'livre');
 
-  const { count } = await prisma().dailyChallengeEntry.updateMany({ where: { id: entry.id, doneAt: null }, data: { doneAt: now, note: text } });
+  const { count } = await prisma().dailyChallengeEntry.updateMany({ where: { id: entry.id, doneAt: null }, data: { doneAt: now, note: text, tried: honest } });
   let gained = 0;
   if (count) {
-    gained += (await points.award({ userId: user.id, action: 'desafio', refId: challenge.id, day, now }))?.points || 0;
+    gained += (await points.award({ userId: user.id, action: honest ? 'desafio_tentei' : 'desafio', refId: challenge.id, day, now }))?.points || 0;
     const streak = await streakOf(user.id, day);
     if (streak > 0 && streak % 7 === 0) {
       gained += (await points.award({ userId: user.id, action: 'desafio_7', refId: `${user.id}:${day}`, day, now }))?.points || 0;
@@ -266,7 +274,7 @@ const scheduled = async (user, now = new Date()) => {
   });
   const doneToday = await prisma().dailyChallengeEntry.findMany({
     where: { challengeId: current.id, doneAt: { not: null } },
-    select: { doneAt: true, note: true, user: { select: { ...PERSON, congregation: { select: { name: true } } } } },
+    select: { doneAt: true, note: true, tried: true, user: { select: { ...PERSON, congregation: { select: { name: true } } } } },
     orderBy: { doneAt: 'asc' },
     take: 300,
   });
@@ -275,7 +283,7 @@ const scheduled = async (user, now = new Date()) => {
     kinds: KINDS.map((k) => ({ value: k, label: kindLabel(k) })),
     challenges: list.map(formatManaged),
     doneToday: doneToday.filter((e) => e.user).map((e) => ({
-      id: e.user.id, name: e.user.name, profileImage: e.user.profileImage, congregation: e.user.congregation?.name || null, doneAt: e.doneAt, note: e.note,
+      id: e.user.id, name: e.user.name, profileImage: e.user.profileImage, congregation: e.user.congregation?.name || null, doneAt: e.doneAt, note: e.note, tried: !!e.tried,
     })),
   };
 };

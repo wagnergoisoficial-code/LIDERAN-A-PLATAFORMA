@@ -1149,6 +1149,7 @@ model DailyChallengeEntry {
   startedAt      DateTime?
   doneAt         DateTime?
   note           String?   // "Como foi?"
+  tried          Boolean   @default(false) // "Tentei, mas não consegui" (só nos desafios que a Fourux não confere)
   congregationId String?
   createdAt      DateTime  @default(now())
 

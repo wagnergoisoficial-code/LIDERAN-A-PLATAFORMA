@@ -9,7 +9,7 @@ import { tr, trx, LOCALE } from '../../lib/i18n';
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
 interface Managed { id: string; day: string; kind: string; kindLabel: string; title: string; text: string | null; minutes: number | null; isAuto: boolean; done: number }
-interface Done { id: string; name: string; profileImage?: string | null; congregation: string | null; doneAt: string; note: string | null }
+interface Done { id: string; name: string; profileImage?: string | null; congregation: string | null; doneAt: string; note: string | null; tried?: boolean }
 interface Data { today: string; kinds: { value: string; label: string }[]; challenges: Managed[]; doneToday: Done[] }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -78,6 +78,7 @@ const VerticeChallenge = () => {
                     <Avatar name={d.name} profileImage={d.profileImage} size={34} />
                     <span>
                       <strong>{d.name}</strong>{d.congregation && <span className="muted"> · {d.congregation}</span>}
+                      {d.tried && <span className="challenge-admin-tried">{tr('Tentou, mas não conseguiu')}</span>}
                       {d.note && <span className="challenge-admin-note">“{d.note}”</span>}
                     </span>
                   </li>

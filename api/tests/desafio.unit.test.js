@@ -182,3 +182,34 @@ test('avisos: às 7h para todos (uma vez) e às 18h só para quem não cumpriu',
   expect(notifyUsers.mock.calls[1][0].sort()).toEqual(['bia', 'caio', 'lider']);
   expect(notifyUsers.mock.calls[1][1].title).toContain('Faltam 3 horas');
 });
+
+// "Tentei, mas não consegui": 10 pontos, só no desafio livre (que a Fourux não confere)
+test('livre: "Tentei, mas não consegui" dá 10 pontos, uma vez, e aparece para a liderança', async () => {
+  set('2026-12-23', { kind: 'livre', title: 'Um dia sem reclamar' });
+  expect(await challenge.today(ana, at(8))).toMatchObject({ canTry: true, triedPoints: 10, tried: false });
+  await expect(challenge.complete(ana, { note: 'ok', tried: true }, at(20))).rejects.toThrow('como foi');
+  const r = await challenge.complete(ana, { note: 'Tentei, mas reclamei do trânsito', tried: true }, at(20));
+  expect(r).toMatchObject({ done: true, tried: true, gained: 10, doneCount: 0, triedCount: 1, streak: 1 });
+  expect(points.award).toHaveBeenCalledWith(expect.objectContaining({ userId: 'ana', action: 'desafio_tentei' }));
+  // depois de tentar, não dá para marcar "Cumpri" no mesmo dia
+  await challenge.complete(ana, { note: 'agora consegui sim' }, at(20, 30));
+  expect(points.award).toHaveBeenCalledTimes(1);
+  // quem cumpriu continua com 30
+  const b = await challenge.complete(bia, { note: 'Consegui o dia todo' }, at(20));
+  expect(b).toMatchObject({ tried: false, gained: 30, doneCount: 1, triedCount: 1 });
+  const painel = await challenge.scheduled(lider, at(20, 40));
+  expect(painel.doneToday.map((d) => [d.id, d.tried])).toEqual([['ana', true], ['bia', false]]);
+});
+
+test('nos desafios que a Fourux confere sozinha não existe "tentei"', async () => {
+  set('2026-12-23', { kind: 'biblia', title: 'Leia um capítulo' });
+  expect((await challenge.today(ana, at(8))).canTry).toBe(false);
+  await expect(challenge.complete(ana, { tried: true }, at(9))).rejects.toThrow('confere sozinha');
+  expect(points.award).not.toHaveBeenCalled();
+});
+
+test('a regra de 10 pontos divide o limite do dia com a de 30 e conta no Meu dia', () => {
+  const real = jest.requireActual('../src/modules/points/points.service');
+  expect(real.RULES.desafio_tentei).toMatchObject({ points: 10, cap: 1, group: 'desafio' });
+  expect(require('fs').readFileSync(require.resolve('../src/modules/points/day.service.js'), 'utf8')).toContain("actions: ['desafio', 'desafio_tentei']");
+});
