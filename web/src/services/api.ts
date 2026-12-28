@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 /**
  * API Service following the Youth Church Portal integration guide
  */
@@ -12,14 +13,14 @@ const getHeaders = () => {
   const token = localStorage.getItem(TOKEN_KEY);
   return {
     'Content-Type': 'application/json',
-    ...(token && { 'Authorization': `Bearer ${token}` })
+    ...(token && { 'Authorization': tr('Bearer {0}', token) })
   };
 };
 
 const getHeadersWithoutContentType = () => {
   const token = localStorage.getItem(TOKEN_KEY);
   return {
-    ...(token && { 'Authorization': `Bearer ${token}` })
+    ...(token && { 'Authorization': tr('Bearer {0}', token) })
   };
 };
 
@@ -50,7 +51,7 @@ const handleResponse = async (response: Response) => {
     if (response.status === 401 && localStorage.getItem(TOKEN_KEY)) endSession();
     if (response.status === 403 && data?.code === 'ACCOUNT_RESTRICTED' && localStorage.getItem(TOKEN_KEY)) endSession(data.message);
     throw {
-      message: data?.message || data?.error || 'Ocorreu um erro na requisição',
+      message: data?.message || data?.error || tr('Ocorreu um erro na requisição'),
       statusCode: response.status,
       data
     };
@@ -76,7 +77,7 @@ const withDevice = (init: RequestInit = {}): RequestInit => ({ ...init, headers:
 
 const request = (path: string, init: RequestInit = {}) =>
   fetch(`${BASE_URL}${path}`, { headers: getHeaders(), ...init })
-    .catch(() => { throw { message: 'Não foi possível conectar ao servidor', statusCode: 0 }; })
+    .catch(() => { throw { message: tr('Não foi possível conectar ao servidor'), statusCode: 0 }; })
     .then(handleResponse)
     .then((data) => {
       // Ação feita (publicar, comentar, votar…): o aviso de pontos confere se o total subiu
@@ -561,7 +562,7 @@ export const api = {
   // Os documentos são privados: vêm com o token e abrem como ficheiro local
   getVerificationDocument: async (id: string) => {
     const res = await fetch(`${BASE_URL}/leader-verification/documents/${id}`, { headers: getHeadersWithoutContentType() });
-    if (!res.ok) throw new Error('Não foi possível abrir o documento');
+    if (!res.ok) throw new Error(tr('Não foi possível abrir o documento'));
     return res.blob();
   },
 
@@ -595,7 +596,7 @@ export const api = {
   deleteDocument: (id: string) => request(`/panel/documents/${id}`, { method: 'DELETE' }),
   getDocumentFile: async (id: string) => {
     const res = await fetch(`${BASE_URL}/panel/documents/${id}/file`, { headers: getHeadersWithoutContentType() });
-    if (!res.ok) throw new Error('Não foi possível abrir o arquivo');
+    if (!res.ok) throw new Error(tr('Não foi possível abrir o arquivo'));
     return res.blob();
   },
   // Doações pela app: todos veem; a tesouraria configura (o QR vai como imagem)

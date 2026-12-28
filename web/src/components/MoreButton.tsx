@@ -6,6 +6,7 @@ import Icon from './Icon';
 import Modal from './Modal';
 import { PropheticDialog } from './Prophetic';
 import { CounselDialog, Counselor } from './Counsel';
+import { tr } from '../lib/i18n';
 
 // Botão "⋯ Mais" no topo: tudo o que for novo entra aqui, em vez de lotar o feed.
 type Open = null | 'menu' | 'prophetic' | 'counsel';
@@ -28,7 +29,7 @@ const MoreButton: React.FC = () => {
 
   return (
     <>
-      <button type="button" className={`icon-btn more-btn${open === 'menu' ? ' is-active' : ''}`} aria-label="Mais" title="Mais" aria-haspopup="dialog" onClick={() => setOpen('menu')}>
+      <button type="button" className={`icon-btn more-btn${open === 'menu' ? ' is-active' : ''}`} aria-label={tr('Mais')} title={tr('Mais')} aria-haspopup="dialog" onClick={() => setOpen('menu')}>
         {/* Três risquinhos grossos (☰): bem visível no topo */}
         <svg className="more-bars" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
           <rect x="3" y="5" width="20" height="3.4" rx="1.7" fill="currentColor" />
@@ -38,21 +39,21 @@ const MoreButton: React.FC = () => {
       </button>
 
       {open === 'menu' && (
-        <Modal title="Mais" onClose={() => setOpen(null)} width={460}>
+        <Modal title={tr('Mais')} onClose={() => setOpen(null)} width={460}>
           <ul className="more-grid">
             <li>
               <button type="button" className="more-tile is-games" onClick={() => { setOpen(null); navigate('/jogos'); }}>
                 <span className="more-tile-icon" aria-hidden="true"><Icon name="gamepad" size={24} /></span>
-                <strong>Jogos</strong>
-                <span>Jogue e ganhe pontos para a sua igreja</span>
+                <strong>{tr('Jogos')}</strong>
+                <span>{tr('Jogue e ganhe pontos para a sua igreja')}</span>
               </button>
             </li>
             {user?.role !== 'admin' && (
               <li>
                 <button type="button" className="more-tile is-prophetic" onClick={() => setOpen('prophetic')}>
                   <span className="more-tile-icon" aria-hidden="true"><Icon name="sparkles" size={24} /></span>
-                  <strong>Palavra profética</strong>
-                  <span>Envie uma palavra para alguém</span>
+                  <strong>{tr('Palavra profética')}</strong>
+                  <span>{tr('Envie uma palavra para alguém')}</span>
                 </button>
               </li>
             )}
@@ -61,8 +62,8 @@ const MoreButton: React.FC = () => {
                 <button type="button" className="more-tile is-counsel" disabled={!counselors}
                   onClick={() => (counselReady ? setOpen('counsel') : (setOpen(null), navigate('/painel/lideranca/conselheiros')))}>
                   <span className="more-tile-icon" aria-hidden="true"><Icon name="chat" size={24} /></span>
-                  <strong>Precisa conversar?</strong>
-                  <span>{counselReady || !counselors ? 'Fale no privado com a liderança' : 'Cadastre quem atende'}</span>
+                  <strong>{tr('Precisa conversar?')}</strong>
+                  <span>{counselReady || !counselors ? tr('Fale no privado com a liderança') : tr('Cadastre quem atende')}</span>
                 </button>
               </li>
             )}

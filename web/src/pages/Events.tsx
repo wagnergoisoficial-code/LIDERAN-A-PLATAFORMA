@@ -14,6 +14,7 @@ import MoreMenu from '../components/MoreMenu';
 import { EventFormModal } from '../components/EventForm';
 import { CommunityTabs } from '../components/SectionTabs';
 import { announceFeedChange } from '../lib/community';
+import { tr, LOCALE } from '../lib/i18n';
 
 interface Attendee { id: string; name: string; profileImage?: string; }
 interface Event {
@@ -25,7 +26,7 @@ interface Event {
 }
 
 const byStartDate = (a: Event, b: Event) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
-const RSVP_LABELS = { going: 'Vou', maybe: 'Talvez', not_going: 'Não vou' } as const;
+const RSVP_LABELS = { going: tr('Vou'), maybe: tr('Talvez'), not_going: tr('Não vou') } as const;
 
 const Events: React.FC = () => {
   const { user } = useAuth();
@@ -58,18 +59,18 @@ const Events: React.FC = () => {
       const res = await api.rsvpEvent(eventId, status);
       if (res.success && res.data) setEvents(prev => prev.map(e => e.id === eventId ? res.data : e));
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível responder', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível responder'), status: 'danger', pos: 'top-right' });
     }
   };
 
   const handleDelete = async (eventId: string) => {
-    if (!confirm('Excluir este encontro?')) return;
+    if (!confirm(tr('Excluir este encontro?'))) return;
     try {
       await api.deleteEvent(eventId);
       setEvents(prev => prev.filter(e => e.id !== eventId));
-      UIkit.notification({ message: 'Encontro excluído', status: 'success', pos: 'top-right' });
+      UIkit.notification({ message: tr('Encontro excluído'), status: 'success', pos: 'top-right' });
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível excluir', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível excluir'), status: 'danger', pos: 'top-right' });
     }
   };
 
@@ -91,17 +92,17 @@ const Events: React.FC = () => {
     <div className="page is-medium">
       <CommunityTabs />
       <PageHeader
-        title="Agenda"
-        subtitle="Encontros e atividades da comunidade"
+        title={tr('Agenda')}
+        subtitle={tr('Encontros e atividades da comunidade')}
         actions={isLeader && (
           <button type="button" className="uk-button uk-button-primary" onClick={openCreate}>
-            <Icon name="plus" size={18} /> Novo encontro
+            <Icon name="plus" size={18} /> {tr('Novo encontro')}
           </button>
         )}
       />
 
       {loading ? (
-        <div className="loading-block" role="status" aria-label="Carregando a agenda"><span uk-spinner="ratio: 1"></span></div>
+        <div className="loading-block" role="status" aria-label={tr('Carregando a agenda')}><span uk-spinner="ratio: 1"></span></div>
       ) : (
         <>
           <MonthCalendar events={events} selected={selectedDay} onSelect={setSelectedDay} />
@@ -110,9 +111,9 @@ const Events: React.FC = () => {
             <section className="section" aria-live="polite">
               <div className="section-head">
                 <h2 className="list-label">
-                  {new Date(`${selectedDay}T00:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  {new Date(`${selectedDay}T00:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}
                 </h2>
-                <button type="button" className="link-btn" onClick={() => setSelectedDay(null)}>Ver todos</button>
+                <button type="button" className="link-btn" onClick={() => setSelectedDay(null)}>{tr('Ver todos')}</button>
               </div>
               {list(ofDay)}
             </section>
@@ -120,13 +121,13 @@ const Events: React.FC = () => {
             <>
               {upcoming.length > 0 && (
                 <section className="section">
-                  <h2 className="list-label">Próximos</h2>
+                  <h2 className="list-label">{tr('Próximos')}</h2>
                   {list(upcoming)}
                 </section>
               )}
               {past.length > 0 && (
                 <section className="section">
-                  <h2 className="list-label">Já aconteceram</h2>
+                  <h2 className="list-label">{tr('Já aconteceram')}</h2>
                   {list(past)}
                 </section>
               )}
@@ -135,8 +136,8 @@ const Events: React.FC = () => {
 
           {events.length === 0 && (
             <div className="card">
-              <EmptyState icon="calendar" title="Ainda não há encontros" text={isLeader ? 'Marque o primeiro encontro da comunidade.' : 'Os encontros da comunidade aparecem aqui.'}
-                action={isLeader && <button type="button" className="uk-button uk-button-primary" onClick={openCreate}>Novo encontro</button>} />
+              <EmptyState icon="calendar" title={tr('Ainda não há encontros')} text={isLeader ? tr('Marque o primeiro encontro da comunidade.') : tr('Os encontros da comunidade aparecem aqui.')}
+                action={isLeader && <button type="button" className="uk-button uk-button-primary" onClick={openCreate}>{tr('Novo encontro')}</button>} />
             </div>
           )}
         </>
@@ -165,9 +166,9 @@ const EventRow: React.FC<EventRowProps> = ({ event, canManage, past, onRsvp, onD
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
         <h3 id={`event-${event.id}`} className="event-title">{event.title}</h3>
         {canManage && (
-          <MoreMenu label={`Opções de ${event.title}`} actions={[
-            { label: 'Editar', icon: 'pencil', onSelect: () => onEdit(event) },
-            { label: 'Excluir', icon: 'trash', danger: true, onSelect: () => onDelete(event.id) },
+          <MoreMenu label={tr('Opções de {0}', event.title)} actions={[
+            { label: tr('Editar'), icon: 'pencil', onSelect: () => onEdit(event) },
+            { label: tr('Excluir'), icon: 'trash', danger: true, onSelect: () => onDelete(event.id) },
           ]} />
         )}
       </div>
@@ -179,11 +180,11 @@ const EventRow: React.FC<EventRowProps> = ({ event, canManage, past, onRsvp, onD
 
       <div className="event-foot">
         <span className="event-count">
-          <strong><AnimatedNumber value={event.goingCount} /></strong> {event.goingCount === 1 ? 'confirmado' : 'confirmados'}
-          {event.maybeCount > 0 && <> · <strong><AnimatedNumber value={event.maybeCount} /></strong> talvez</>}
+          <strong><AnimatedNumber value={event.goingCount} /></strong> {event.goingCount === 1 ? tr('confirmado') : tr('confirmados')}
+          {event.maybeCount > 0 && <> · <strong><AnimatedNumber value={event.maybeCount} /></strong> {tr('talvez')}</>}
         </span>
         {!past && (
-          <div className="segmented" role="group" aria-label={`Presença em ${event.title}`}>
+          <div className="segmented" role="group" aria-label={tr('Presença em {0}', event.title)}>
             {(Object.keys(RSVP_LABELS) as (keyof typeof RSVP_LABELS)[]).map(s => {
               const isActive = event.myStatus === s;
               return (

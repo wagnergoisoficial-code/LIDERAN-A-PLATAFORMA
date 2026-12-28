@@ -4,6 +4,7 @@ import { Composer } from '../../components/Composer';
 import PageHeader from '../../components/PageHeader';
 import Icon from '../../components/Icon';
 import { SECTORS, Sector } from '../../lib/sectors';
+import { tr, trx } from '../../lib/i18n';
 
 /** Postar no feed em nome do setor (Liderança, Secretaria, Vértice, Projeto Ester), de dentro do painel. */
 const SectorPost: React.FC<{ sector: Sector }> = ({ sector }) => {
@@ -11,9 +12,9 @@ const SectorPost: React.FC<{ sector: Sector }> = ({ sector }) => {
   const [done, setDone] = useState(0);
   return (
     <div>
-      <PageHeader title="Postar no feed" subtitle={`O post aparece no feed com o nome ${sector === 'ester' ? 'do' : 'da'} ${info.label} em destaque e o seu nome por baixo. Post de setor não conta pontos.`} />
+      <PageHeader title={tr('Postar no feed')} subtitle={tr('O post aparece no feed com o nome {0} {1} em destaque e o seu nome por baixo. Post de setor não conta pontos.', sector === 'ester' ? tr('do') : tr('da'), info.label)} />
       {done > 0 && (
-        <p className="sector-done" role="status"><Icon name="check" size={18} /> Publicado no feed. <Link to="/">Ver no feed</Link></p>
+        <p className="sector-done" role="status"><Icon name="check" size={18} /> {trx('Publicado no feed. {0}', <Link to="/">{tr('Ver no feed')}</Link>)}</p>
       )}
       <div className="card sector-composer">
         {/* key: depois de publicar, o formulário volta limpo */}

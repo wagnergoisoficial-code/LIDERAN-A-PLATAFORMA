@@ -6,17 +6,18 @@ import Modal from '../../components/Modal';
 import MoreMenu from '../../components/MoreMenu';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
+import { tr, trx, LOCALE } from '../../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
 // Documentos guardados antes do livro de atas continuam acessíveis
 const OTHER_KINDS: Record<string, string> = {
-  recomendacao: 'Carta de recomendação', transferencia: 'Carta de transferência',
-  batismo: 'Certificado de batismo', ficha: 'Ficha de membro', outro: 'Outro',
+  recomendacao: tr('Carta de recomendação'), transferencia: tr('Carta de transferência'),
+  batismo: tr('Certificado de batismo'), ficha: tr('Ficha de membro'), outro: tr('Outro'),
 };
 const EMPTY = { title: '', date: '', notes: '' };
 const today = () => new Date().toLocaleDateString('en-CA');
-const dateOnly = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—');
+const dateOnly = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString(LOCALE, { timeZone: 'UTC' }) : '—');
 const at = (d: Doc) => new Date(d.date || d.createdAt).getTime();
 
 interface Doc { id: string; kind: string; title: string; date?: string | null; notes?: string | null; mimeType?: string | null; createdAt: string }
@@ -30,7 +31,7 @@ const Minutes = () => {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    api.getDocuments().then(res => setDocs(res.data || [])).catch(() => { setDocs([]); notify('Não foi possível carregar as atas'); });
+    api.getDocuments().then(res => setDocs(res.data || [])).catch(() => { setDocs([]); notify(tr('Não foi possível carregar as atas')); });
   }, []);
 
   const save = async (e: React.FormEvent) => {
@@ -46,9 +47,9 @@ const Minutes = () => {
       setDocs(list => [res.data, ...(list || [])]);
       setForm(null);
       setFile(null);
-      notify('Ata registrada', 'success');
+      notify(tr('Ata registrada'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível guardar a ata');
+      notify(err.message || tr('Não foi possível guardar a ata'));
     } finally {
       setSaving(false);
     }
@@ -69,14 +70,14 @@ const Minutes = () => {
   };
 
   const remove = async (doc: Doc) => {
-    if (!confirm(`Apagar "${doc.title}"? O anexo também será apagado.`)) return;
+    if (!confirm(tr('Apagar "{0}"? O anexo também será apagado.', doc.title))) return;
     try {
       await api.deleteDocument(doc.id);
       setDocs(list => (list || []).filter(d => d.id !== doc.id));
       setReading(null);
-      notify('Apagado', 'success');
+      notify(tr('Apagado'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível apagar');
+      notify(err.message || tr('Não foi possível apagar'));
     }
   };
 
@@ -88,79 +89,79 @@ const Minutes = () => {
       <span className="ata-date">{dateOnly(doc.date || doc.createdAt)}</span>
       <button type="button" className="ata-body" onClick={() => setReading(doc)}>
         <span className="list-row-title"><span className="truncate">{doc.title}</span></span>
-        <span className="ata-excerpt">{label || doc.notes || (doc.mimeType ? 'Ata em anexo' : '')}</span>
+        <span className="ata-excerpt">{label || doc.notes || (doc.mimeType ? tr('Ata em anexo') : '')}</span>
       </button>
       {doc.mimeType && (
-        <button type="button" className="action-btn" aria-label={`Abrir o anexo de ${doc.title}`} title="Abrir o anexo" onClick={() => open(doc)}>
+        <button type="button" className="action-btn" aria-label={tr('Abrir o anexo de {0}', doc.title)} title={tr('Abrir o anexo')} onClick={() => open(doc)}>
           <Icon name="file-text" />
         </button>
       )}
-      <MoreMenu label={`Opções de ${doc.title}`} actions={[
-        { label: 'Ler', icon: 'book', onSelect: () => setReading(doc) },
-        { label: 'Apagar', icon: 'trash', danger: true, onSelect: () => remove(doc) },
+      <MoreMenu label={tr('Opções de {0}', doc.title)} actions={[
+        { label: tr('Ler'), icon: 'book', onSelect: () => setReading(doc) },
+        { label: tr('Apagar'), icon: 'trash', danger: true, onSelect: () => remove(doc) },
       ]} />
     </div>
   );
 
   return (
     <div>
-      <PageHeader title="Livro de atas" subtitle="Registrar reuniões e decisões. Só a secretaria e a liderança têm acesso."
-        actions={<button type="button" className="uk-button uk-button-primary" onClick={() => setForm({ ...EMPTY, date: today() })}><Icon name="plus" size={18} /> Nova ata</button>} />
+      <PageHeader title={tr('Livro de atas')} subtitle={tr('Registrar reuniões e decisões. Só a secretaria e a liderança têm acesso.')}
+        actions={<button type="button" className="uk-button uk-button-primary" onClick={() => setForm({ ...EMPTY, date: today() })}><Icon name="plus" size={18} /> {tr('Nova ata')}</button>} />
 
       {docs === null ? (
         <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>
       ) : atas.length === 0 ? (
-        <div className="card"><EmptyState icon="file-text" title="Nenhuma ata registrada" text="Depois de cada reunião, registre aqui o que foi tratado e decidido." /></div>
+        <div className="card"><EmptyState icon="file-text" title={tr('Nenhuma ata registrada')} text={tr('Depois de cada reunião, registre aqui o que foi tratado e decidido.')} /></div>
       ) : (
         <>
-          <h2 className="list-label">Atas · {atas.length}</h2>
+          <h2 className="list-label">{tr('Atas · {0}', atas.length)}</h2>
           <div className="card">{atas.map(doc => row(doc))}</div>
         </>
       )}
 
       {others.length > 0 && (
         <section className="section" aria-labelledby="outros-title">
-          <h2 id="outros-title" className="list-label">Outros documentos · {others.length}</h2>
+          <h2 id="outros-title" className="list-label">{tr('Outros documentos · {0}', others.length)}</h2>
           <div className="card">{others.map(doc => row(doc, OTHER_KINDS[doc.kind] || doc.kind))}</div>
         </section>
       )}
 
       {form && (
-        <Modal title="Nova ata" onClose={() => setForm(null)} width={680} onSubmit={save}>
+        <Modal title={tr('Nova ata')} onClose={() => setForm(null)} width={680} onSubmit={save}>
           <div className="form-grid">
             <div>
-              <label className="form-label" htmlFor="ata-date">Data da reunião</label>
+              <label className="form-label" htmlFor="ata-date">{tr('Data da reunião')}</label>
               <input id="ata-date" className="form-input" type="date" required max={today()} value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
             </div>
             <div>
-              <label className="form-label" htmlFor="ata-title">Assunto</label>
-              <input id="ata-title" className="form-input" required maxLength={120} placeholder="Ex.: Reunião da mocidade" value={form.title}
+              <label className="form-label" htmlFor="ata-title">{tr('Assunto')}</label>
+              <input id="ata-title" className="form-input" required maxLength={120} placeholder={tr('Ex.: Reunião da mocidade')} value={form.title}
                 onChange={e => setForm({ ...form, title: e.target.value })} data-autofocus />
             </div>
             <div className="is-wide">
-              <label className="form-label" htmlFor="ata-text">Texto da ata</label>
-              <textarea id="ata-text" className="form-input" rows={12} maxLength={20000} placeholder="Presentes, assuntos tratados e decisões tomadas."
+              <label className="form-label" htmlFor="ata-text">{tr('Texto da ata')}</label>
+              <textarea id="ata-text" className="form-input" rows={12} maxLength={20000} placeholder={tr('Presentes, assuntos tratados e decisões tomadas.')}
                 value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
             </div>
             <div className="is-wide">
-              <label className="form-label" htmlFor="ata-file">Ata assinada <span className="faint" style={{ fontWeight: 400 }}>(PDF ou foto, opcional)</span></label>
+              <label className="form-label" htmlFor="ata-file">{trx('Ata assinada {0}', <span className="faint" style={{ fontWeight: 400 }}>{tr('(PDF ou foto, opcional)')}</span>)}</label>
               <input id="ata-file" className="form-input" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files?.[0] || null)} />
             </div>
           </div>
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={() => setForm(null)}>Cancelar</button>
-            <button type="submit" className="form-btn primary" disabled={saving}>{saving ? 'Guardando…' : 'Registrar ata'}</button>
+            <button type="button" className="form-btn" onClick={() => setForm(null)}>{tr('Cancelar')}</button>
+            <button type="submit" className="form-btn primary" disabled={saving}>{saving ? tr('Guardando…') : tr('Registrar ata')}</button>
           </div>
         </Modal>
       )}
 
       {reading && (
         <Modal title={reading.title} onClose={() => setReading(null)} width={720}>
-          <p className="faint" style={{ marginTop: 0 }}>{OTHER_KINDS[reading.kind] || 'Ata'} · {dateOnly(reading.date || reading.createdAt)}</p>
-          <div className="ata-text">{reading.notes || 'Sem texto: veja o anexo.'}</div>
+          <p className="faint" style={{ marginTop: 0 }}>{OTHER_KINDS[reading.kind] || tr('Ata')} · {dateOnly(reading.date || reading.createdAt)}</p>
+          <div className="ata-text">{reading.notes || tr('Sem texto: veja o anexo.')}</div>
           <div className="form-btn-row">
-            {reading.mimeType && <button type="button" className="form-btn" onClick={() => open(reading)}>Abrir o anexo</button>}
-            <button type="button" className="form-btn primary" onClick={() => setReading(null)}>Fechar</button>
+            {reading.mimeType && <button type="button" className="form-btn" onClick={() => open(reading)}>{tr('Abrir o anexo')}</button>}
+            <button type="button" className="form-btn primary" onClick={() => setReading(null)}>{tr('Fechar')}</button>
           </div>
         </Modal>
       )}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { money } from '../lib/format';
 import { DonationConfig, loadDonations } from '../lib/donations';
+import { tr } from '../lib/i18n';
 
 // Pede ao botão "Doar" para abrir (os painéis do caixa também levam a doar)
 export const OPEN_DONATE_EVENT = 'fourux-open-donate';
@@ -30,14 +31,14 @@ const CashPanels: React.FC<{ variant: 'header' | 'strip' }> = ({ variant }) => {
 
   return (
     <button type="button" className={`cash-panels is-${variant}`} onClick={open}
-      aria-label={`Em caixa ${money(balance.cents / 100, currency, 0)}${goal ? `, meta ${money(goal / 100, currency, 0)}` : ''}. Doar`}>
+      aria-label={tr('Em caixa {0}{1}. Doar', money(balance.cents / 100, currency, 0), goal ? `, meta ${money(goal / 100, currency, 0)}` : '')}>
       <span className="cash-panel">
-        <span className="cash-panel-label">Em caixa</span>
+        <span className="cash-panel-label">{tr('Em caixa')}</span>
         <strong className="cash-panel-value">{money(balance.cents / 100, currency, 0)}</strong>
       </span>
       {goal ? (
         <span className="cash-panel is-goal">
-          <span className="cash-panel-label">Meta</span>
+          <span className="cash-panel-label">{tr('Meta')}</span>
           <strong className="cash-panel-value">{money(goal / 100, currency, 0)}</strong>
         </span>
       ) : null}

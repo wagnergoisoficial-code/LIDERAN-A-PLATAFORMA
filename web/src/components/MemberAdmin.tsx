@@ -7,6 +7,7 @@ import { MenuAction } from './MoreMenu';
 import MemberProtection, { ProtectedMember } from './MemberProtection';
 import { todayInput } from './GuardianFields';
 import PasswordLinkModal from './PasswordLink';
+import { tr } from '../lib/i18n';
 
 export interface ManagedMember extends ProtectedMember {
   email?: string;
@@ -34,39 +35,39 @@ export const MemberEditModal: React.FC<{ churchId: string; member: ManagedMember
     setSaving(true);
     try {
       await api.updateChurchMember(churchId, member.id, { ...form, birthDate: form.birthDate || null });
-      notify('Dados atualizados', 'success');
+      notify(tr('Dados atualizados'), 'success');
       onSaved();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível atualizar');
+      notify(err.message || tr('Não foi possível atualizar'));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Modal title={`Editar ${member.name}`} onClose={onClose} width={480} onSubmit={save}>
+    <Modal title={tr('Editar {0}', member.name)} onClose={onClose} width={480} onSubmit={save}>
       <div className="form-grid">
         <div className="is-wide">
-          <label className="form-label" htmlFor="admin-name">Nome</label>
+          <label className="form-label" htmlFor="admin-name">{tr('Nome')}</label>
           <input id="admin-name" className="form-input" type="text" value={form.name} onChange={set('name')} required data-autofocus />
         </div>
         <div>
-          <label className="form-label" htmlFor="admin-title">Título ou função</label>
-          <input id="admin-title" className="form-input" type="text" placeholder="Ex.: Diácono" value={form.title} onChange={set('title')} />
+          <label className="form-label" htmlFor="admin-title">{tr('Título ou função')}</label>
+          <input id="admin-title" className="form-input" type="text" placeholder={tr('Ex.: Diácono')} value={form.title} onChange={set('title')} />
         </div>
         <div>
-          <label className="form-label" htmlFor="admin-birth">Data de nascimento</label>
+          <label className="form-label" htmlFor="admin-birth">{tr('Data de nascimento')}</label>
           <input id="admin-birth" className="form-input" type="date" max={todayInput()} value={form.birthDate} onChange={set('birthDate')} />
         </div>
         <div className="is-wide">
-          <label className="form-label" htmlFor="admin-location">Localização</label>
-          <input id="admin-location" className="form-input" type="text" placeholder="Ex.: Matola" value={form.location} onChange={set('location')} />
+          <label className="form-label" htmlFor="admin-location">{tr('Localização')}</label>
+          <input id="admin-location" className="form-input" type="text" placeholder={tr('Ex.: Matola')} value={form.location} onChange={set('location')} />
         </div>
       </div>
       <div className="form-btn-row">
-        <button type="button" className="form-btn" onClick={onClose}>Cancelar</button>
+        <button type="button" className="form-btn" onClick={onClose}>{tr('Cancelar')}</button>
         <button type="submit" className="form-btn primary" disabled={saving}>
-          {saving ? <><span uk-spinner="ratio: 0.5"></span> Salvando…</> : 'Salvar'}
+          {saving ? <><span uk-spinner="ratio: 0.5"></span> {tr('Salvando…')}</> : tr('Salvar')}
         </button>
       </div>
     </Modal>
@@ -75,9 +76,9 @@ export const MemberEditModal: React.FC<{ churchId: string; member: ManagedMember
 
 // O que o líder pode fazer com a conta, dito pelo estado dela
 const accessLabel = (member: ManagedMember) =>
-  member.status === 'pending_authorization' ? 'Autorizar cadastro'
-    : member.status === 'suspended' || member.status === 'blocked' ? 'Reativar ou bloquear'
-    : 'Suspender ou bloquear';
+  member.status === 'pending_authorization' ? tr('Autorizar cadastro')
+    : member.status === 'suspended' || member.status === 'blocked' ? tr('Reativar ou bloquear')
+    : tr('Suspender ou bloquear');
 
 interface Options {
   churchId: string;
@@ -100,44 +101,44 @@ export const useMemberAdmin = ({ churchId, canChangeRole, editOnly, onChanged }:
   const [resetting, setResetting] = useState<ManagedMember | null>(null);
 
   const remove = async (member: ManagedMember) => {
-    if (!confirm(`Remover ${member.name} da comunidade?`)) return;
+    if (!confirm(tr('Remover {0} da comunidade?', member.name))) return;
     try {
       await api.removeMemberFromChurch(churchId, member.id);
-      notify(`${member.name} foi removido da comunidade`, 'success');
+      notify(tr('{0} foi removido da comunidade', member.name), 'success');
       onChanged();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível remover');
+      notify(err.message || tr('Não foi possível remover'));
     }
   };
 
   const changeRole = async (member: ManagedMember) => {
     const leader = member.role === 'leader';
     const question = leader
-      ? `Tirar a liderança de ${member.name}? Continua membro da comunidade.`
-      : `Tornar ${member.name} líder? Vai poder gerenciar os membros, ler as conversas privadas e moderar a comunidade.`;
+      ? tr('Tirar a liderança de {0}? Continua membro da comunidade.', member.name)
+      : tr('Tornar {0} líder? Vai poder gerenciar os membros, ler as conversas privadas e moderar a comunidade.', member.name);
     if (!confirm(question)) return;
     try {
       await api.setMemberRole(churchId, member.id, leader ? 'member' : 'leader');
-      notify(leader ? `${member.name} deixou de ser líder` : `${member.name} agora é líder`, 'success');
+      notify(leader ? tr('{0} deixou de ser líder', member.name) : tr('{0} agora é líder', member.name), 'success');
       onChanged();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível mudar a liderança');
+      notify(err.message || tr('Não foi possível mudar a liderança'));
     }
   };
 
   const actionsFor = (member: ManagedMember): MenuAction[] => {
     const isMe = member.id === user?.id;
-    const actions: MenuAction[] = [{ label: 'Editar dados', icon: 'pencil', onSelect: () => setEditing(member) }];
+    const actions: MenuAction[] = [{ label: tr('Editar dados'), icon: 'pencil', onSelect: () => setEditing(member) }];
     // Recuperar a senha: a secretaria gera só para jovens; a liderança, para jovens e líderes
     if (!isMe && (member.role === 'member' || (!editOnly && member.role === 'leader'))) {
-      actions.push({ label: 'Gerar link de nova senha', icon: 'lock', onSelect: () => setResetting(member) });
+      actions.push({ label: tr('Gerar link de nova senha'), icon: 'lock', onSelect: () => setResetting(member) });
     }
     if (isMe || editOnly) return actions;
     actions.push({ label: accessLabel(member), icon: 'shield', onSelect: () => setProtecting(member) });
     if (canChangeRole && member.role !== 'admin' && !member.isMinor && member.status === 'active') {
-      actions.push({ label: member.role === 'leader' ? 'Tirar de líder' : 'Tornar líder', icon: 'user-plus', onSelect: () => changeRole(member) });
+      actions.push({ label: member.role === 'leader' ? tr('Tirar de líder') : tr('Tornar líder'), icon: 'user-plus', onSelect: () => changeRole(member) });
     }
-    actions.push({ label: 'Remover da comunidade', icon: 'trash', danger: true, onSelect: () => remove(member) });
+    actions.push({ label: tr('Remover da comunidade'), icon: 'trash', danger: true, onSelect: () => remove(member) });
     return actions;
   };
 

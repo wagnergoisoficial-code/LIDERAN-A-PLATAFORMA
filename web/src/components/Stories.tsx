@@ -10,6 +10,7 @@ import Icon from './Icon';
 import Modal from './Modal';
 import { announcePoints } from './Scoreboard';
 import { MentionInput, MentionText, TagField, TagItem, TagLine, TagPerson, useMentions } from './Tags';
+import { tr, trx } from '../lib/i18n';
 
 /* ─── Tipos (o que o servidor devolve) ──────────────────────── */
 interface Person { id: string; name: string; profileImage?: string | null }
@@ -26,10 +27,10 @@ export interface StoryItem {
 interface StoryComment { id: string; text: string; createdAt: string; user: Person; canDelete: boolean }
 // Curtir é o ❤️; as outras reações ficam na fileira de emojis. Só quem postou vê quem reagiu.
 const REACTIONS: { type: string; emoji: string; label: string }[] = [
-  { type: 'fire', emoji: '🔥', label: 'Fogo' },
-  { type: 'pray', emoji: '🙏', label: 'Amém' },
-  { type: 'clap', emoji: '👏', label: 'Palmas' },
-  { type: 'laugh', emoji: '😂', label: 'Risada' },
+  { type: 'fire', emoji: '🔥', label: tr('Fogo') },
+  { type: 'pray', emoji: '🙏', label: tr('Amém') },
+  { type: 'clap', emoji: '👏', label: tr('Palmas') },
+  { type: 'laugh', emoji: '😂', label: tr('Risada') },
 ];
 const EMOJI: Record<string, string> = { heart: '❤️', fire: '🔥', pray: '🙏', clap: '👏', laugh: '😂' };
 export interface StoryGroup { author: Person; items: StoryItem[]; mine: boolean; allSeen: boolean }
@@ -52,10 +53,10 @@ export const unlockStoryAudio = () => {
   a.src = SILENT;
   a.play().then(() => { a.dataset.unlocked = '1'; }).catch(() => {});
 };
-const MOODS: Record<string, string> = { adoracao: 'Adoração', gospel: 'Gospel', piano: 'Piano', violao: 'Violão', paz: 'Paz' };
+const MOODS: Record<string, string> = { adoracao: tr('Adoração'), gospel: tr('Gospel'), piano: tr('Piano'), violao: tr('Violão'), paz: tr('Paz') };
 const musicCredit = (m: StoryMusic) => (m.source === 'openverse'
-  ? `${m.license === 'cc0' ? 'CC0' : 'CC BY'} · Jamendo`
-  : 'Pixabay');
+  ? tr('{0} · Jamendo', m.license === 'cc0' ? 'CC0' : 'CC BY')
+  : tr('Pixabay'));
 const MAX_TEXT = 200;
 export const STORY_BG: Record<string, string> = {
   roxo: 'linear-gradient(160deg, #7c3aed, #db2777)',
@@ -69,7 +70,7 @@ const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIk
 export const storyAgo = (iso: string, now = Date.now()) => {
   const min = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
   if (min < 1) return 'agora';
-  if (min < 60) return `${min} min`;
+  if (min < 60) return tr('{0} min', min);
   return `${Math.floor(min / 60)} h`;
 };
 const firstUnseen = (g: StoryGroup) => Math.max(0, g.items.findIndex(i => !i.seen));
@@ -97,7 +98,7 @@ export const MusicPicker: React.FC<{ onPick: (m: StoryMusic) => void; onBack: ()
     if (tab !== 'buscar' || q.trim().length < 2) { setFound(null); setError(''); return; }
     const t = setTimeout(() => {
       setFound(null); setError('');
-      api.searchStoryMusic(q.trim()).then(res => setFound(res.data || [])).catch((err: any) => { setFound([]); setError(err.message || 'Não deu para buscar agora'); });
+      api.searchStoryMusic(q.trim()).then(res => setFound(res.data || [])).catch((err: any) => { setFound([]); setError(err.message || tr('Não deu para buscar agora')); });
     }, 450);
     return () => clearTimeout(t);
   }, [q, tab]);
@@ -109,16 +110,16 @@ export const MusicPicker: React.FC<{ onPick: (m: StoryMusic) => void; onBack: ()
     if (playing === keyOf(m)) { a.pause(); setPlaying(null); return; }
     a.src = m.url;
     a.currentTime = 0;
-    a.play().then(() => setPlaying(keyOf(m))).catch(() => notify('Não deu para tocar esta música'));
+    a.play().then(() => setPlaying(keyOf(m))).catch(() => notify(tr('Não deu para tocar esta música')));
     a.onended = () => setPlaying(null);
   };
   const row = (m: StoryMusic) => (
     <li key={keyOf(m)} className="music-row">
-      <button type="button" className="music-play" aria-label={playing === keyOf(m) ? `Pausar ${m.title}` : `Ouvir ${m.title}`} onClick={() => preview(m)}>
+      <button type="button" className="music-play" aria-label={playing === keyOf(m) ? tr('Pausar {0}', m.title) : tr('Ouvir {0}', m.title)} onClick={() => preview(m)}>
         <Icon name={playing === keyOf(m) ? 'pause' : 'play'} size={18} />
       </button>
       <span className="music-info"><strong>{m.title}</strong><span>{m.artist} · {musicCredit(m)}</span></span>
-      <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => { audio.current?.pause(); onPick(m); }}>Usar</button>
+      <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => { audio.current?.pause(); onPick(m); }}>{tr('Usar')}</button>
     </li>
   );
   const groups = (library || []).reduce<Record<string, StoryMusic[]>>((acc, m) => { (acc[m.mood || 'outras'] ||= []).push(m); return acc; }, {});
@@ -126,34 +127,34 @@ export const MusicPicker: React.FC<{ onPick: (m: StoryMusic) => void; onBack: ()
   return (
     <div className="music-picker">
       <div className="music-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'culto'} className={tab === 'culto' ? 'is-on' : ''} onClick={() => setTab('culto')}>Do culto</button>
-        <button type="button" role="tab" aria-selected={tab === 'buscar'} className={tab === 'buscar' ? 'is-on' : ''} onClick={() => setTab('buscar')}>Buscar</button>
+        <button type="button" role="tab" aria-selected={tab === 'culto'} className={tab === 'culto' ? 'is-on' : ''} onClick={() => setTab('culto')}>{tr('Do culto')}</button>
+        <button type="button" role="tab" aria-selected={tab === 'buscar'} className={tab === 'buscar' ? 'is-on' : ''} onClick={() => setTab('buscar')}>{tr('Buscar')}</button>
       </div>
       {tab === 'culto' && (library === null ? <span uk-spinner="ratio: 0.7"></span> : (
         <div className="music-list">
           {Object.entries(groups).map(([mood, list]) => (
-            <section key={mood}><h3 className="music-mood">{MOODS[mood] || 'Outras'}</h3><ul>{list.map(row)}</ul></section>
+            <section key={mood}><h3 className="music-mood">{MOODS[mood] || tr('Outras')}</h3><ul>{list.map(row)}</ul></section>
           ))}
         </div>
       ))}
       {tab === 'buscar' && (
         <>
-          <label className="visually-hidden" htmlFor="music-search">Buscar música</label>
-          <div className="tree-search"><Icon name="search" size={16} /><input id="music-search" className="uk-input" placeholder="piano, worship, acoustic…" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" /></div>
-          <p className="muted" style={{ fontSize: '12.5px', margin: '6px 0' }}>Músicas livres do Jamendo (licença CC0 ou CC BY). Busque em inglês para achar mais.</p>
+          <label className="visually-hidden" htmlFor="music-search">{tr('Buscar música')}</label>
+          <div className="tree-search"><Icon name="search" size={16} /><input id="music-search" className="uk-input" placeholder={tr('piano, worship, acoustic…')} value={q} onChange={e => setQ(e.target.value)} autoComplete="off" /></div>
+          <p className="muted" style={{ fontSize: '12.5px', margin: '6px 0' }}>{tr('Músicas livres do Jamendo (licença CC0 ou CC BY). Busque em inglês para achar mais.')}</p>
           {error && <p className="music-error" role="alert">{error}</p>}
           {q.trim().length >= 2 && found === null && !error && <span uk-spinner="ratio: 0.7"></span>}
-          {found && found.length === 0 && !error && <p className="muted" style={{ fontSize: '14px', marginBottom: '4px' }}>Nada livre para usar com essa palavra.</p>}
+          {found && found.length === 0 && !error && <p className="muted" style={{ fontSize: '14px', marginBottom: '4px' }}>{tr('Nada livre para usar com essa palavra.')}</p>}
           {(q.trim().length < 2 || (found && found.length === 0)) && !!tips?.length && (
             <div className="music-tips">
-              <span className="muted">Palavras que têm músicas livres:</span>
+              <span className="muted">{tr('Palavras que têm músicas livres:')}</span>
               <div>{tips.map(t => <button key={t} type="button" className="music-tip" onClick={() => setQ(t)}>{t}</button>)}</div>
             </div>
           )}
           {found && found.length > 0 && <ul className="music-list">{found.map(row)}</ul>}
         </>
       )}
-      <div className="story-actions"><button type="button" className="uk-button uk-button-default" onClick={() => { audio.current?.pause(); onBack(); }}>Voltar</button></div>
+      <div className="story-actions"><button type="button" className="uk-button uk-button-default" onClick={() => { audio.current?.pause(); onBack(); }}>{tr('Voltar')}</button></div>
     </div>
   );
 };
@@ -177,7 +178,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const pick = (f?: File | null) => {
     if (!f) return;
-    if (!f.type.startsWith('image/')) return notify('Escolha uma foto');
+    if (!f.type.startsWith('image/')) return notify(tr('Escolha uma foto'));
     setFile(f);
     setPhotoFilter('original');
     setPreview(URL.createObjectURL(f));
@@ -185,7 +186,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
   };
   const publish = async () => {
     if (saving) return;
-    if (mode === 'texto' && !text.trim()) return notify('Escreva alguma coisa');
+    if (mode === 'texto' && !text.trim()) return notify(tr('Escreva alguma coisa'));
     setSaving(true);
     try {
       let image: File | undefined;
@@ -194,18 +195,18 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
           // A foto fica leve (máx. 1600 px, JPEG) e já sai com o filtro escolhido
           image = await filterPhoto(file, photoFilter, 1600, 0.85, 'story.jpg');
         } catch {
-          notify('Não deu para abrir esta foto. Tente outra.');
+          notify(tr('Não deu para abrir esta foto. Tente outra.'));
           return;
         }
       }
       const res = await api.createStory({ text: text.trim(), bg, ...(music?.id && { musicSource: music.source, musicId: music.id }), ...(tagged.length && { tags: tagged.map(p => p.id) }) }, image);
       const got = res?.data?.points || 0;
-      notify(got ? `Story publicado · +${got} pontos` : 'Story publicado', 'success');
+      notify(got ? tr('Story publicado · +{0} pontos', got) : tr('Story publicado'), 'success');
       if (got) announcePoints();
       onDone();
       onClose();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível publicar');
+      notify(err.message || tr('Não foi possível publicar'));
     } finally {
       setSaving(false);
     }
@@ -213,7 +214,7 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
 
   if (picking) {
     return (
-      <Modal title="Música do story" onClose={onClose} width={420}>
+      <Modal title={tr('Música do story')} onClose={onClose} width={420}>
         <MusicPicker onPick={m => { setMusic(m); setPicking(false); }} onBack={() => setPicking(false)} />
       </Modal>
     );
@@ -222,49 +223,49 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
     <div className="story-music-pick">
       {music ? (
         <span className="story-music-chip"><Icon name="music" size={16} /><span>{music.title} · {music.artist}</span>
-          <button type="button" aria-label="Tirar a música" onClick={() => setMusic(null)}><Icon name="close" size={16} /></button></span>
+          <button type="button" aria-label={tr('Tirar a música')} onClick={() => setMusic(null)}><Icon name="close" size={16} /></button></span>
       ) : (
-        <button type="button" className="uk-button uk-button-default" onClick={() => setPicking(true)}><Icon name="music" size={16} /> Música</button>
+        <button type="button" className="uk-button uk-button-default" onClick={() => setPicking(true)}><Icon name="music" size={16} /> {tr('Música')}</button>
       )}
     </div>
   );
 
   return (
-    <Modal title="Novo story" onClose={onClose} width={420}>
+    <Modal title={tr('Novo story')} onClose={onClose} width={420}>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => pick(e.target.files?.[0])} />
       {/* Câmera direto (sem passar pelo menu da galeria) */}
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} />
       {mode === 'escolher' && (
         <div className="story-modes is-three">
           <button type="button" className="story-mode" onClick={() => cameraRef.current?.click()}>
-            <Icon name="camera" size={26} /><span>Câmera</span>
+            <Icon name="camera" size={26} /><span>{tr('Câmera')}</span>
           </button>
           <button type="button" className="story-mode" onClick={() => fileRef.current?.click()}>
-            <Icon name="image" size={26} /><span>Galeria</span>
+            <Icon name="image" size={26} /><span>{tr('Galeria')}</span>
           </button>
           <button type="button" className="story-mode is-text" onClick={() => setMode('texto')}>
-            <span className="story-mode-aa">Aa</span><span>Texto</span>
+            <span className="story-mode-aa">{tr('Aa')}</span><span>{tr('Texto')}</span>
           </button>
         </div>
       )}
       {mode === 'foto' && (
         <>
           <div className="story-frame">
-            <img src={filtered || preview} alt="Foto do story" />
+            <img src={filtered || preview} alt={tr('Foto do story')} />
             {text.trim() && <p className="story-caption">{text}</p>}
           </div>
           {file && <PhotoFilters file={file} value={photoFilter} onChange={setPhotoFilter} />}
-          <label className="visually-hidden" htmlFor="story-caption">Legenda</label>
-          <input id="story-caption" className="uk-input story-input" maxLength={MAX_TEXT} placeholder="Escreva uma legenda (opcional)" value={text} onChange={e => setText(e.target.value)} />
+          <label className="visually-hidden" htmlFor="story-caption">{tr('Legenda')}</label>
+          <input id="story-caption" className="uk-input story-input" maxLength={MAX_TEXT} placeholder={tr('Escreva uma legenda (opcional)')} value={text} onChange={e => setText(e.target.value)} />
         </>
       )}
       {mode === 'texto' && (
         <>
           <div className="story-frame is-text" style={{ background: STORY_BG[bg] }}>
-            <label className="visually-hidden" htmlFor="story-text">Texto do story</label>
-            <textarea id="story-text" className="story-textarea" maxLength={MAX_TEXT} placeholder="Escreva aqui…" value={text} onChange={e => setText(e.target.value)} data-autofocus />
+            <label className="visually-hidden" htmlFor="story-text">{tr('Texto do story')}</label>
+            <textarea id="story-text" className="story-textarea" maxLength={MAX_TEXT} placeholder={tr('Escreva aqui…')} value={text} onChange={e => setText(e.target.value)} data-autofocus />
           </div>
-          <div className="story-colors" role="radiogroup" aria-label="Cor do fundo">
+          <div className="story-colors" role="radiogroup" aria-label={tr('Cor do fundo')}>
             {Object.keys(STORY_BG).map(k => (
               <button key={k} type="button" role="radio" aria-checked={bg === k} aria-label={k} className={`story-color${bg === k ? ' is-on' : ''}`} style={{ background: STORY_BG[k] }} onClick={() => setBg(k)} />
             ))}
@@ -275,13 +276,13 @@ export const StoryComposer: React.FC<{ onClose: () => void; onDone: () => void }
       {mode !== 'escolher' && <TagField value={tagged} onChange={setTagged} />}
       {mode !== 'escolher' && (
         <div className="story-actions">
-          <button type="button" className="uk-button uk-button-primary" disabled={saving} onClick={publish}>{saving ? 'Publicando…' : 'Publicar'}</button>
+          <button type="button" className="uk-button uk-button-primary" disabled={saving} onClick={publish}>{saving ? tr('Publicando…') : tr('Publicar')}</button>
           <button type="button" className="uk-button uk-button-default" onClick={() => (mode === 'foto' ? fileRef.current?.click() : setMode('escolher'))}>
-            {mode === 'foto' ? 'Trocar foto' : 'Voltar'}
+            {mode === 'foto' ? tr('Trocar foto') : tr('Voltar')}
           </button>
         </div>
       )}
-      <p className="muted" style={{ fontSize: '13px', marginBottom: 0 }}>Some sozinho em 24 horas. Você vê quem viu.</p>
+      <p className="muted" style={{ fontSize: '13px', marginBottom: 0 }}>{tr('Some sozinho em 24 horas. Você vê quem viu.')}</p>
     </Modal>
   );
 };
@@ -385,7 +386,7 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
   const openViews = async () => {
     setSheet('views');
     setViewers(null);
-    try { setViewers((await api.getStoryViews(item.id)).data || []); } catch (err: any) { notify(err.message || 'Não foi possível carregar'); setSheet('none'); }
+    try { setViewers((await api.getStoryViews(item.id)).data || []); } catch (err: any) { notify(err.message || tr('Não foi possível carregar')); setSheet('none'); }
   };
   // Curtir (❤️) e reagir: liga e desliga; o emoji sobe na tela
   const toggleReaction = async (type: string) => {
@@ -401,13 +402,13 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
     } catch (err: any) {
       item.myReactions = mine;
       force(n => n + 1);
-      notify(err.message || 'Não foi possível reagir');
+      notify(err.message || tr('Não foi possível reagir'));
     }
   };
   const openComments = async () => {
     setSheet('comments');
     setComments(null);
-    try { setComments((await api.getStoryComments(item.id)).data || []); } catch (err: any) { notify(err.message || 'Não foi possível carregar'); setSheet('none'); }
+    try { setComments((await api.getStoryComments(item.id)).data || []); } catch (err: any) { notify(err.message || tr('Não foi possível carregar')); setSheet('none'); }
   };
   const sendComment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -422,7 +423,7 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
       mentions.reset();
       if (!group.mine) announcePoints();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível comentar');
+      notify(err.message || tr('Não foi possível comentar'));
     } finally {
       setSending(false);
     }
@@ -433,24 +434,24 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
       setComments(list => (list || []).filter(x => x.id !== c.id));
       item.comments = Math.max(0, (item.comments || 1) - 1);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível apagar');
+      notify(err.message || tr('Não foi possível apagar'));
     }
   };
   const repost = async () => {
     try {
       const res = await api.repostStory(item.id);
-      notify(res.data?.points ? `Repostado no seu story · +${res.data.points} pontos` : 'Repostado no seu story', 'success');
+      notify(res.data?.points ? tr('Repostado no seu story · +{0} pontos', res.data.points) : tr('Repostado no seu story'), 'success');
       if (res.data?.points) announcePoints();
       window.dispatchEvent(new Event('fourux:stories'));
       setSheet('none');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível repostar');
+      notify(err.message || tr('Não foi possível repostar'));
     }
   };
   const remove = async () => {
     try {
       await api.deleteStory(item.id);
-      notify('Story apagado', 'success');
+      notify(tr('Story apagado'), 'success');
       group.items.splice(ii, 1);
       // Acabaram os stories desta pessoa: fecha (não pula para os de outra pessoa)
       if (!group.items.length) { onClose(); return; }
@@ -458,7 +459,7 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
       setSheet('none');
       force(n => n + 1);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível apagar');
+      notify(err.message || tr('Não foi possível apagar'));
     }
   };
   const tap = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -469,7 +470,7 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
 
   if (!group || !item) return null;
   return createPortal(
-    <div className="story-viewer" role="dialog" aria-modal="true" aria-label={`Stories de ${group.author.name}`}>
+    <div className="story-viewer" role="dialog" aria-modal="true" aria-label={tr('Stories de {0}', group.author.name)}>
       <div className="story-stage">
         <div className="story-bars" aria-hidden="true">
           {group.items.map((s, k) => (
@@ -479,20 +480,20 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
         <div className="story-top">
           <Avatar name={group.author.name} profileImage={group.author.profileImage} size={34} />
           <span className="story-who">
-            <strong>{group.mine ? 'Seu story' : group.author.name}</strong>
-            <span>{storyAgo(item.createdAt)}{item.sharedFrom ? ` · repostado de ${item.sharedFrom.name}` : ''}</span>
+            <strong>{group.mine ? tr('Seu story') : group.author.name}</strong>
+            <span>{storyAgo(item.createdAt)}{item.sharedFrom ? tr(' · repostado de {0}', item.sharedFrom.name) : ''}</span>
           </span>
           {item.music && (
-            <button type="button" className="story-icon-btn" aria-label={muted ? 'Ligar o som' : 'Tirar o som'} onClick={() => setMuted(m => !m)}>
+            <button type="button" className="story-icon-btn" aria-label={muted ? tr('Ligar o som') : tr('Tirar o som')} onClick={() => setMuted(m => !m)}>
               <Icon name={muted ? 'mute' : 'volume'} size={22} />
             </button>
           )}
-          <button ref={closeRef} type="button" className="story-icon-btn" aria-label="Fechar" onClick={onClose}><Icon name="close" size={24} /></button>
+          <button ref={closeRef} type="button" className="story-icon-btn" aria-label={tr('Fechar')} onClick={onClose}><Icon name="close" size={24} /></button>
         </div>
         <div className="story-body" onClick={tap} style={item.imageUrl ? undefined : { background: STORY_BG[item.bg || 'roxo'] }}>
           {item.imageUrl ? (
             <>
-              <img src={item.imageUrl} alt={item.text || `Story de ${group.author.name}`} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
+              <img src={item.imageUrl} alt={item.text || tr('Story de {0}', group.author.name)} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
               {item.text && <p className="story-caption">{item.text}</p>}
             </>
           ) : <p className="story-bigtext">{item.text}</p>}
@@ -509,91 +510,91 @@ export const StoryViewer: React.FC<{ groups: StoryGroup[]; start: number; onClos
         )}
         {item.music && blocked && !paused && (
           <button type="button" className="story-sound-tap" onClick={() => { const a = player(); a?.play().then(() => setBlocked(false)).catch(() => {}); }}>
-            <Icon name="volume" size={18} /> Toque para ouvir
+            <Icon name="volume" size={18} /> {tr('Toque para ouvir')}
           </button>
         )}
         {pop && <span className="story-pop" aria-hidden="true">{pop}</span>}
         {group.mine ? (
           <div className="story-bottom">
             <button type="button" className="story-pill" onClick={openViews}>
-              <Icon name="users" size={18} /> Visto por {item.views ?? 0}{item.reactions ? ` · ${item.reactions} ❤️` : ''}
+              <Icon name="users" size={18} /> {trx('Visto por {0}{1}', item.views ?? 0, item.reactions ? ` · ${item.reactions} ❤️` : '')}
             </button>
-            <button type="button" className="story-pill" onClick={openComments} aria-label={`Comentários: ${item.comments || 0}`}>
+            <button type="button" className="story-pill" onClick={openComments} aria-label={tr('Comentários: {0}', item.comments || 0)}>
               <Icon name="comment" size={18} /> {item.comments || 0}
             </button>
-            <button type="button" className="story-icon-btn" aria-label="Apagar story" onClick={() => setSheet('delete')}><Icon name="trash" size={20} /></button>
+            <button type="button" className="story-icon-btn" aria-label={tr('Apagar story')} onClick={() => setSheet('delete')}><Icon name="trash" size={20} /></button>
           </div>
         ) : (
           <div className="story-bottom story-interact">
             <button type="button" className="story-comment-pill" onClick={openComments}>
-              <Icon name="comment" size={18} /> {item.comments ? `Comentários (${item.comments})` : 'Comentar…'}
+              <Icon name="comment" size={18} /> {item.comments ? tr('Comentários ({0})', item.comments) : tr('Comentar…')}
             </button>
             <button type="button" className={`story-icon-btn story-heart${item.myReactions?.includes('heart') ? ' is-on' : ''}`}
-              aria-label={item.myReactions?.includes('heart') ? 'Descurtir' : 'Curtir'} aria-pressed={!!item.myReactions?.includes('heart')} onClick={() => toggleReaction('heart')}>
+              aria-label={item.myReactions?.includes('heart') ? tr('Descurtir') : tr('Curtir')} aria-pressed={!!item.myReactions?.includes('heart')} onClick={() => toggleReaction('heart')}>
               <Icon name="heart" size={24} />
             </button>
-            <button type="button" className="story-icon-btn" aria-label="Reagir" onClick={() => setSheet(sheet === 'react' ? 'none' : 'react')}>
+            <button type="button" className="story-icon-btn" aria-label={tr('Reagir')} onClick={() => setSheet(sheet === 'react' ? 'none' : 'react')}>
               <span className="story-emoji-btn" aria-hidden="true">😊</span>
             </button>
-            <button type="button" className="story-icon-btn" aria-label="Repostar no meu story" onClick={() => setSheet('repost')}><Icon name="share" size={22} /></button>
-            {leader && <button type="button" className="story-icon-btn" aria-label="Apagar story" onClick={() => setSheet('delete')}><Icon name="trash" size={20} /></button>}
+            <button type="button" className="story-icon-btn" aria-label={tr('Repostar no meu story')} onClick={() => setSheet('repost')}><Icon name="share" size={22} /></button>
+            {leader && <button type="button" className="story-icon-btn" aria-label={tr('Apagar story')} onClick={() => setSheet('delete')}><Icon name="trash" size={20} /></button>}
           </div>
         )}
         {sheet === 'react' && (
-          <div className="story-react-tray" role="group" aria-label="Reagir ao story">
+          <div className="story-react-tray" role="group" aria-label={tr('Reagir ao story')}>
             {REACTIONS.map(r => (
               <button key={r.type} type="button" className={`story-react${item.myReactions?.includes(r.type) ? ' is-on' : ''}`} aria-label={r.label} aria-pressed={!!item.myReactions?.includes(r.type)} onClick={() => toggleReaction(r.type)}>{r.emoji}</button>
             ))}
           </div>
         )}
         {sheet === 'comments' && (
-          <div className="story-sheet story-comments" role="region" aria-label="Comentários">
-            <div className="story-sheet-head"><strong>Comentários</strong><button type="button" className="story-icon-btn is-dark" aria-label="Fechar comentários" onClick={() => setSheet('none')}><Icon name="close" size={20} /></button></div>
-            {comments === null ? <span uk-spinner="ratio: 0.7"></span> : comments.length === 0 ? <p className="muted" style={{ margin: '0 0 8px' }}>Seja o primeiro a comentar.</p> : (
+          <div className="story-sheet story-comments" role="region" aria-label={tr('Comentários')}>
+            <div className="story-sheet-head"><strong>{tr('Comentários')}</strong><button type="button" className="story-icon-btn is-dark" aria-label={tr('Fechar comentários')} onClick={() => setSheet('none')}><Icon name="close" size={20} /></button></div>
+            {comments === null ? <span uk-spinner="ratio: 0.7"></span> : comments.length === 0 ? <p className="muted" style={{ margin: '0 0 8px' }}>{tr('Seja o primeiro a comentar.')}</p> : (
               <ul className="story-comment-list">
                 {comments.map(c => (
                   <li key={c.id}>
                     <Avatar name={c.user.name} profileImage={c.user.profileImage} size={30} />
                     <span className="story-comment-body"><strong>{firstName(c.user.name)}</strong> <MentionText text={c.text} onOpen={onClose} /><span className="muted"> · {storyAgo(c.createdAt)}</span></span>
-                    {c.canDelete && <button type="button" className="story-icon-btn is-dark" aria-label="Apagar comentário" onClick={() => deleteComment(c)}><Icon name="trash" size={16} /></button>}
+                    {c.canDelete && <button type="button" className="story-icon-btn is-dark" aria-label={tr('Apagar comentário')} onClick={() => deleteComment(c)}><Icon name="trash" size={16} /></button>}
                   </li>
                 ))}
               </ul>
             )}
             <form className="story-comment-form" onSubmit={sendComment}>
-              <MentionInput className="form-input" mentions={mentions} dark aria-label="Escreva um comentário" placeholder="Comentar… (@ para marcar)" maxLength={300} value={draft} onChange={setDraft} />
-              <button type="submit" className="uk-button uk-button-primary" disabled={!draft.trim() || sending} aria-label="Enviar comentário"><Icon name="send" size={18} /></button>
+              <MentionInput className="form-input" mentions={mentions} dark aria-label={tr('Escreva um comentário')} placeholder={tr('Comentar… (@ para marcar)')} maxLength={300} value={draft} onChange={setDraft} />
+              <button type="submit" className="uk-button uk-button-primary" disabled={!draft.trim() || sending} aria-label={tr('Enviar comentário')}><Icon name="send" size={18} /></button>
             </form>
-            <p className="form-hint" style={{ margin: '6px 0 0' }}>Todo mundo que vê o story lê os comentários. Somem junto com o story.</p>
+            <p className="form-hint" style={{ margin: '6px 0 0' }}>{tr('Todo mundo que vê o story lê os comentários. Somem junto com o story.')}</p>
           </div>
         )}
         {sheet === 'repost' && (
-          <div className="story-sheet" role="alertdialog" aria-label="Repostar">
-            <p style={{ marginTop: 0 }}>Repostar no seu story? Ele aparece com o nome de {firstName(item.sharedFrom?.name || group.author.name)} e fica 24 horas.</p>
+          <div className="story-sheet" role="alertdialog" aria-label={tr('Repostar')}>
+            <p style={{ marginTop: 0 }}>{tr('Repostar no seu story? Ele aparece com o nome de {0} e fica 24 horas.', firstName(item.sharedFrom?.name || group.author.name))}</p>
             <div className="story-actions">
-              <button type="button" className="uk-button uk-button-primary" onClick={repost}>Repostar</button>
-              <button type="button" className="uk-button uk-button-default" onClick={() => setSheet('none')}>Cancelar</button>
+              <button type="button" className="uk-button uk-button-primary" onClick={repost}>{tr('Repostar')}</button>
+              <button type="button" className="uk-button uk-button-default" onClick={() => setSheet('none')}>{tr('Cancelar')}</button>
             </div>
           </div>
         )}
         {sheet === 'views' && (
-          <div className="story-sheet" role="region" aria-label="Quem viu">
-            <div className="story-sheet-head"><strong>Visto por {viewers?.length ?? item.views ?? 0}</strong><button type="button" className="story-icon-btn is-dark" aria-label="Fechar lista" onClick={() => setSheet('none')}><Icon name="close" size={20} /></button></div>
-            {viewers === null ? <span uk-spinner="ratio: 0.7"></span> : viewers.length === 0 ? <p className="muted" style={{ margin: 0 }}>Ninguém viu ainda.</p> : (
+          <div className="story-sheet" role="region" aria-label={tr('Quem viu')}>
+            <div className="story-sheet-head"><strong>{trx('Visto por {0}', viewers?.length ?? item.views ?? 0)}</strong><button type="button" className="story-icon-btn is-dark" aria-label={tr('Fechar lista')} onClick={() => setSheet('none')}><Icon name="close" size={20} /></button></div>
+            {viewers === null ? <span uk-spinner="ratio: 0.7"></span> : viewers.length === 0 ? <p className="muted" style={{ margin: 0 }}>{tr('Ninguém viu ainda.')}</p> : (
               <ul className="story-viewers">
                 {viewers.map(v => (
-                  <li key={v.id}><Avatar name={v.name} profileImage={v.profileImage} size={32} /><span>{v.name}{v.reactions?.length ? <span className="story-viewer-reacts" aria-label="Reagiu"> {v.reactions.map(t => EMOJI[t] || '').join('')}</span> : null}</span><span className="muted">{storyAgo(v.viewedAt)}</span></li>
+                  <li key={v.id}><Avatar name={v.name} profileImage={v.profileImage} size={32} /><span>{v.name}{v.reactions?.length ? <span className="story-viewer-reacts" aria-label={tr('Reagiu')}> {v.reactions.map(t => EMOJI[t] || '').join('')}</span> : null}</span><span className="muted">{storyAgo(v.viewedAt)}</span></li>
                 ))}
               </ul>
             )}
           </div>
         )}
         {sheet === 'delete' && (
-          <div className="story-sheet" role="alertdialog" aria-label="Apagar story">
-            <p style={{ marginTop: 0 }}>{group.mine ? 'Apagar este story?' : `Apagar o story de ${firstName(group.author.name)}?`} Some para todo mundo.</p>
+          <div className="story-sheet" role="alertdialog" aria-label={tr('Apagar story')}>
+            <p style={{ marginTop: 0 }}>{tr('{0} Some para todo mundo.', group.mine ? tr('Apagar este story?') : tr('Apagar o story de {0}?', firstName(group.author.name)))}</p>
             <div className="story-actions">
-              <button type="button" className="uk-button uk-button-danger" onClick={remove}>Apagar</button>
-              <button type="button" className="uk-button uk-button-default" onClick={() => setSheet('none')}>Cancelar</button>
+              <button type="button" className="uk-button uk-button-danger" onClick={remove}>{tr('Apagar')}</button>
+              <button type="button" className="uk-button uk-button-default" onClick={() => setSheet('none')}>{tr('Cancelar')}</button>
             </div>
           </div>
         )}
@@ -627,17 +628,17 @@ export const StoriesBar: React.FC = () => {
   };
 
   return (
-    <section className="stories-bar" aria-label="Stories">
+    <section className="stories-bar" aria-label={tr('Stories')}>
       <div className="stories-scroll">
         <div className="story-bubble is-me">
-          <button type="button" className={`story-ring${mine ? ' is-mine' : ' is-empty'}`} aria-label={mine ? 'Ver seu story' : 'Criar story'} onClick={() => (mine ? watch(mine) : setComposing(true))}>
+          <button type="button" className={`story-ring${mine ? ' is-mine' : ' is-empty'}`} aria-label={mine ? tr('Ver seu story') : tr('Criar story')} onClick={() => (mine ? watch(mine) : setComposing(true))}>
             <Avatar name={user.name} profileImage={user.profileImage} size={58} />
           </button>
-          <button type="button" className="story-add" aria-label="Novo story" onClick={() => setComposing(true)}><Icon name="plus" size={14} /></button>
-          <span className="story-name">Seu story</span>
+          <button type="button" className="story-add" aria-label={tr('Novo story')} onClick={() => setComposing(true)}><Icon name="plus" size={14} /></button>
+          <span className="story-name">{tr('Seu story')}</span>
         </div>
         {others.map(g => (
-          <button key={g.author.id} type="button" className="story-bubble" onClick={() => watch(g)} aria-label={`Story de ${g.author.name}${g.allSeen ? '' : ', novo'}`}>
+          <button key={g.author.id} type="button" className="story-bubble" onClick={() => watch(g)} aria-label={tr('Story de {0}{1}', g.author.name, g.allSeen ? '' : ', novo')}>
             <span className={`story-ring${g.allSeen ? ' is-seen' : ''}`}><Avatar name={g.author.name} profileImage={g.author.profileImage} size={58} /></span>
             <span className="story-name">{firstName(g.author.name)}</span>
           </button>

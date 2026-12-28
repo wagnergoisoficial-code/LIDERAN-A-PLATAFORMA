@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import UIkit from 'uikit';
 import { api } from '../services/api';
 import Modal from './Modal';
+import { tr, trx } from '../lib/i18n';
 
 export interface EventDraft { title: string; description: string; location: string; startDate: string; endDate: string }
 
@@ -26,27 +27,27 @@ export const eventPayload = (form: EventDraft) => ({
 export const EventFields: React.FC<{ value: EventDraft; onChange: (patch: Partial<EventDraft>) => void; autoFocus?: boolean }> = ({ value, onChange, autoFocus }) => (
   <div className="form-stack">
     <div>
-      <label className="form-label" htmlFor="event-title">Título</label>
-      <input id="event-title" className="form-input" type="text" placeholder="Ex.: Ensaio geral" maxLength={120} required
+      <label className="form-label" htmlFor="event-title">{tr('Título')}</label>
+      <input id="event-title" className="form-input" type="text" placeholder={tr('Ex.: Ensaio geral')} maxLength={120} required
         {...(autoFocus ? { 'data-autofocus': true } : {})} value={value.title} onChange={e => onChange({ title: e.target.value })} />
     </div>
     <div className="form-grid">
       <div>
-        <label className="form-label" htmlFor="event-start">Início</label>
+        <label className="form-label" htmlFor="event-start">{tr('Início')}</label>
         <input id="event-start" className="form-input" type="datetime-local" required value={value.startDate} onChange={e => onChange({ startDate: e.target.value })} />
       </div>
       <div>
-        <label className="form-label" htmlFor="event-end">Fim <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
+        <label className="form-label" htmlFor="event-end">{trx('Fim {0}', <span className="faint" style={{ fontWeight: 400 }}>{tr('(opcional)')}</span>)}</label>
         <input id="event-end" className="form-input" type="datetime-local" value={value.endDate} onChange={e => onChange({ endDate: e.target.value })} />
       </div>
     </div>
     <div>
-      <label className="form-label" htmlFor="event-location">Local <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
-      <input id="event-location" className="form-input" type="text" placeholder="Endereço ou sala" value={value.location} onChange={e => onChange({ location: e.target.value })} />
+      <label className="form-label" htmlFor="event-location">{trx('Local {0}', <span className="faint" style={{ fontWeight: 400 }}>{tr('(opcional)')}</span>)}</label>
+      <input id="event-location" className="form-input" type="text" placeholder={tr('Endereço ou sala')} value={value.location} onChange={e => onChange({ location: e.target.value })} />
     </div>
     <div>
-      <label className="form-label" htmlFor="event-description">Descrição <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
-      <textarea id="event-description" className="form-input" rows={3} placeholder="O que vai acontecer e o que levar" value={value.description}
+      <label className="form-label" htmlFor="event-description">{trx('Descrição {0}', <span className="faint" style={{ fontWeight: 400 }}>{tr('(opcional)')}</span>)}</label>
+      <textarea id="event-description" className="form-input" rows={3} placeholder={tr('O que vai acontecer e o que levar')} value={value.description}
         onChange={e => onChange({ description: e.target.value })} />
     </div>
   </div>
@@ -74,22 +75,22 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({ event, onClose, 
     setSaving(true);
     try {
       const res = event ? await api.updateEvent(event.id, eventPayload(form)) : await api.createEvent(eventPayload(form));
-      UIkit.notification({ message: event ? 'Encontro atualizado' : 'Encontro criado', status: 'success', pos: 'top-right' });
+      UIkit.notification({ message: event ? tr('Encontro atualizado') : tr('Encontro criado'), status: 'success', pos: 'top-right' });
       onSaved(res.data);
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível salvar o encontro', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível salvar o encontro'), status: 'danger', pos: 'top-right' });
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Modal title={event ? 'Editar encontro' : 'Novo encontro'} onClose={onClose} width={520} onSubmit={save}>
+    <Modal title={event ? tr('Editar encontro') : tr('Novo encontro')} onClose={onClose} width={520} onSubmit={save}>
       <EventFields value={form} onChange={patch => setForm(f => ({ ...f, ...patch }))} autoFocus />
       <div className="form-btn-row">
-        <button type="button" className="form-btn" onClick={onClose}>Cancelar</button>
+        <button type="button" className="form-btn" onClick={onClose}>{tr('Cancelar')}</button>
         <button type="submit" className="form-btn primary" disabled={saving}>
-          {saving ? <><span uk-spinner="ratio: 0.5"></span> Salvando…</> : event ? 'Salvar' : 'Criar encontro'}
+          {saving ? <><span uk-spinner="ratio: 0.5"></span> {tr('Salvando…')}</> : event ? tr('Salvar') : tr('Criar encontro')}
         </button>
       </div>
     </Modal>

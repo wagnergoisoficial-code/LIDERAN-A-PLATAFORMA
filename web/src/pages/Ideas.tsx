@@ -7,6 +7,7 @@ import { Idea, IdeasList } from '../components/Ideas';
 import PageHeader from '../components/PageHeader';
 import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icon';
+import { tr } from '../lib/i18n';
 
 /** Ideias do Vértice para todos os jovens: votar Sim ou Não e ver a resposta da liderança. */
 const Ideas = () => {
@@ -17,10 +18,10 @@ const Ideas = () => {
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Ideias do Vértice" subtitle="O conselho jovem propõe, todos votam em segredo e a liderança responde."
-        actions={canPost ? <Link to="/painel/vertice/ideias" className="uk-button uk-button-primary"><Icon name="plus" size={18} /> Nova ideia</Link> : undefined} />
+      <PageHeader title={tr('Ideias do Vértice')} subtitle={tr('O conselho jovem propõe, todos votam em segredo e a liderança responde.')}
+        actions={canPost ? <Link to="/painel/vertice/ideias" className="uk-button uk-button-primary"><Icon name="plus" size={18} /> {tr('Nova ideia')}</Link> : undefined} />
       <IdeasList ideas={ideas} setIdeas={setIdeas}
-        empty={<div className="card"><EmptyState icon="sparkles" title="Ainda não há ideias" text="Quando o Vértice publicar uma ideia, ela aparece aqui para você votar." /></div>} />
+        empty={<div className="card"><EmptyState icon="sparkles" title={tr('Ainda não há ideias')} text={tr('Quando o Vértice publicar uma ideia, ela aparece aqui para você votar.')} /></div>} />
     </div>
   );
 };

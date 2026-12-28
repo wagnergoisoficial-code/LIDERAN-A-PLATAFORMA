@@ -7,6 +7,7 @@ import { timeAgo } from '../lib/format';
 import Avatar from './Avatar';
 import Icon from './Icon';
 import MoreMenu from './MoreMenu';
+import { tr, trx, LOCALE } from '../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
@@ -35,7 +36,7 @@ export const IdeaCard: React.FC<{ idea: Idea; onChange: (idea: Idea) => void; on
     try {
       onChange((await api.voteIdea(idea.id, value)).data);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível votar');
+      notify(err.message || tr('Não foi possível votar'));
     } finally {
       setBusy(false);
     }
@@ -51,19 +52,19 @@ export const IdeaCard: React.FC<{ idea: Idea; onChange: (idea: Idea) => void; on
       setAnswering(null);
       notify(res.message, 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível responder');
+      notify(err.message || tr('Não foi possível responder'));
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async () => {
-    if (!confirm(`Apagar a ideia "${idea.title}"?`)) return;
+    if (!confirm(tr('Apagar a ideia "{0}"?', idea.title))) return;
     try {
       await api.deleteIdea(idea.id);
       onRemove(idea.id);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível apagar');
+      notify(err.message || tr('Não foi possível apagar'));
     }
   };
 
@@ -72,9 +73,9 @@ export const IdeaCard: React.FC<{ idea: Idea; onChange: (idea: Idea) => void; on
   return (
     <article className={`card idea idea-${idea.status}`} aria-labelledby={`idea-${idea.id}`}>
       <header className="idea-head">
-        <span className="idea-tag"><Icon name="sparkles" size={14} /> Ideia do Vértice</span>
+        <span className="idea-tag"><Icon name="sparkles" size={14} /> {tr('Ideia do Vértice')}</span>
         {(idea.author.id === user?.id || leader) && (
-          <MoreMenu label={`Opções da ideia ${idea.title}`} actions={[{ label: 'Apagar ideia', icon: 'trash', danger: true, onSelect: remove }]} />
+          <MoreMenu label={tr('Opções da ideia {0}', idea.title)} actions={[{ label: tr('Apagar ideia'), icon: 'trash', danger: true, onSelect: remove }]} />
         )}
       </header>
       <h3 id={`idea-${idea.id}`} className="idea-title">{idea.title}</h3>
@@ -84,12 +85,12 @@ export const IdeaCard: React.FC<{ idea: Idea; onChange: (idea: Idea) => void; on
       </p>
 
       {idea.voting && (
-        <div className="idea-vote" role="group" aria-label="O seu voto">
+        <div className="idea-vote" role="group" aria-label={tr('O seu voto')}>
           <button type="button" className={`idea-btn yes${idea.myVote === true ? ' is-on' : ''}`} aria-pressed={idea.myVote === true} disabled={busy} onClick={() => vote(true)}>
-            <Icon name="check" size={18} /> Sim
+            <Icon name="check" size={18} /> {tr('Sim')}
           </button>
           <button type="button" className={`idea-btn no${idea.myVote === false ? ' is-on' : ''}`} aria-pressed={idea.myVote === false} disabled={busy} onClick={() => vote(false)}>
-            <Icon name="close" size={18} /> Não
+            <Icon name="close" size={18} /> {tr('Não')}
           </button>
         </div>
       )}
@@ -97,19 +98,19 @@ export const IdeaCard: React.FC<{ idea: Idea; onChange: (idea: Idea) => void; on
       {showResult ? (
         <div className="idea-result">
           <span className="idea-bar" aria-hidden="true"><span style={{ width: `${yesPct}%` }} /></span>
-          <span className="idea-count"><strong>{idea.yes}</strong> Sim · <strong>{idea.no}</strong> Não</span>
+          <span className="idea-count"><strong>{idea.yes}</strong> {trx('Sim · {0} Não', <strong>{idea.no}</strong>)}</span>
         </div>
       ) : (
-        <p className="idea-hint">Vote para ver o resultado. O voto é secreto.</p>
+        <p className="idea-hint">{tr('Vote para ver o resultado. O voto é secreto.')}</p>
       )}
 
       {idea.status === 'open' && (
-        <p className="idea-hint">{idea.voting ? `Votação aberta · ${daysLeft(idea.votingEndsAt) || 'menos de 1'} dia(s)` : 'Votação encerrada · esperando a resposta da liderança'}</p>
+        <p className="idea-hint">{idea.voting ? tr('Votação aberta · {0} dia(s)', daysLeft(idea.votingEndsAt) || tr('menos de 1')) : tr('Votação encerrada · esperando a resposta da liderança')}</p>
       )}
 
       {idea.status !== 'open' && (
         <div className={`idea-answer ${idea.status}`}>
-          <strong>{idea.status === 'yes' ? 'Vai acontecer!' : 'Agora não'}</strong>
+          <strong>{idea.status === 'yes' ? tr('Vai acontecer!') : tr('Agora não')}</strong>
           {idea.decisionNote && <span>{idea.decisionNote}</span>}
         </div>
       )}
@@ -118,20 +119,20 @@ export const IdeaCard: React.FC<{ idea: Idea; onChange: (idea: Idea) => void; on
         answering ? (
           <form className="idea-decide" onSubmit={decide}>
             <label className="form-label" htmlFor={`note-${idea.id}`}>
-              {answering === 'yes' ? 'Vai acontecer: conte quando e como' : 'Agora não: explique em uma frase'}
+              {answering === 'yes' ? tr('Vai acontecer: conte quando e como') : tr('Agora não: explique em uma frase')}
             </label>
             <input id={`note-${idea.id}`} className="form-input" maxLength={300} value={note} onChange={e => setNote(e.target.value)}
-              placeholder={answering === 'yes' ? 'Ex.: Vai ser no dia 20 de março!' : 'Ex.: Fica para o segundo semestre.'} />
+              placeholder={answering === 'yes' ? tr('Ex.: Vai ser no dia 20 de março!') : tr('Ex.: Fica para o segundo semestre.')} />
             <span className="idea-decide-row">
-              <button type="button" className="form-btn" onClick={() => setAnswering(null)}>Cancelar</button>
-              <button type="submit" className="form-btn primary" disabled={busy}>Publicar resposta</button>
+              <button type="button" className="form-btn" onClick={() => setAnswering(null)}>{tr('Cancelar')}</button>
+              <button type="submit" className="form-btn primary" disabled={busy}>{tr('Publicar resposta')}</button>
             </span>
           </form>
         ) : (
           <div className="idea-decide-row">
-            <span className="muted" style={{ fontSize: '13px' }}>A sua resposta:</span>
-            <button type="button" className="uk-button uk-button-small uk-button-default" onClick={() => setAnswering('no')}>Agora não</button>
-            <button type="button" className="uk-button uk-button-small uk-button-primary" onClick={() => setAnswering('yes')}>Vai acontecer</button>
+            <span className="muted" style={{ fontSize: '13px' }}>{tr('A sua resposta:')}</span>
+            <button type="button" className="uk-button uk-button-small uk-button-default" onClick={() => setAnswering('no')}>{tr('Agora não')}</button>
+            <button type="button" className="uk-button uk-button-small uk-button-primary" onClick={() => setAnswering('yes')}>{tr('Vai acontecer')}</button>
           </div>
         )
       )}
@@ -166,9 +167,9 @@ export const IdeasPeek: React.FC = () => {
   const visible = (ideas || []).filter(i => shown.includes(i.id));
   if (!visible.length) return null;
   return (
-    <section className="ideas-peek" aria-label="Ideias do Vértice em votação">
+    <section className="ideas-peek" aria-label={tr('Ideias do Vértice em votação')}>
       <IdeasList ideas={visible} setIdeas={setIdeas} />
-      <Link to="/ideias" className="ideas-more">Ver todas as ideias <Icon name="chevron-right" size={16} /></Link>
+      <Link to="/ideias" className="ideas-more">{tr('Ver todas as ideias')} <Icon name="chevron-right" size={16} /></Link>
     </section>
   );
 };
@@ -176,22 +177,22 @@ export const IdeasPeek: React.FC = () => {
 /* ─── Post especial do Vértice ─── */
 export interface Highlight { id: string; content: string; color: string; expiresAt: string; createdAt: string; author?: { id: string; name: string; profileImage?: string | null } }
 export const HIGHLIGHT_COLORS: { id: string; label: string }[] = [
-  { id: 'vinho', label: 'Vinho' }, { id: 'azul', label: 'Azul' }, { id: 'verde', label: 'Verde' },
-  { id: 'roxo', label: 'Roxo' }, { id: 'laranja', label: 'Laranja' }, { id: 'grafite', label: 'Grafite' },
+  { id: 'vinho', label: tr('Vinho') }, { id: 'azul', label: tr('Azul') }, { id: 'verde', label: tr('Verde') },
+  { id: 'roxo', label: tr('Roxo') }, { id: 'laranja', label: tr('Laranja') }, { id: 'grafite', label: tr('Grafite') },
 ];
 
 export const HighlightCard: React.FC<{ highlight: Highlight; onEnd?: () => void; preview?: boolean }> = ({ highlight, onEnd, preview }) => {
   const { user } = useAuth();
   const canEnd = !preview && onEnd && (highlight.author?.id === user?.id || user?.role === 'leader' || user?.role === 'admin');
-  const until = new Date(highlight.expiresAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const until = new Date(highlight.expiresAt).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' });
   return (
-    <article className={`highlight hl-${highlight.color}`} aria-label="Post especial do Vértice">
+    <article className={`highlight hl-${highlight.color}`} aria-label={tr('Post especial do Vértice')}>
       <header className="highlight-head">
-        <span className="highlight-tag"><Icon name="sparkles" size={14} /> Vértice</span>
-        {canEnd && <MoreMenu label="Opções do post especial" actions={[{ label: 'Tirar do topo', icon: 'close', onSelect: onEnd! }]} />}
+        <span className="highlight-tag"><Icon name="sparkles" size={14} /> {tr('Vértice')}</span>
+        {canEnd && <MoreMenu label={tr('Opções do post especial')} actions={[{ label: tr('Tirar do topo'), icon: 'close', onSelect: onEnd! }]} />}
       </header>
       <p className="highlight-text">{highlight.content}</p>
-      <p className="highlight-by">{highlight.author?.name || 'Vértice'}{preview ? '' : ` · no topo até ${until}`}</p>
+      <p className="highlight-by">{highlight.author?.name || tr('Vértice')}{preview ? '' : tr(' · no topo até {0}', until)}</p>
     </article>
   );
 };
@@ -210,7 +211,7 @@ export const HighlightTop: React.FC = () => {
       await api.endVerticeHighlight(highlight.id);
       setHighlight(null);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível tirar o post');
+      notify(err.message || tr('Não foi possível tirar o post'));
     }
   };
   return <HighlightCard highlight={highlight} onEnd={end} />;

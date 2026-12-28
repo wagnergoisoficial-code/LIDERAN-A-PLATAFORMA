@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { BIBLE_BOOKS, BibleMark, findBook, loadChapter } from '../lib/bible';
 import EmptyState from './EmptyState';
 import Icon from './Icon';
+import { tr } from '../lib/i18n';
 
 type Filter = 'todos' | 'grifos' | 'anotacoes';
 
@@ -21,7 +22,7 @@ const MyBible: React.FC = () => {
   useEffect(() => {
     api.getBibleMarks()
       .then(res => setMarks(res.data.marks))
-      .catch(err => setError(err.message || 'Não foi possível abrir a sua Bíblia.'));
+      .catch(err => setError(err.message || tr('Não foi possível abrir a sua Bíblia.')));
   }, []);
 
   const shown = useMemo(() => {
@@ -48,12 +49,12 @@ const MyBible: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
 
-  if (error) return <EmptyState icon="warning" title={error} text="Verifique a conexão com a internet." />;
-  if (!marks) return <div className="loading-block" role="status" aria-label="A carregar"><span uk-spinner="ratio: 1"></span></div>;
+  if (error) return <EmptyState icon="warning" title={error} text={tr('Verifique a conexão com a internet.')} />;
+  if (!marks) return <div className="loading-block" role="status" aria-label={tr('A carregar')}><span uk-spinner="ratio: 1"></span></div>;
   if (!marks.length) {
     return (
-      <EmptyState icon="highlight" title="A sua Bíblia ainda está em branco"
-        text="Toque num versículo enquanto lê para grifar com uma cor ou escrever uma anotação. Só você vê o que marca aqui." />
+      <EmptyState icon="highlight" title={tr('A sua Bíblia ainda está em branco')}
+        text={tr('Toque num versículo enquanto lê para grifar com uma cor ou escrever uma anotação. Só você vê o que marca aqui.')} />
     );
   }
 
@@ -62,18 +63,18 @@ const MyBible: React.FC = () => {
   return (
     <div className="my-bible">
       <div className="my-bible-bar">
-        <div className="bible-segment" role="tablist" aria-label="Mostrar">
-          {([['todos', 'Tudo'], ['grifos', 'Grifos'], ['anotacoes', 'Anotações']] as const).map(([id, label]) => (
+        <div className="bible-segment" role="tablist" aria-label={tr('Mostrar')}>
+          {([['todos', tr('Tudo')], ['grifos', tr('Grifos')], ['anotacoes', tr('Anotações')]] as const).map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={filter === id}
               className={`bible-segment-btn${filter === id ? ' is-active' : ''}`} onClick={() => setFilter(id)}>
               {label} <span className="bible-count">{counts[id]}</span>
             </button>
           ))}
         </div>
-        <label className="visually-hidden" htmlFor="my-bible-sort">Ordenar</label>
+        <label className="visually-hidden" htmlFor="my-bible-sort">{tr('Ordenar')}</label>
         <select id="my-bible-sort" className="uk-select my-bible-sort" value={sort} onChange={e => setSort(e.target.value as any)}>
-          <option value="recentes">Mais recentes</option>
-          <option value="biblia">Ordem da Bíblia</option>
+          <option value="recentes">{tr('Mais recentes')}</option>
+          <option value="biblia">{tr('Ordem da Bíblia')}</option>
         </select>
       </div>
 
@@ -98,7 +99,7 @@ const MyBible: React.FC = () => {
           );
         })}
       </ul>
-      {!shown.length && <p className="bible-picker-hint">Nada aqui ainda.</p>}
+      {!shown.length && <p className="bible-picker-hint">{tr('Nada aqui ainda.')}</p>}
     </div>
   );
 };

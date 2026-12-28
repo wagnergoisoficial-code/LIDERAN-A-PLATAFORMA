@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon';
+import { tr } from '../lib/i18n';
 
 // Diálogos abertos, do mais antigo ao mais recente: só o de cima responde ao Esc e ao Tab
 const openDialogs: number[] = [];
@@ -94,7 +95,7 @@ const Modal: React.FC<ModalProps> = ({ title, onClose, children, width = 520, fo
       >
         <div className="modal-header">
           <h2 id={titleId} className={`modal-title${hideTitle ? ' visually-hidden' : ''}`}>{title}</h2>
-          <button type="button" className="icon-btn modal-close-btn" onClick={() => closeRef.current()} aria-label="Fechar">
+          <button type="button" className="icon-btn modal-close-btn" onClick={() => closeRef.current()} aria-label={tr('Fechar')}>
             <Icon name="close" />
           </button>
         </div>

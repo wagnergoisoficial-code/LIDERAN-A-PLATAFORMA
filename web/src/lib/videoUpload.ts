@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 // Vídeo do celular: ler o arquivo, tirar a capa de um quadro e enviar com o progresso
 
 export const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
@@ -77,7 +78,7 @@ export const putFile = (url: string, body: Blob, contentType: string, onProgress
     xhr.open('PUT', url);
     xhr.setRequestHeader('Content-Type', contentType);
     if (onProgress) xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))); };
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error('O envio do vídeo falhou. Tente de novo.')));
-    xhr.onerror = () => reject(new Error('A internet caiu durante o envio do vídeo. Tente de novo.'));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(tr('O envio do vídeo falhou. Tente de novo.'))));
+    xhr.onerror = () => reject(new Error(tr('A internet caiu durante o envio do vídeo. Tente de novo.')));
     xhr.send(body);
   });

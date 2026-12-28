@@ -1,15 +1,16 @@
 import React, { useEffect, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
+import { tr } from '../lib/i18n';
 
 interface Tab { to: string; label: string }
 
 // A comunidade tem só o que não é publicação: quem somos, quando nos encontramos e quem participa.
 // Tudo o que se publica (vídeos, orações, devocionais, enquetes, encontros) está no feed.
 export const COMMUNITY_TABS: Tab[] = [
-  { to: '/comunidade', label: 'Visão geral' },
-  { to: '/events', label: 'Agenda' },
-  { to: '/users', label: 'Membros' },
-  { to: '/videos', label: 'Vídeos' },
+  { to: '/comunidade', label: tr('Visão geral') },
+  { to: '/events', label: tr('Agenda') },
+  { to: '/users', label: tr('Membros') },
+  { to: '/videos', label: tr('Vídeos') },
 ];
 
 /** Separadores de uma área; o ativo fica visível no telemóvel. */
@@ -32,6 +33,6 @@ const SectionTabs: React.FC<{ tabs: Tab[]; label: string }> = ({ tabs, label }) 
   );
 };
 
-export const CommunityTabs = () => <SectionTabs tabs={COMMUNITY_TABS} label="Secções da comunidade" />;
+export const CommunityTabs = () => <SectionTabs tabs={COMMUNITY_TABS} label={tr('Secções da comunidade')} />;
 
 export default SectionTabs;

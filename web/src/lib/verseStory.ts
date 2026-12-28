@@ -1,13 +1,14 @@
+import { tr } from './i18n';
 // Versículo em imagem vertical (1080×1920), pronta para o story do Instagram ou o status do WhatsApp.
 // Desenhada no próprio aparelho: o texto não sai do telemóvel até a pessoa decidir partilhar.
 
 export interface StoryTheme { id: string; label: string; from: string; to: string; glow: string; text: string; accent: string }
 
 export const STORY_THEMES: StoryTheme[] = [
-  { id: 'noite', label: 'Noite', from: '#0b1023', to: '#2a1b5c', glow: 'rgba(129, 140, 248, 0.35)', text: '#f8fafc', accent: '#c7d2fe' },
-  { id: 'aurora', label: 'Aurora', from: '#3b0a45', to: '#c2410c', glow: 'rgba(251, 191, 36, 0.35)', text: '#fff7ed', accent: '#fde68a' },
-  { id: 'mar', label: 'Mar', from: '#042f2e', to: '#0e7490', glow: 'rgba(94, 234, 212, 0.3)', text: '#f0fdfa', accent: '#99f6e4' },
-  { id: 'papel', label: 'Papel', from: '#f5efe3', to: '#e7dcc6', glow: 'rgba(255, 255, 255, 0.6)', text: '#1c1917', accent: '#92400e' },
+  { id: 'noite', label: tr('Noite'), from: '#0b1023', to: '#2a1b5c', glow: 'rgba(129, 140, 248, 0.35)', text: '#f8fafc', accent: '#c7d2fe' },
+  { id: 'aurora', label: tr('Aurora'), from: '#3b0a45', to: '#c2410c', glow: 'rgba(251, 191, 36, 0.35)', text: '#fff7ed', accent: '#fde68a' },
+  { id: 'mar', label: tr('Mar'), from: '#042f2e', to: '#0e7490', glow: 'rgba(94, 234, 212, 0.3)', text: '#f0fdfa', accent: '#99f6e4' },
+  { id: 'papel', label: tr('Papel'), from: '#f5efe3', to: '#e7dcc6', glow: 'rgba(255, 255, 255, 0.6)', text: '#1c1917', accent: '#92400e' },
 ];
 
 const W = 1080;
@@ -65,7 +66,7 @@ export const renderVerseStory = async (text: string, reference: string, theme: S
   let size = 76;
   let lines: string[] = [];
   for (; size >= 34; size -= 2) {
-    ctx.font = `500 ${size}px ${SERIF}`;
+    ctx.font = tr('500 {0}px {1}', size, SERIF);
     lines = wrap(ctx, quote, maxWidth);
     if (lines.length * size * 1.38 <= maxHeight) break;
   }
@@ -87,19 +88,19 @@ export const renderVerseStory = async (text: string, reference: string, theme: S
   ctx.font = `700 40px ${SANS}`;
   ctx.fillStyle = theme.text;
   ctx.globalAlpha = 0.9;
-  ctx.fillText('Fourux', 120, H - 170);
+  ctx.fillText(tr('Fourux'), 120, H - 170);
   ctx.globalAlpha = 0.65;
   ctx.font = `400 32px ${SANS}`;
-  ctx.fillText('Leia a Bíblia com a sua comunidade · fourux.com', 120, H - 120);
+  ctx.fillText(tr('Leia a Bíblia com a sua comunidade · fourux.com'), 120, H - 120);
   ctx.globalAlpha = 1;
 
   return new Promise((resolve, reject) =>
-    canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('Não foi possível criar a imagem.'))), 'image/png'));
+    canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error(tr('Não foi possível criar a imagem.')))), 'image/png'));
 };
 
 /** Abre a partilha do telemóvel (Instagram, WhatsApp…); onde não há, descarrega a imagem. */
 export const shareVerseStory = async (blob: Blob, reference: string) => {
-  const name = `${reference.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')}.png`;
+  const name = tr('{0}.png', reference.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, ''));
   const file = new File([blob], name, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try {

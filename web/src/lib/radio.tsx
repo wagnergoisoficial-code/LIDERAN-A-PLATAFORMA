@@ -1,9 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api } from '../services/api';
+import { tr } from './i18n';
 
 // Rádio Fourux: um só tocador para a plataforma inteira, para a música não parar ao trocar de página
 // "para a mocidade" ou "a mocidade": sempre lido como "para …"
-export const forWho = (d: string) => (/^para\s/i.test(d.trim()) ? d.trim() : `para ${d.trim()}`);
+export const forWho = (d: string) => (/^para\s/i.test(d.trim()) ? d.trim() : tr('para {0}', d.trim()));
 
 export interface RadioConfig { name: string; streamUrl: string | null; live: boolean }
 type State = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
@@ -76,7 +77,7 @@ export const RadioProvider: React.FC<{ enabled: boolean; children: React.ReactNo
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: config.name || 'Rádio Fourux', artist: 'Ao vivo',
+          title: config.name || tr('Rádio Fourux'), artist: tr('Ao vivo'),
           artwork: [{ src: '/icons/icon-512.png?v=2', sizes: '512x512', type: 'image/png' }],
         });
       } catch { /* sem controles na tela de bloqueio */ }

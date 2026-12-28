@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import GuardianFields, { EMPTY_GUARDIAN, GuardianDraft, guardianPayload, relationshipLabel } from './GuardianFields';
 import Icon from './Icon';
 import Modal from './Modal';
+import { tr, trx, LOCALE } from '../lib/i18n';
 
 interface Guardian {
   id: string;
@@ -29,17 +30,17 @@ export interface ProtectedMember {
 
 const SUSPENSION_DAYS = [1, 3, 7, 15, 30, 90];
 
-const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString('pt-BR') : '');
+const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString(LOCALE) : '');
 
 export const statusLabel = (member: ProtectedMember) => {
-  if (member.status === 'pending_authorization') return 'Aguarda autorização dos pais';
-  if (member.status === 'suspended') return member.suspendedUntil ? `Conta suspensa até ${formatDate(member.suspendedUntil)}` : 'Conta suspensa';
-  if (member.status === 'blocked') return 'Conta bloqueada';
-  return 'Conta ativa';
+  if (member.status === 'pending_authorization') return tr('Aguarda autorização dos pais');
+  if (member.status === 'suspended') return member.suspendedUntil ? tr('Conta suspensa até {0}', formatDate(member.suspendedUntil)) : tr('Conta suspensa');
+  if (member.status === 'blocked') return tr('Conta bloqueada');
+  return tr('Conta ativa');
 };
 
 const methodLabel = (method?: string | null) =>
-  method === 'guardian_app' ? 'pelo responsável na app' : method === 'leader_confirmation' ? 'confirmada pelo líder' : '';
+  method === 'guardian_app' ? tr('pelo responsável na app') : method === 'leader_confirmation' ? tr('confirmada pelo líder') : '';
 
 interface MemberProtectionProps {
   churchId: string;
@@ -68,29 +69,29 @@ const MemberProtection: React.FC<MemberProtectionProps> = ({ churchId, member, c
       UIkit.notification({ message: success, status: 'success', pos: 'top-right' });
       return true;
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível concluir', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível concluir'), status: 'danger', pos: 'top-right' });
       return false;
     } finally {
       setBusy(false);
     }
   };
 
-  const authorize = () => run(() => api.authorizeMinor(churchId, member.id, proof), 'Autorização registrada: a conta está ativa');
+  const authorize = () => run(() => api.authorizeMinor(churchId, member.id, proof), tr('Autorização registrada: a conta está ativa'));
 
   const moderate = (action: 'suspend' | 'block' | 'reactivate') => {
     const question = action === 'suspend'
-      ? `Suspender ${member.name} por ${days} ${days === 1 ? 'dia' : 'dias'}?`
-      : action === 'block' ? `Bloquear ${member.name}? A pessoa não poderá entrar até ser reativada.` : null;
+      ? tr('Suspender {0} por {1} {2}?', member.name, days, days === 1 ? tr('dia') : tr('dias'))
+      : action === 'block' ? tr('Bloquear {0}? A pessoa não poderá entrar até ser reativada.', member.name) : null;
     if (question && !confirm(question)) return;
     run(
       () => api.moderateMember(churchId, member.id, { action, days: action === 'suspend' ? days : undefined, reason: reason || undefined }),
-      action === 'suspend' ? 'Membro suspenso' : action === 'block' ? 'Membro bloqueado' : 'Membro reativado'
+      action === 'suspend' ? tr('Membro suspenso') : action === 'block' ? tr('Membro bloqueado') : tr('Membro reativado')
     ).then(ok => { if (ok) setReason(''); });
   };
 
   const addGuardian = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await run(() => api.addGuardian(churchId, member.id, guardianPayload(guardian)), 'Responsável vinculado ao membro');
+    const ok = await run(() => api.addGuardian(churchId, member.id, guardianPayload(guardian)), tr('Responsável vinculado ao membro'));
     if (ok) {
       setAddingGuardian(false);
       setGuardian({ ...EMPTY_GUARDIAN });
@@ -103,44 +104,44 @@ const MemberProtection: React.FC<MemberProtectionProps> = ({ churchId, member, c
 
   const changeRole = () => {
     const question = isLeader
-      ? `Tirar a liderança de ${member.name}? Continua membro da comunidade.`
-      : `Tornar ${member.name} líder? Vai poder gerenciar os membros, ler as conversas privadas e moderar a comunidade.`;
-    if (confirm(question)) run(() => api.setMemberRole(churchId, member.id, isLeader ? 'member' : 'leader'), isLeader ? 'Deixou de ser líder' : 'Agora é líder');
+      ? tr('Tirar a liderança de {0}? Continua membro da comunidade.', member.name)
+      : tr('Tornar {0} líder? Vai poder gerenciar os membros, ler as conversas privadas e moderar a comunidade.', member.name);
+    if (confirm(question)) run(() => api.setMemberRole(churchId, member.id, isLeader ? 'member' : 'leader'), isLeader ? tr('Deixou de ser líder') : tr('Agora é líder'));
   };
 
   return (
-    <Modal title={`Proteção e acesso de ${member.name}`} onClose={onClose} width={560}>
+    <Modal title={tr('Proteção e acesso de {0}', member.name)} onClose={onClose} width={560}>
         <div className="protection-row" style={{ fontSize: '14px' }}>
           <span className="uk-label">{statusLabel(member)}</span>
-          {member.isMinor && <span className="uk-label">Menor de idade</span>}
-          {member.statusReason && <span style={{ color: 'var(--text-muted)' }}>Motivo: {member.statusReason}</span>}
+          {member.isMinor && <span className="uk-label">{tr('Menor de idade')}</span>}
+          {member.statusReason && <span style={{ color: 'var(--text-muted)' }}>{trx('Motivo: {0}', member.statusReason)}</span>}
         </div>
 
         {member.status === 'pending_authorization' && (
           <div className="protection-section">
-            <div className="list-label" style={{ margin: 0 }}>Autorização dos pais</div>
+            <div className="list-label" style={{ margin: 0 }}>{tr('Autorização dos pais')}</div>
             <p className="form-hint" style={{ margin: 0 }}>
-              Confirme depois de receber a autorização assinada do responsável. A foto do termo é opcional.
+              {tr('Confirme depois de receber a autorização assinada do responsável. A foto do termo é opcional.')}
             </p>
             <input ref={proofInput} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }}
               onChange={e => setProof(e.target.files?.[0] || null)} />
             <div className="protection-row">
               <button type="button" className="uk-button uk-button-default" onClick={() => proofInput.current?.click()} disabled={busy}>
-                <Icon name="image" size={18} /> {proof ? 'Trocar foto' : 'Anexar foto do termo'}
+                <Icon name="image" size={18} /> {proof ? tr('Trocar foto') : tr('Anexar foto do termo')}
               </button>
               <button className="uk-button uk-button-success" onClick={authorize} disabled={busy}>
-                <Icon name="check" size={18} /> Confirmar autorização
+                <Icon name="check" size={18} /> {tr('Confirmar autorização')}
               </button>
             </div>
-            {proof && <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Foto anexada: {proof.name}</span>}
+            {proof && <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{tr('Foto anexada: {0}', proof.name)}</span>}
           </div>
         )}
 
         {member.isMinor && (
           <div className="protection-section">
-            <div className="list-label" style={{ margin: 0 }}>Responsáveis</div>
+            <div className="list-label" style={{ margin: 0 }}>{tr('Responsáveis')}</div>
             {(member.guardians || []).length === 0 ? (
-              <p className="form-hint" style={{ margin: 0 }}>Nenhum responsável vinculado a este menor.</p>
+              <p className="form-hint" style={{ margin: 0 }}>{tr('Nenhum responsável vinculado a este menor.')}</p>
             ) : (
               (member.guardians || []).map(g => (
                 <div key={g.id} style={{ fontSize: '14px' }}>
@@ -148,25 +149,25 @@ const MemberProtection: React.FC<MemberProtectionProps> = ({ churchId, member, c
                   <span style={{ color: 'var(--text-muted)' }}> · {relationshipLabel(g.relationship)} · {g.email}</span>
                   <div style={{ fontSize: '12px', color: 'var(--text-faint)' }}>
                     {g.authorizedAt
-                      ? `Autorização em ${formatDate(g.authorizedAt)} ${methodLabel(g.authorizationMethod)}`.trim()
-                      : 'Ainda sem autorização registrada'}
-                    {g.proofUrl && <> · <a href={g.proofUrl} target="_blank" rel="noreferrer">ver termo</a></>}
+                      ? tr('Autorização em {0} {1}', formatDate(g.authorizedAt), methodLabel(g.authorizationMethod)).trim()
+                      : tr('Ainda sem autorização registrada')}
+                    {g.proofUrl && <> · <a href={g.proofUrl} target="_blank" rel="noreferrer">{tr('ver termo')}</a></>}
                   </div>
                 </div>
               ))
             )}
             {addingGuardian ? (
               <form onSubmit={addGuardian} style={{ display: 'grid', gap: '10px' }}>
-                <GuardianFields value={guardian} onChange={setGuardian} intro="O responsável passa a poder ler as conversas privadas deste menor." />
+                <GuardianFields value={guardian} onChange={setGuardian} intro={tr('O responsável passa a poder ler as conversas privadas deste menor.')} />
                 <div className="protection-row">
-                  <button type="submit" className="uk-button uk-button-primary uk-button-small" disabled={busy}>Vincular responsável</button>
-                  <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => setAddingGuardian(false)}>Cancelar</button>
+                  <button type="submit" className="uk-button uk-button-primary uk-button-small" disabled={busy}>{tr('Vincular responsável')}</button>
+                  <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => setAddingGuardian(false)}>{tr('Cancelar')}</button>
                 </div>
               </form>
             ) : (
               <div>
                 <button className="uk-button uk-button-default uk-button-small" onClick={() => setAddingGuardian(true)}>
-                  <Icon name="plus" size={16} /> Adicionar responsável
+                  <Icon name="plus" size={16} /> {tr('Adicionar responsável')}
                 </button>
               </div>
             )}
@@ -175,15 +176,15 @@ const MemberProtection: React.FC<MemberProtectionProps> = ({ churchId, member, c
 
         {showRole && (
           <div className="protection-section">
-            <div className="list-label" style={{ margin: 0 }}>Liderança</div>
+            <div className="list-label" style={{ margin: 0 }}>{tr('Liderança')}</div>
             <p className="form-hint" style={{ margin: 0 }}>
               {isLeader
-                ? 'É líder desta comunidade: gerencia os membros, lê as conversas privadas e modera.'
-                : 'Os líderes gerenciam os membros, leem as conversas privadas e moderam a comunidade.'}
+                ? tr('É líder desta comunidade: gerencia os membros, lê as conversas privadas e modera.')
+                : tr('Os líderes gerenciam os membros, leem as conversas privadas e moderam a comunidade.')}
             </p>
             <div>
               <button className={`uk-button uk-button-small ${isLeader ? 'uk-button-default' : 'uk-button-primary'}`} onClick={changeRole} disabled={busy}>
-                {isLeader ? 'Tirar de líder' : 'Tornar líder'}
+                {isLeader ? tr('Tirar de líder') : tr('Tornar líder')}
               </button>
             </div>
           </div>
@@ -191,17 +192,17 @@ const MemberProtection: React.FC<MemberProtectionProps> = ({ churchId, member, c
 
         {member.status !== 'pending_authorization' && (
           <div className="protection-section">
-            <div className="list-label" style={{ margin: 0 }}>Suspender ou bloquear</div>
-            <input className="form-input" placeholder="Motivo (opcional, fica no histórico)" aria-label="Motivo" value={reason} onChange={e => setReason(e.target.value)} maxLength={500} />
+            <div className="list-label" style={{ margin: 0 }}>{tr('Suspender ou bloquear')}</div>
+            <input className="form-input" placeholder={tr('Motivo (opcional, fica no histórico)')} aria-label={tr('Motivo')} value={reason} onChange={e => setReason(e.target.value)} maxLength={500} />
             <div className="protection-row">
-              <select className="uk-select" value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 'auto' }} aria-label="Duração da suspensão">
-                {SUSPENSION_DAYS.map(d => <option key={d} value={d}>{d} {d === 1 ? 'dia' : 'dias'}</option>)}
+              <select className="uk-select" value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 'auto' }} aria-label={tr('Duração da suspensão')}>
+                {SUSPENSION_DAYS.map(d => <option key={d} value={d}>{d} {d === 1 ? tr('dia') : tr('dias')}</option>)}
               </select>
-              <button className="uk-button uk-button-danger" onClick={() => moderate('suspend')} disabled={busy}>Suspender</button>
-              <button className="uk-button uk-button-danger" onClick={() => moderate('block')} disabled={busy}>Bloquear</button>
+              <button className="uk-button uk-button-danger" onClick={() => moderate('suspend')} disabled={busy}>{tr('Suspender')}</button>
+              <button className="uk-button uk-button-danger" onClick={() => moderate('block')} disabled={busy}>{tr('Bloquear')}</button>
               {restricted && (
                 <button className="uk-button uk-button-success" onClick={() => moderate('reactivate')} disabled={busy}>
-                  <Icon name="check" size={18} /> Reativar
+                  <Icon name="check" size={18} /> {tr('Reativar')}
                 </button>
               )}
             </div>

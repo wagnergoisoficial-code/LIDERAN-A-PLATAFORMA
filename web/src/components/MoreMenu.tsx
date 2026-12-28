@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon, { IconName } from './Icon';
+import { tr } from '../lib/i18n';
 
 export interface MenuAction {
   label: string;
@@ -38,7 +39,7 @@ export const useDismiss = (open: boolean, close: () => void, refs: React.RefObje
 
 // Setas e Home/End entre as opções de um menu
 export const moveFocus = (e: React.KeyboardEvent, container: HTMLElement | null) => {
-  if (!container || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+  if (!container || !['ArrowDown', 'ArrowUp', tr('Home'), tr('End')].includes(e.key)) return;
   const items = Array.from(container.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([disabled])'));
   if (!items.length) return;
   e.preventDefault();
@@ -68,7 +69,7 @@ const useNarrow = (enabled: boolean) => {
 
 /** sheetOnMobile: no celular o menu abre como painel em baixo, desenhado direto no body (fora de tabelas
  *  com rolagem, que no iPhone escondem o menu). heading: nome mostrado no topo desse painel. */
-const MoreMenu: React.FC<{ actions: MenuAction[]; label?: string; buttonLabel?: string; heading?: string; sheetOnMobile?: boolean }> = ({ actions, label = 'Mais opções', buttonLabel, heading, sheetOnMobile = false }) => {
+const MoreMenu: React.FC<{ actions: MenuAction[]; label?: string; buttonLabel?: string; heading?: string; sheetOnMobile?: boolean }> = ({ actions, label = tr('Mais opções'), buttonLabel, heading, sheetOnMobile = false }) => {
   const [open, setOpen] = useState(false);
   const sheet = useNarrow(sheetOnMobile);
   const button = useRef<HTMLButtonElement>(null);

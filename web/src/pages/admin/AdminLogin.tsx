@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { PasswordInput } from '../../components/AuthLayout';
 import Icon from '../../components/Icon';
 import { shake } from '../../lib/motion';
+import { tr, trx } from '../../lib/i18n';
 
 // Entrada da administração: só aceita a conta de administrador (as outras nem chegam a ficar com sessão)
 const AdminLogin = () => {
@@ -26,14 +27,14 @@ const AdminLogin = () => {
     try {
       const res = await api.login({ email, password });
       if (res.data.user.role !== 'admin') {
-        setNotice('Esta área é só para o administrador da Fourux. Para entrar na sua conta, use a página de entrada normal.');
+        setNotice(tr('Esta área é só para o administrador da Fourux. Para entrar na sua conta, use a página de entrada normal.'));
         shake(formRef.current);
         return;
       }
       login(res.data.user, res.data.token);
       navigate('/admin', { replace: true });
     } catch (err: any) {
-      setNotice(err.message || 'Não foi possível entrar');
+      setNotice(err.message || tr('Não foi possível entrar'));
       shake(formRef.current);
     } finally {
       setLoading(false);
@@ -43,10 +44,10 @@ const AdminLogin = () => {
   return (
     <div className="auth auth-solo">
       <main className="auth-side">
-        <span className="auth-brand">fourux <span className="admin-badge">Administração</span></span>
+        <span className="auth-brand">{trx('fourux {0}', <span className="admin-badge">{tr('Administração')}</span>)}</span>
         <div className="auth-form">
-          <h1 className="auth-title">Entrar na administração</h1>
-          <p className="auth-subtitle">Área reservada ao administrador da plataforma.</p>
+          <h1 className="auth-title">{tr('Entrar na administração')}</h1>
+          <p className="auth-subtitle">{tr('Área reservada ao administrador da plataforma.')}</p>
 
           {notice && (
             <div className="error-note auth-notice" role="alert">
@@ -57,21 +58,21 @@ const AdminLogin = () => {
 
           <form onSubmit={submit} ref={formRef}>
             <div className="auth-field">
-              <label className="auth-label" htmlFor="admin-email">E-mail</label>
+              <label className="auth-label" htmlFor="admin-email">{tr('E-mail')}</label>
               <input id="admin-email" name="email" className="uk-input" type="email" autoComplete="username"
-                placeholder="Digite o e-mail do administrador" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                placeholder={tr('Digite o e-mail do administrador')} value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <div className="auth-field">
-              <label className="auth-label" htmlFor="admin-password">Senha</label>
+              <label className="auth-label" htmlFor="admin-password">{tr('Senha')}</label>
               <PasswordInput id="admin-password" name="password" autoComplete="current-password" value={password} onChange={setPassword}
-                visible={showPassword} placeholder="Digite a senha" onToggle={() => setShowPassword((v) => !v)} />
+                visible={showPassword} placeholder={tr('Digite a senha')} onToggle={() => setShowPassword((v) => !v)} />
             </div>
             <button className="uk-button uk-button-primary auth-submit" type="submit" disabled={loading}>
-              {loading ? <><span uk-spinner="ratio: 0.5"></span> Entrando…</> : 'Entrar'}
+              {loading ? <><span uk-spinner="ratio: 0.5"></span> {tr('Entrando…')}</> : tr('Entrar')}
             </button>
           </form>
         </div>
-        <p className="auth-legal">© {new Date().getFullYear()} Fourux. Todos os direitos reservados.</p>
+        <p className="auth-legal">{trx('© {0} Fourux. Todos os direitos reservados.', new Date().getFullYear())}</p>
       </main>
     </div>
   );

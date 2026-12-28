@@ -12,6 +12,7 @@ import Modal from './Modal';
 import CampaignBar, { Campaign } from './CampaignBar';
 import { OPEN_DONATE_EVENT } from './CashPanels';
 import { api } from '../services/api';
+import { tr, trx } from '../lib/i18n';
 
 const PRESETS = [1, 5, 10, 20];
 // O último botão é "50+": abre um campo para a pessoa escrever o valor
@@ -21,9 +22,9 @@ const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIk
 const copy = async (text: string, what: string) => {
   try {
     await navigator.clipboard.writeText(text);
-    notify(`${what} copiado`, 'success');
+    notify(tr('{0} copiado', what), 'success');
   } catch {
-    notify('Não foi possível copiar');
+    notify(tr('Não foi possível copiar'));
   }
 };
 
@@ -34,10 +35,10 @@ const PixQr: React.FC<{ method: DonationMethod; amount: number }> = ({ method, a
   useEffect(() => { QRCode.toDataURL(code, { margin: 1, width: 400 }).then(setSrc).catch(() => setSrc('')); }, [code]);
   return (
     <div className="donate-qr">
-      {src && <img className="donate-qr-img" src={src} alt={`QR Code Pix de ${money(amount, 'BRL')}`} />}
-      <p className="form-hint" style={{ margin: 0 }}>Leia no app do banco: o valor já vem preenchido.</p>
-      <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => copy(code, 'Código Pix')}>
-        <Icon name="copy" size={16} /> Pix copia e cola
+      {src && <img className="donate-qr-img" src={src} alt={tr('QR Code Pix de {0}', money(amount, 'BRL'))} />}
+      <p className="form-hint" style={{ margin: 0 }}>{tr('Leia no app do banco: o valor já vem preenchido.')}</p>
+      <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => copy(code, tr('Código Pix'))}>
+        <Icon name="copy" size={16} /> {tr('Pix copia e cola')}
       </button>
     </div>
   );
@@ -75,23 +76,23 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       await api.createDonationClaim({ amount: claimAmount, campaignId: campaignId || undefined, note: note.trim() || undefined }, proof);
       setStep('done');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível enviar o aviso');
+      notify(err.message || tr('Não foi possível enviar o aviso'));
     } finally {
       setSending(false);
     }
   };
 
   return (
-    <Modal title="Fazer uma doação" onClose={onClose} width={500}>
+    <Modal title={tr('Fazer uma doação')} onClose={onClose} width={500}>
       {step === 'amount' ? (
         <>
-          <p className="donate-lead">{config?.message || 'A sua oferta ajuda a comunidade a continuar o trabalho. Escolha o valor.'}</p>
+          <p className="donate-lead">{config?.message || tr('A sua oferta ajuda a comunidade a continuar o trabalho. Escolha o valor.')}</p>
           {campaigns.length > 0 && (
             <fieldset className="donate-dest">
-              <legend className="form-label">Para onde vai a sua oferta?</legend>
+              <legend className="form-label">{tr('Para onde vai a sua oferta?')}</legend>
               <label className={`donate-dest-option${!campaignId ? ' is-on' : ''}`}>
                 <input type="radio" name="donate-dest" checked={!campaignId} onChange={() => setCampaignId('')} />
-                <span className="donate-dest-general">Oferta geral da comunidade</span>
+                <span className="donate-dest-general">{tr('Oferta geral da comunidade')}</span>
               </label>
               {campaigns.map(c => (
                 <label key={c.id} className={`donate-dest-option${campaignId === c.id ? ' is-on' : ''}`}>
@@ -101,7 +102,7 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               ))}
             </fieldset>
           )}
-          <div className="donate-amounts" role="group" aria-label="Valor da doação">
+          <div className="donate-amounts" role="group" aria-label={tr('Valor da doação')}>
             {PRESETS.map(v => (
               <button key={v} type="button" className={`donate-amount${!other && amount === v ? ' is-on' : ''}`} aria-pressed={!other && amount === v}
                 onClick={() => { setOther(false); setAmount(v); }}>
@@ -114,24 +115,24 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </div>
           {other && (
             <div style={{ marginTop: '16px' }}>
-              <label className="form-label" htmlFor="donate-value">Quanto quer doar?</label>
+              <label className="form-label" htmlFor="donate-value">{tr('Quanto quer doar?')}</label>
               <input id="donate-value" className="form-input" type="number" inputMode="decimal" min="1" step="0.01" autoFocus
                 value={typed} onChange={e => setTyped(e.target.value)} />
             </div>
           )}
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={onClose}>Cancelar</button>
-            <button type="button" className="form-btn primary" disabled={!valid || !config} onClick={() => setStep('pay')}>Continuar</button>
+            <button type="button" className="form-btn" onClick={onClose}>{tr('Cancelar')}</button>
+            <button type="button" className="form-btn primary" disabled={!valid || !config} onClick={() => setStep('pay')}>{tr('Continuar')}</button>
           </div>
         </>
       ) : step === 'pay' ? (
         <>
-          <p className="donate-total">Doação de <strong>{money(value!, currency)}</strong>{campaign && <> para <strong>{campaign.title}</strong></>}</p>
+          <p className="donate-total">{trx('Doação de {0}', <strong>{money(value!, currency)}</strong>)}{campaign && <> {trx('para {0}', <strong>{campaign.title}</strong>)}</>}</p>
           {config!.methods.length === 0 ? (
             <div className="donate-method">
-              <p style={{ margin: 0 }}>A comunidade ainda não indicou as contas para receber doações.</p>
+              <p style={{ margin: 0 }}>{tr('A comunidade ainda não indicou as contas para receber doações.')}</p>
               {canOpen(user, 'tesoureiro') && (
-                <Link to="/painel/doacoes" className="uk-button uk-button-primary" style={{ marginTop: '12px' }} onClick={onClose}>Configurar as formas de doar</Link>
+                <Link to="/painel/doacoes" className="uk-button uk-button-primary" style={{ marginTop: '12px' }} onClick={onClose}>{tr('Configurar as formas de doar')}</Link>
               )}
             </div>
           ) : config!.methods.map(m => {
@@ -142,57 +143,57 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 {m.details && (
                   <>
                     <p className="donate-details">{m.details}</p>
-                    <button type="button" className="link-btn" onClick={() => copy(m.details!, 'Dados')}>Copiar dados</button>
+                    <button type="button" className="link-btn" onClick={() => copy(m.details!, tr('Dados'))}>{tr('Copiar dados')}</button>
                   </>
                 )}
                 {m.pixKey && !pixQr && (
-                  <p className="donate-details">Chave Pix: <strong>{m.pixKey}</strong>{' '}
-                    <button type="button" className="link-btn" onClick={() => copy(m.pixKey!, 'Chave Pix')}>Copiar</button>
+                  <p className="donate-details">{trx('Chave Pix: {0}', <strong>{m.pixKey}</strong>)}{' '}
+                    <button type="button" className="link-btn" onClick={() => copy(m.pixKey!, tr('Chave Pix'))}>{tr('Copiar')}</button>
                   </p>
                 )}
                 {pixQr ? <PixQr method={m} amount={value!} /> : m.qrUrl && (
                   <div className="donate-qr">
-                    <img className="donate-qr-img" src={m.qrUrl} alt={`QR Code para doar por ${m.label}`} />
-                    <p className="form-hint" style={{ margin: 0 }}>Leia no app do banco e indique {money(value!, currency)}.</p>
+                    <img className="donate-qr-img" src={m.qrUrl} alt={tr('QR Code para doar por {0}', m.label)} />
+                    <p className="form-hint" style={{ margin: 0 }}>{tr('Leia no app do banco e indique {0}.', money(value!, currency))}</p>
                   </div>
                 )}
               </section>
             );
           })}
-          <p className="form-hint">Depois de doar, toque em "Já doei" e mande o print: a tesouraria confirma e você recebe um aviso.</p>
+          <p className="form-hint">{tr('Depois de doar, toque em "Já doei" e mande o print: a tesouraria confirma e você recebe um aviso.')}</p>
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={() => setStep('amount')}>Voltar</button>
+            <button type="button" className="form-btn" onClick={() => setStep('amount')}>{tr('Voltar')}</button>
             <button type="button" className="form-btn primary" disabled={!config?.methods.length}
               onClick={() => { setClaimAmount(String(value)); setStep('claim'); }}>
-              <Icon name="check" size={18} /> Já doei
+              <Icon name="check" size={18} /> {tr('Já doei')}
             </button>
           </div>
         </>
       ) : step === 'claim' ? (
         <form onSubmit={sendClaim}>
-          <p className="donate-lead">Avise a tesouraria{campaign ? <> da sua oferta para <strong>{campaign.title}</strong></> : ''}. Com o print, a confirmação é mais rápida.</p>
-          <label className="form-label" htmlFor="claim-amount">Quanto você doou? ({currency})</label>
+          <p className="donate-lead">{trx('Avise a tesouraria{0}. Com o print, a confirmação é mais rápida.', campaign ? <> {trx('da sua oferta para {0}', <strong>{campaign.title}</strong>)}</> : '')}</p>
+          <label className="form-label" htmlFor="claim-amount">{trx('Quanto você doou? ({0})', currency)}</label>
           <input id="claim-amount" className="form-input" type="number" inputMode="decimal" min="0.01" step="0.01" required
             value={claimAmount} onChange={e => setClaimAmount(e.target.value)} />
-          <label className="form-label" htmlFor="claim-proof" style={{ marginTop: '14px' }}>Print do comprovante <span className="faint" style={{ fontWeight: 400 }}>(recomendado)</span></label>
+          <label className="form-label" htmlFor="claim-proof" style={{ marginTop: '14px' }}>{trx('Print do comprovante {0}', <span className="faint" style={{ fontWeight: 400 }}>{tr('(recomendado)')}</span>)}</label>
           <input id="claim-proof" className="form-input donate-file" type="file" accept="image/*,application/pdf"
             onChange={e => setProof(e.target.files?.[0] || null)} />
-          <label className="form-label" htmlFor="claim-note" style={{ marginTop: '14px' }}>Mensagem <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
-          <input id="claim-note" className="form-input" maxLength={300} placeholder="Ex.: mandei pelo Zelle às 20h"
+          <label className="form-label" htmlFor="claim-note" style={{ marginTop: '14px' }}>{trx('Mensagem {0}', <span className="faint" style={{ fontWeight: 400 }}>{tr('(opcional)')}</span>)}</label>
+          <input id="claim-note" className="form-input" maxLength={300} placeholder={tr('Ex.: mandei pelo Zelle às 20h')}
             value={note} onChange={e => setNote(e.target.value)} />
-          <p className="form-hint">Só você e a tesouraria veem o comprovante.</p>
+          <p className="form-hint">{tr('Só você e a tesouraria veem o comprovante.')}</p>
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={() => setStep('pay')}>Voltar</button>
-            <button type="submit" className="form-btn primary" disabled={sending || !(Number(claimAmount) > 0)}>{sending ? 'Enviando…' : 'Avisar a tesouraria'}</button>
+            <button type="button" className="form-btn" onClick={() => setStep('pay')}>{tr('Voltar')}</button>
+            <button type="submit" className="form-btn primary" disabled={sending || !(Number(claimAmount) > 0)}>{sending ? tr('Enviando…') : tr('Avisar a tesouraria')}</button>
           </div>
         </form>
       ) : (
         <div className="donate-done">
           <span className="donate-done-icon" aria-hidden="true"><Icon name="heart" size={28} strokeWidth={2} /></span>
-          <p className="donate-done-title">Obrigado pela sua oferta!</p>
-          <p className="donate-lead">A tesouraria vai confirmar. Quando confirmar, você recebe um aviso no sino{campaign ? ' e a barra da campanha sobe' : ''}.</p>
+          <p className="donate-done-title">{tr('Obrigado pela sua oferta!')}</p>
+          <p className="donate-lead">{tr('A tesouraria vai confirmar. Quando confirmar, você recebe um aviso no sino{0}.', campaign ? tr(' e a barra da campanha sobe') : '')}</p>
           <div className="form-btn-row">
-            <button type="button" className="form-btn primary" onClick={onClose}>Concluir</button>
+            <button type="button" className="form-btn primary" onClick={onClose}>{tr('Concluir')}</button>
           </div>
         </div>
       )}
@@ -214,7 +215,7 @@ const DonateButton: React.FC = () => {
   return (
     <>
       <button type="button" className="uk-button uk-button-success header-donate" onClick={() => setOpen(true)}>
-        <Icon name="heart" size={18} strokeWidth={2} /> Doar
+        <Icon name="heart" size={18} strokeWidth={2} /> {tr('Doar')}
       </button>
       {open && <DonateDialog onClose={() => setOpen(false)} />}
     </>

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import Icon from './Icon';
+import { tr, LOCALE } from '../lib/i18n';
 
-const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const WEEKDAYS = [tr('Dom'), tr('Seg'), tr('Ter'), tr('Qua'), tr('Qui'), tr('Sex'), tr('Sáb')];
 
 // Dia no fuso do navegador (aaaa-mm-dd), para agrupar eventos e comparar datas
 export const dayKey = (d: Date) =>
@@ -31,19 +32,19 @@ const MonthCalendar: React.FC<MonthCalendarProps> = ({ events, selected, onSelec
   const weeks = Math.ceil((month.getDay() + daysInMonth) / 7);
   const days = Array.from({ length: weeks * 7 }, (_, i) => new Date(month.getFullYear(), month.getMonth(), 1 - month.getDay() + i));
   const today = dayKey(new Date());
-  const monthName = (d: Date) => d.toLocaleDateString('pt-BR', { month: 'long' });
-  const title = month.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const monthName = (d: Date) => d.toLocaleDateString(LOCALE, { month: 'long' });
+  const title = month.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
 
   return (
-    <section className="card calendar" aria-label="Calendário">
+    <section className="card calendar" aria-label={tr('Calendário')}>
       <div className="calendar-head">
         <h2 className="calendar-title" aria-live="polite">{title.charAt(0).toUpperCase() + title.slice(1)}</h2>
         <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
-          <button type="button" className="ghost-btn" onClick={() => setMonth(firstOfMonth(new Date()))}>Hoje</button>
-          <button type="button" className="action-btn" aria-label="Mês anterior" onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))}>
+          <button type="button" className="ghost-btn" onClick={() => setMonth(firstOfMonth(new Date()))}>{tr('Hoje')}</button>
+          <button type="button" className="action-btn" aria-label={tr('Mês anterior')} onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))}>
             <Icon name="chevron-left" />
           </button>
-          <button type="button" className="action-btn" aria-label="Mês seguinte" onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}>
+          <button type="button" className="action-btn" aria-label={tr('Mês seguinte')} onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}>
             <Icon name="chevron-right" />
           </button>
         </div>
@@ -66,7 +67,7 @@ const MonthCalendar: React.FC<MonthCalendarProps> = ({ events, selected, onSelec
               type="button"
               className={className}
               aria-pressed={key === selected}
-              aria-label={`${d.getDate()} de ${monthName(d)}${list.length ? `, ${list.length} ${list.length === 1 ? 'encontro' : 'encontros'}` : ''}`}
+              aria-label={tr('{0} de {1}{2}', d.getDate(), monthName(d), list.length ? `, ${list.length} ${list.length === 1 ? 'encontro' : 'encontros'}` : '')}
               onClick={() => onSelect(key === selected || !list.length ? null : key)}
             >
               <span className="calendar-num">{d.getDate()}</span>

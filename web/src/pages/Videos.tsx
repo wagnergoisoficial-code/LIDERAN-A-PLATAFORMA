@@ -12,6 +12,7 @@ import PageHeader from '../components/PageHeader';
 import EmptyState from '../components/EmptyState';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
+import { tr } from '../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 const CATEGORIES = Object.keys(VIDEO_CATEGORIES) as VideoCategory[];
@@ -32,7 +33,7 @@ const Videos: React.FC = () => {
 
   const load = useCallback(() => api.getVideos()
     .then(res => setData({ videos: res.data?.videos || [], waiting: res.data?.waiting || [], can: res.data?.can || NO_VIDEO_RIGHTS }))
-    .catch(() => { setData({ videos: [], waiting: [], can: NO_VIDEO_RIGHTS }); notify('Não foi possível carregar os vídeos'); }), []);
+    .catch(() => { setData({ videos: [], waiting: [], can: NO_VIDEO_RIGHTS }); notify(tr('Não foi possível carregar os vídeos')); }), []);
 
   useEffect(() => { load(); }, [load]);
   // Vídeo novo postado pelo botão de publicar: a lista atualiza sozinha
@@ -76,28 +77,28 @@ const Videos: React.FC = () => {
   const review = async (video: Video, status: 'approved' | 'rejected') => {
     let reason: string | undefined;
     if (status === 'rejected') {
-      const answer = prompt(`Recusar "${video.title}"? Escreva o motivo para o autor (opcional):`);
+      const answer = prompt(tr('Recusar "{0}"? Escreva o motivo para o autor (opcional):', video.title));
       if (answer === null) return;
       reason = answer;
     }
     try {
       await api.reviewVideo(video.id, status, reason);
-      notify(status === 'approved' ? 'Vídeo aprovado' : 'Vídeo recusado', 'success');
+      notify(status === 'approved' ? tr('Vídeo aprovado') : tr('Vídeo recusado'), 'success');
       load();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível concluir');
+      notify(err.message || tr('Não foi possível concluir'));
     }
   };
 
   const remove = async (video: Video) => {
-    if (!confirm(`Apagar o vídeo "${video.title}"?`)) return;
+    if (!confirm(tr('Apagar o vídeo "{0}"?', video.title))) return;
     try {
       await api.deleteVideo(video.id);
       setData(prev => prev && { ...prev, videos: prev.videos.filter(v => v.id !== video.id), waiting: prev.waiting.filter(v => v.id !== video.id) });
       if (focusId === video.id) setParams({}, { replace: true });
-      notify('Vídeo apagado', 'success');
+      notify(tr('Vídeo apagado'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível apagar');
+      notify(err.message || tr('Não foi possível apagar'));
     }
   };
 
@@ -106,9 +107,9 @@ const Videos: React.FC = () => {
       const res = await api.pinVideo(video.id, pinned);
       const pinnedAt = res.data?.pinnedAt ?? (pinned ? new Date().toISOString() : null);
       setData(prev => prev && { ...prev, videos: prev.videos.map(v => (v.id === video.id ? { ...v, pinnedAt } : v)) });
-      notify(pinned ? 'Vídeo fixado no topo do feed' : 'Vídeo desafixado', 'success');
+      notify(pinned ? tr('Vídeo fixado no topo do feed') : tr('Vídeo desafixado'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível concluir');
+      notify(err.message || tr('Não foi possível concluir'));
     }
   };
 
@@ -122,16 +123,16 @@ const Videos: React.FC = () => {
     <div className="page is-medium">
       <CommunityTabs />
       <PageHeader
-        title="Vídeos"
-        subtitle="Anúncios, cultos e louvores. Toca aqui mesmo, sem sair da Fourux."
+        title={tr('Vídeos')}
+        subtitle={tr('Anúncios, cultos e louvores. Toca aqui mesmo, sem sair da Fourux.')}
         actions={(
           <>
             {!!data?.videos.some(v => v.format === 'short') && (
-              <Link to="/reels" className="uk-button uk-button-default"><Icon name="play-circle" size={18} /> Reels</Link>
+              <Link to="/reels" className="uk-button uk-button-default"><Icon name="play-circle" size={18} /> {tr('Reels')}</Link>
             )}
             {!!user.churchId && (
               <button type="button" className="uk-button uk-button-primary" onClick={() => openComposer('video')}>
-                <Icon name="videos" size={18} /> {can.direct ? 'Postar vídeo' : 'Enviar vídeo'}
+                <Icon name="videos" size={18} /> {can.direct ? tr('Postar vídeo') : tr('Enviar vídeo')}
               </button>
             )}
           </>
@@ -139,17 +140,17 @@ const Videos: React.FC = () => {
       />
 
       {data === null ? (
-        <div className="loading-block" role="status" aria-label="Carregando vídeos"><span uk-spinner="ratio: 1"></span></div>
+        <div className="loading-block" role="status" aria-label={tr('Carregando vídeos')}><span uk-spinner="ratio: 1"></span></div>
       ) : (
         <>
           {data.waiting.length > 0 && (
             <section className="section" aria-labelledby="videos-waiting">
-              <h2 id="videos-waiting" className="list-label">{can.manage ? 'Para você aprovar' : 'Esperando aprovação'} · {data.waiting.length}</h2>
+              <h2 id="videos-waiting" className="list-label">{can.manage ? tr('Para você aprovar') : tr('Esperando aprovação')} · {data.waiting.length}</h2>
               <div className="video-list">{data.waiting.map(card)}</div>
             </section>
           )}
 
-          <div className="bible-segment video-tabs" role="tablist" aria-label="Categoria">
+          <div className="bible-segment video-tabs" role="tablist" aria-label={tr('Categoria')}>
             {CATEGORIES.map(c => (
               <button key={c} type="button" role="tab" aria-selected={tab === c}
                 className={`bible-segment-btn${tab === c ? ' is-active' : ''}`} onClick={() => setTab(c)}>
@@ -160,8 +161,8 @@ const Videos: React.FC = () => {
 
           {shown.length === 0 ? (
             <div className="card">
-              <EmptyState icon="videos" title={`Ainda não há vídeos de ${tab ? VIDEO_CATEGORIES[tab] : ''}`}
-                text={can.direct ? 'Toque em "Postar vídeo": do celular ou com o link do YouTube.' : undefined} />
+              <EmptyState icon="videos" title={tr('Ainda não há vídeos de {0}', tab ? VIDEO_CATEGORIES[tab] : '')}
+                text={can.direct ? tr('Toque em "Postar vídeo": do celular ou com o link do YouTube.') : undefined} />
             </div>
           ) : (
             <div className="video-list" role="tabpanel">{shown.map(card)}</div>
@@ -201,9 +202,9 @@ const VideoPosters: React.FC<{ churchId: string }> = ({ churchId }) => {
         return allowed && person ? [...rest, { id, name: person.name, profileImage: person.profileImage }].sort((a, b) => a.name.localeCompare(b.name, 'pt')) : rest;
       });
       setPick('');
-      notify(res.message || (allowed ? 'Liberado' : 'Liberação retirada'), 'success');
+      notify(res.message || (allowed ? tr('Liberado') : tr('Liberação retirada')), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível mudar');
+      notify(err.message || tr('Não foi possível mudar'));
     } finally {
       setSaving(null);
     }
@@ -211,9 +212,9 @@ const VideoPosters: React.FC<{ churchId: string }> = ({ churchId }) => {
 
   return (
     <section className="section video-posters" aria-labelledby="video-posters">
-      <h2 id="video-posters" className="list-label">Quem posta anúncio e avisa a mocidade</h2>
+      <h2 id="video-posters" className="list-label">{tr('Quem posta anúncio e avisa a mocidade')}</h2>
       <div className="card">
-        <p className="form-hint video-posters-note">Todos já postam vídeo direto. Os líderes também postam Anúncio e a mocidade recebe aviso no celular. Aqui você libera mais alguém para isso.</p>
+        <p className="form-hint video-posters-note">{tr('Todos já postam vídeo direto. Os líderes também postam Anúncio e a mocidade recebe aviso no celular. Aqui você libera mais alguém para isso.')}</p>
         {posters === null ? (
           <div className="loading-block"><span uk-spinner="ratio: 0.8"></span></div>
         ) : (
@@ -222,16 +223,16 @@ const VideoPosters: React.FC<{ churchId: string }> = ({ churchId }) => {
               <div key={p.id} className="list-row">
                 <Avatar name={p.name} profileImage={p.profileImage} size={36} />
                 <span className="list-row-title" style={{ flex: 1, minWidth: 0 }}><span className="truncate">{p.name}</span></span>
-                <button type="button" className="uk-button uk-button-default uk-button-small" disabled={saving === p.id} onClick={() => change(p.id, false)}>Tirar</button>
+                <button type="button" className="uk-button uk-button-default uk-button-small" disabled={saving === p.id} onClick={() => change(p.id, false)}>{tr('Tirar')}</button>
               </div>
             ))}
             <div className="video-posters-add">
-              <label className="visually-hidden" htmlFor="video-poster-pick">Liberar alguém</label>
+              <label className="visually-hidden" htmlFor="video-poster-pick">{tr('Liberar alguém')}</label>
               <select id="video-poster-pick" className="uk-select" value={pick} onChange={e => setPick(e.target.value)} disabled={!eligible.length}>
-                <option value="">{eligible.length ? 'Escolha quem liberar…' : 'Ninguém mais para liberar'}</option>
+                <option value="">{eligible.length ? tr('Escolha quem liberar…') : tr('Ninguém mais para liberar')}</option>
                 {eligible.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
-              <button type="button" className="uk-button uk-button-primary" disabled={!pick || saving === pick} onClick={() => change(pick, true)}>Liberar</button>
+              <button type="button" className="uk-button uk-button-primary" disabled={!pick || saving === pick} onClick={() => change(pick, true)}>{tr('Liberar')}</button>
             </div>
           </>
         )}

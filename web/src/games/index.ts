@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 // A pasta de jogos da Fourux: cada jogo novo entra nesta lista, um por um.
 // (O primeiro vai ser o Quiz da Bíblia, valendo pontos no placar.)
 export interface GameEntry {
@@ -11,7 +12,7 @@ export interface GameEntry {
 }
 
 export const GAMES: GameEntry[] = [
-  { id: 'quiz', title: 'Quiz da Bíblia', description: '5 níveis, do fácil ao ultra difícil', icon: 'book', points: 'Até 20 pontos por dia' },
-  { id: 'duelo', title: 'Duelo de igrejas', description: 'Ao vivo, uma igreja contra a outra', icon: 'users', points: 'Até 20 pontos por dia', href: '/jogos/duelo/index.html' },
-  { id: 'canaa', title: 'Conquista de Canaã', description: 'Estratégia no mapa, uma jogada por dia', icon: 'shield', points: '5 pontos por noite', href: '/jogos/canaa/index.html', testing: true },
+  { id: 'quiz', title: tr('Quiz da Bíblia'), description: tr('5 níveis, do fácil ao ultra difícil'), icon: 'book', points: tr('Até 20 pontos por dia') },
+  { id: 'duelo', title: tr('Duelo de igrejas'), description: tr('Ao vivo, uma igreja contra a outra'), icon: 'users', points: tr('Até 20 pontos por dia'), href: '/jogos/duelo/index.html' },
+  { id: 'canaa', title: tr('Conquista de Canaã'), description: tr('Estratégia no mapa, uma jogada por dia'), icon: 'shield', points: tr('5 pontos por noite'), href: '/jogos/canaa/index.html', testing: true },
 ];

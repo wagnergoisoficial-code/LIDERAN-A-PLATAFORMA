@@ -15,9 +15,10 @@ import { sendReport } from './ReportButton';
 import Chips from './Chips';
 import { api } from '../services/api';
 import { MentionInput, MentionText, TagItem, TagLine, useMentions } from './Tags';
+import { tr, trx, LOCALE } from '../lib/i18n';
 
 // Respostas rápidas por baixo do campo de comentário (como nas redes sociais)
-const QUICK_COMMENTS = ['Amém 🙏', 'Glória a Deus!', 'Que bênção!', 'Adorei!', 'Ficou top!', 'Ficou lindo!', 'Deus abençoe!', 'Estou orando por você'];
+const QUICK_COMMENTS = [tr('Amém 🙏'), tr('Glória a Deus!'), tr('Que bênção!'), tr('Adorei!'), tr('Ficou top!'), tr('Ficou lindo!'), tr('Deus abençoe!'), tr('Estou orando por você')];
 
 /* ─── Tipos do feed ─────────────────────────────────────────── */
 export interface Comment { id: string; content: string; userId: string; userName: string; userProfileImage?: string; createdAt: string }
@@ -112,7 +113,7 @@ const ItemHead: React.FC<ItemHeadProps> = ({ id, person, sector, anonymous, link
           <span id={id} className="post-author sector-name" style={{ color: sector.color }}>{sector.label}</span>
           <div className="post-meta">
             <time className="post-meta-item" dateTime={at} title={fullDate(at)}>{timeAgo(at)}</time>
-            {by && <span className="post-meta-item">por {by}</span>}
+            {by && <span className="post-meta-item">{trx('por {0}', by)}</span>}
             {label && <span className="post-meta-item"><Icon name={label.icon} size={14} /> {label.text}</span>}
           </div>
         </div>
@@ -120,7 +121,7 @@ const ItemHead: React.FC<ItemHeadProps> = ({ id, person, sector, anonymous, link
       </header>
     );
   }
-  const name = anonymous && !person ? 'Pedido anônimo' : person?.name || 'Liderança da comunidade';
+  const name = anonymous && !person ? tr('Pedido anônimo') : person?.name || tr('Liderança da comunidade');
   const avatar = anonymous && !person
     ? <span className="avatar-anon" aria-hidden="true"><Icon name="lock" size={22} /></span>
     : <Avatar name={name} profileImage={person?.profileImage} size={52} />;
@@ -155,7 +156,7 @@ const ItemText: React.FC<{ text?: string | null }> = ({ text }) => {
       <div className={`post-text${long && !expanded ? ' is-clamped' : ''}`}>{text}</div>
       {long && (
         <button type="button" className="link-btn post-more" onClick={() => setExpanded(v => !v)} aria-expanded={expanded}>
-          {expanded ? 'Ver menos' : 'Ver mais'}
+          {expanded ? tr('Ver menos') : tr('Ver mais')}
         </button>
       )}
     </>
@@ -177,7 +178,7 @@ const Toggle: React.FC<{ on: boolean; icon: IconName; label: string; count?: num
 
 const useReport = (type: Parameters<typeof sendReport>[0], id: string): MenuAction => {
   const [sent, setSent] = useState(false);
-  return { label: sent ? 'Denúncia enviada' : 'Denunciar', icon: 'flag', disabled: sent, onSelect: async () => setSent(await sendReport(type, id)) };
+  return { label: sent ? tr('Denúncia enviada') : tr('Denunciar'), icon: 'flag', disabled: sent, onSelect: async () => setSent(await sendReport(type, id)) };
 };
 
 // Texto curto sobre uma cor (como os estados do WhatsApp); sub: segunda linha mais pequena
@@ -190,11 +191,11 @@ const TextCard: React.FC<{ color: string; text: string; sub?: string | null }> =
 
 /* ─── Publicação e doação ───────────────────────────────────── */
 const REACTIONS: { type: keyof PostReactions; icon: IconName; label: string }[] = [
-  { type: 'amen', icon: 'amen', label: 'Curtir' },
-  { type: 'praying', icon: 'praying', label: 'Orando' },
-  { type: 'heart', icon: 'heart', label: 'Amor' },
-  { type: 'fire', icon: 'fire', label: 'Fogo' },
-  { type: 'strong', icon: 'strong', label: 'Forte' },
+  { type: 'amen', icon: 'amen', label: tr('Curtir') },
+  { type: 'praying', icon: 'praying', label: tr('Orando') },
+  { type: 'heart', icon: 'heart', label: tr('Amor') },
+  { type: 'fire', icon: 'fire', label: tr('Fogo') },
+  { type: 'strong', icon: 'strong', label: tr('Forte') },
 ];
 
 interface PostCardProps {
@@ -237,9 +238,9 @@ const ReactionBar: React.FC<{ mine: string[]; onReact: (type: keyof PostReaction
         onTouchMove={() => clearTimeout(timer.current)}
         onTouchEnd={e => { clearTimeout(timer.current); if (longPress.current) e.preventDefault(); }}
         onClick={e => react('amen', e.currentTarget)}>
-        <Icon name="amen" size={22} /> Curtir
+        <Icon name="amen" size={22} /> {tr('Curtir')}
       </button>
-      <div className="reaction-picker" role="group" aria-label="Reações">
+      <div className="reaction-picker" role="group" aria-label={tr('Reações')}>
         {REACTIONS.map(r => (
           <button key={r.type} type="button" className={`reaction-pick${mine.includes(r.type) ? ' is-on' : ''}`} aria-pressed={mine.includes(r.type)}
             aria-label={r.label} title={r.label} onClick={e => react(r.type, e.currentTarget)}>
@@ -257,13 +258,13 @@ const useTags = (initial: TagItem[] | undefined, me: Me) => {
   useEffect(() => { setTags(initial || []); }, [initial]);
   const mine = tags.find(t => t.userId === me.id);
   const untag: MenuAction | null = mine ? {
-    label: 'Tirar minha marcação', icon: 'user', onSelect: async () => {
+    label: tr('Tirar minha marcação'), icon: 'user', onSelect: async () => {
       try {
         await api.untag(mine.id);
         setTags(list => list.filter(t => t.id !== mine.id));
-        UIkit.notification({ message: 'Marcação tirada', status: 'success', pos: 'top-right' });
+        UIkit.notification({ message: tr('Marcação tirada'), status: 'success', pos: 'top-right' });
       } catch (err: any) {
-        UIkit.notification({ message: err.message || 'Não foi possível tirar a marcação', status: 'danger', pos: 'top-right' });
+        UIkit.notification({ message: err.message || tr('Não foi possível tirar a marcação'), status: 'danger', pos: 'top-right' });
       }
     },
   } : null;
@@ -308,7 +309,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
       if (navigator.share) await navigator.share({ text });
       else {
         await navigator.clipboard.writeText(text);
-        UIkit.notification({ message: 'Texto copiado: é só colar onde quiser compartilhar', status: 'success', pos: 'top-right' });
+        UIkit.notification({ message: tr('Texto copiado: é só colar onde quiser compartilhar'), status: 'success', pos: 'top-right' });
       }
     } catch { /* partilha cancelada */ }
   };
@@ -339,10 +340,10 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
   };
 
   const actions: MenuAction[] = [];
-  if (canPin) actions.push({ label: post.isPinned ? 'Desafixar' : 'Fixar no topo', icon: post.isPinned ? 'unpin' : 'pin', onSelect: () => onPin(post.id, !!post.isPinned) });
+  if (canPin) actions.push({ label: post.isPinned ? tr('Desafixar') : tr('Fixar no topo'), icon: post.isPinned ? 'unpin' : 'pin', onSelect: () => onPin(post.id, !!post.isPinned) });
   if (untag) actions.push(untag);
   if (!own) actions.push(report);
-  if (canDelete) actions.push({ label: 'Excluir publicação', icon: 'trash', danger: true, onSelect: () => onDelete(post.id) });
+  if (canDelete) actions.push({ label: tr('Excluir publicação'), icon: 'trash', danger: true, onSelect: () => onDelete(post.id) });
 
   return (
     <article className="post" aria-labelledby={`post-${post.id}`}>
@@ -352,18 +353,18 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
         sector={sectorOf(post.sector)}
         linkProfile={!outside}
         at={post.createdAt}
-        label={isPinnedPost(post) ? { icon: 'pin', text: 'Fixado' } : birthday ? { icon: 'cake', text: 'Aniversário' }
-          : donation ? { icon: 'gift', text: post.donatedAt ? 'Já doado' : 'Doação' } : undefined}
+        label={isPinnedPost(post) ? { icon: 'pin', text: tr('Fixado') } : birthday ? { icon: 'cake', text: tr('Aniversário') }
+          : donation ? { icon: 'gift', text: post.donatedAt ? tr('Já doado') : tr('Doação') } : undefined}
         extra={[outside && post.churchName]}
         actions={actions}
-        menuLabel="Opções da publicação"
+        menuLabel={tr('Opções da publicação')}
       />
       <TagLine tags={tags} />
 
       {color ? <TextCard color={color} text={post.content.trim()} /> : <ItemText text={post.content} />}
 
       {post.imageUrl && !imageFailed && (
-        <button type="button" className="post-media" onClick={() => onOpenImage(post.imageUrl!)} aria-label="Ver a imagem em tamanho grande">
+        <button type="button" className="post-media" onClick={() => onOpenImage(post.imageUrl!)} aria-label={tr('Ver a imagem em tamanho grande')}>
           <img src={post.imageUrl} alt="" loading="lazy" decoding="async" onError={() => setImageFailed(true)} />
         </button>
       )}
@@ -372,14 +373,14 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
         <div className="post-donation">
           <span className="post-donation-place">
             <Icon name="location" size={18} />
-            <span>Buscar em <strong>{post.location}</strong></span>
+            <span>{trx('Buscar em {0}', <strong>{post.location}</strong>)}</span>
           </span>
           <span className="post-donation-actions">
-            {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>Ver no mapa</a>}
+            {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>{tr('Ver no mapa')}</a>}
             {canMarkDonated && (
               <button type="button" className={`uk-button uk-button-small ${post.donatedAt ? 'uk-button-default' : 'uk-button-success'}`}
                 onClick={() => onDonated(post.id, !post.donatedAt)}>
-                {post.donatedAt ? 'Voltar a disponível' : <><Icon name="check" size={16} /> Marcar como doado</>}
+                {post.donatedAt ? tr('Voltar a disponível') : <><Icon name="check" size={16} /> {tr('Marcar como doado')}</>}
               </button>
             )}
           </span>
@@ -387,7 +388,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
       )}
 
       {outside ? (
-        <p className="post-note">Doação de outra comunidade: pode ver e denunciar, mas não comentar.</p>
+        <p className="post-note">{tr('Doação de outra comunidade: pode ver e denunciar, mas não comentar.')}</p>
       ) : (
         <>
           {(reacted.length > 0 || commentsCount > 0) && (
@@ -400,7 +401,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
                 </span>
               ))}
               {commentsCount > 0 && (
-                <button type="button" className="post-stat is-comments" onClick={toggleComments} aria-label={`Ver ${plural(commentsCount, 'comentário', 'comentários')}`}>
+                <button type="button" className="post-stat is-comments" onClick={toggleComments} aria-label={tr('Ver {0}', plural(commentsCount, tr('comentário'), tr('comentários')))}>
                   <Icon name="comment" size={17} /> <AnimatedNumber value={commentsCount} />
                 </button>
               )}
@@ -411,19 +412,19 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
             <ReactionBar mine={myReactions} onReact={(type, on) => onReact(post.id, type, on)} />
             <button type="button" className={`reaction-btn${showComments ? ' is-on' : ''}`} onClick={toggleComments}
               aria-expanded={showComments} aria-controls={`comments-${post.id}`}>
-              <Icon name="comment" size={22} /> Comentar
+              <Icon name="comment" size={22} /> {tr('Comentar')}
             </button>
-            <button type="button" className="reaction-btn" onClick={share}><Icon name="share" size={22} /> Compartilhar</button>
+            <button type="button" className="reaction-btn" onClick={share}><Icon name="share" size={22} /> {tr('Compartilhar')}</button>
             {onSave && (
               <button type="button" className={`reaction-btn post-save${saved ? ' is-on' : ''}`} aria-pressed={!!saved}
-                aria-label="Guardar publicação" title={saved ? 'Guardada' : 'Guardar'} onClick={() => onSave(post.id)}>
+                aria-label={tr('Guardar publicação')} title={saved ? tr('Guardada') : tr('Guardar')} onClick={() => onSave(post.id)}>
                 <Icon name="bookmark" size={22} />
               </button>
             )}
           </div>
 
           {showComments && (
-            <section className="post-comments" id={`comments-${post.id}`} aria-label="Comentários">
+            <section className="post-comments" id={`comments-${post.id}`} aria-label={tr('Comentários')}>
               {commentsCount > 0 && (
                 <div className="comment-list list-enter">
                   {post.comments.map(comment => (
@@ -437,7 +438,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
                         <p className="comment-text"><MentionText text={comment.content} /></p>
                       </div>
                       {(comment.userId === me.id || canPin) && (
-                        <button type="button" className="action-btn" aria-label={`Excluir o comentário de ${comment.userName}`} title="Excluir comentário"
+                        <button type="button" className="action-btn" aria-label={tr('Excluir o comentário de {0}', comment.userName)} title={tr('Excluir comentário')}
                           onClick={() => onDeleteComment(post.id, comment.id)}>
                           <Icon name="trash" size={16} />
                         </button>
@@ -449,12 +450,12 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
               <form className="comment-form" onSubmit={submitComment}>
                 <Avatar name={me.name} profileImage={me.profileImage} size={32} />
                 <div className="comment-form-field">
-                  <MentionInput inputRef={commentInput} mentions={mentions} type="text" aria-label="Escreva um comentário" placeholder="Escreva um comentário… (@ para marcar)"
+                  <MentionInput inputRef={commentInput} mentions={mentions} type="text" aria-label={tr('Escreva um comentário')} placeholder={tr('Escreva um comentário… (@ para marcar)')}
                     value={commentText} onChange={setCommentText}
                     onFocus={() => setCommentFocus(true)}
                     // Pausa curta: no telemóvel o toque num chip tira o foco antes do clique
                     onBlur={() => window.setTimeout(() => setCommentFocus(document.activeElement === commentInput.current), 200)} />
-                  <button type="submit" className="action-btn comment-send" aria-label="Enviar comentário" disabled={!commentText.trim() || sending}>
+                  <button type="submit" className="action-btn comment-send" aria-label={tr('Enviar comentário')} disabled={!commentText.trim() || sending}>
                     <Icon name="send" size={18} />
                   </button>
                 </div>
@@ -462,7 +463,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, me, onComment, onReact
               {commentFocus && (
                 <Chips
                   className="comment-chips"
-                  label="Respostas rápidas"
+                  label={tr('Respostas rápidas')}
                   items={QUICK_COMMENTS.map(t => ({ key: t, label: t, text: t }))}
                   onPick={t => {
                     setCommentText(c => (c.trim() ? `${c.trim()} ${t}` : t));
@@ -493,30 +494,30 @@ export const PrayerCard: React.FC<PrayerCardProps> = ({ prayer, me, onPray, onAn
   const mine = !!prayer.isMine || prayer.userId === me.id;
   const canManage = mine || isManager(me);
   const actions: MenuAction[] = [];
-  if (canManage && !prayer.isAnswered) actions.push({ label: 'Marcar como respondido', icon: 'check', onSelect: () => onAnswered(prayer.id, article.current?.getBoundingClientRect()) });
+  if (canManage && !prayer.isAnswered) actions.push({ label: tr('Marcar como respondido'), icon: 'check', onSelect: () => onAnswered(prayer.id, article.current?.getBoundingClientRect()) });
   if (!mine) actions.push(report);
-  if (canManage) actions.push({ label: 'Excluir pedido', icon: 'trash', danger: true, onSelect: () => onDelete(prayer.id) });
+  if (canManage) actions.push({ label: tr('Excluir pedido'), icon: 'trash', danger: true, onSelect: () => onDelete(prayer.id) });
 
   const names = prayer.prayingNames || [];
   // O pedido aparece sobre a cor; o texto longo fica por baixo, como texto normal
   const color = backgroundColor(prayer.background, prayer.id);
   const shortContent = prayer.content.trim().length <= 200;
   const praying = names.length
-    ? `${names.slice(0, 2).join(', ')}${prayer.prayCount > 2 ? ` e mais ${prayer.prayCount - 2}` : ''} ${prayer.prayCount === 1 ? 'está orando' : 'estão orando'}`
+    ? `${names.slice(0, 2).join(', ')}${prayer.prayCount > 2 ? tr(' e mais {0}', prayer.prayCount - 2) : ''} ${prayer.prayCount === 1 ? tr('está orando') : tr('estão orando')}`
     : null;
 
   return (
     <article ref={article} className="post" aria-labelledby={`prayer-${prayer.id}`}>
       <ItemHead
         id={`prayer-${prayer.id}`}
-        person={prayer.userId ? { id: prayer.userId, name: mine ? me.name : prayer.authorName || 'Membro', profileImage: prayer.authorProfileImage } : null}
+        person={prayer.userId ? { id: prayer.userId, name: mine ? me.name : prayer.authorName || tr('Membro'), profileImage: prayer.authorProfileImage } : null}
         anonymous={!!prayer.anonymous}
         linkProfile
         at={prayer.createdAt}
-        label={{ icon: 'praying', text: prayer.isAnswered ? 'Oração respondida' : 'Pedido de oração' }}
-        extra={prayer.anonymous && prayer.userId ? [<span className="anon-note"><Icon name="lock" size={13} /> {mine ? 'Anônimo: só você e a liderança veem o nome' : 'Anônimo: só a liderança vê o nome'}</span>] : []}
+        label={{ icon: 'praying', text: prayer.isAnswered ? tr('Oração respondida') : tr('Pedido de oração') }}
+        extra={prayer.anonymous && prayer.userId ? [<span className="anon-note"><Icon name="lock" size={13} /> {mine ? tr('Anônimo: só você e a liderança veem o nome') : tr('Anônimo: só a liderança vê o nome')}</span>] : []}
         actions={actions}
-        menuLabel="Opções do pedido"
+        menuLabel={tr('Opções do pedido')}
       />
       {color ? (
         <>
@@ -533,7 +534,7 @@ export const PrayerCard: React.FC<PrayerCardProps> = ({ prayer, me, onPray, onAn
       {praying && <p className={`post-note${prayer.isAnswered ? '' : ' is-tight'}`}>{praying}</p>}
       {!prayer.isAnswered && (
         <div className="post-actions">
-          <Toggle on={prayer.hasPrayed} icon="praying" label={prayer.hasPrayed ? 'Orando' : 'Orar'} count={prayer.prayCount} showLabel
+          <Toggle on={prayer.hasPrayed} icon="praying" label={prayer.hasPrayed ? tr('Orando') : tr('Orar')} count={prayer.prayCount} showLabel
             onToggle={() => onPray(prayer.id, prayer.hasPrayed)} />
         </div>
       )}
@@ -556,16 +557,16 @@ export const DevotionalCard: React.FC<DevotionalCardProps> = ({ devotional, me, 
       person={devotional.user || null}
       linkProfile
       at={devotional.createdAt}
-      label={{ icon: devotional.seal === 'vertice' ? 'sparkles' : 'book', text: devotional.seal === 'vertice' ? 'Devocional do Vértice' : 'Devocional de hoje' }}
-      extra={[`${devotional.hoursRemaining} h restantes`]}
-      actions={isManager(me) || devotional.user?.id === me.id ? [{ label: 'Retirar do feed', icon: 'close', onSelect: () => onRetire(devotional.id) }] : []}
-      menuLabel="Opções do devocional"
+      label={{ icon: devotional.seal === 'vertice' ? 'sparkles' : 'book', text: devotional.seal === 'vertice' ? tr('Devocional do Vértice') : tr('Devocional de hoje') }}
+      extra={[tr('{0} h restantes', devotional.hoursRemaining)]}
+      actions={isManager(me) || devotional.user?.id === me.id ? [{ label: tr('Retirar do feed'), icon: 'close', onSelect: () => onRetire(devotional.id) }] : []}
+      menuLabel={tr('Opções do devocional')}
     />
     <h3 className="post-title">{devotional.title}</h3>
     {devotional.verse && <p className="verse">{devotional.verse}</p>}
     <ItemText text={devotional.content} />
     <div className="post-actions">
-      <Toggle on={!!devotional.hasLiked} icon="heart" label="Amém" count={devotional.likeCount} showLabel onToggle={() => onLike(devotional.id)} />
+      <Toggle on={!!devotional.hasLiked} icon="heart" label={tr('Amém')} count={devotional.likeCount} showLabel onToggle={() => onLike(devotional.id)} />
     </div>
   </article>
 );
@@ -596,7 +597,7 @@ const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
     try {
       if (on) await api.unreactVideo(video.id, type);
       else await api.reactToVideo(video.id, type);
-    } catch (err) { apply(on); fail(err, 'Não foi possível reagir'); }
+    } catch (err) { apply(on); fail(err, tr('Não foi possível reagir')); }
   };
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -608,14 +609,14 @@ const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
       setComments(c => [...c, res.data]);
       setText('');
       mentions.reset();
-    } catch (err) { fail(err, 'Não foi possível comentar'); } finally { setSending(false); }
+    } catch (err) { fail(err, tr('Não foi possível comentar')); } finally { setSending(false); }
   };
   const remove = async (id: string) => {
-    if (!confirm('Excluir este comentário?')) return;
+    if (!confirm(tr('Excluir este comentário?'))) return;
     try {
       await api.deleteVideoComment(video.id, id);
       setComments(c => c.filter(x => x.id !== id));
-    } catch (err) { fail(err, 'Não foi possível excluir o comentário'); }
+    } catch (err) { fail(err, tr('Não foi possível excluir o comentário')); }
   };
   const toggle = () => {
     setOpen(o => !o);
@@ -634,7 +635,7 @@ const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
             </span>
           ))}
           {comments.length > 0 && (
-            <button type="button" className="post-stat is-comments" onClick={toggle} aria-label={`Ver ${plural(comments.length, 'comentário', 'comentários')}`}>
+            <button type="button" className="post-stat is-comments" onClick={toggle} aria-label={tr('Ver {0}', plural(comments.length, tr('comentário'), tr('comentários')))}>
               <Icon name="comment" size={17} /> <AnimatedNumber value={comments.length} />
             </button>
           )}
@@ -643,11 +644,11 @@ const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
       <div className="post-actions is-bar">
         <ReactionBar mine={mine} onReact={react} />
         <button type="button" className={`reaction-btn${open ? ' is-on' : ''}`} onClick={toggle} aria-expanded={open} aria-controls={`vcomments-${video.id}`}>
-          <Icon name="comment" size={22} /> Comentar
+          <Icon name="comment" size={22} /> {tr('Comentar')}
         </button>
       </div>
       {open && (
-        <section className="post-comments" id={`vcomments-${video.id}`} aria-label="Comentários">
+        <section className="post-comments" id={`vcomments-${video.id}`} aria-label={tr('Comentários')}>
           {comments.length > 0 && (
             <div className="comment-list list-enter">
               {comments.map(c => (
@@ -661,7 +662,7 @@ const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
                     <p className="comment-text"><MentionText text={c.content} /></p>
                   </div>
                   {(c.userId === me.id || manager) && (
-                    <button type="button" className="action-btn" aria-label={`Excluir o comentário de ${c.userName}`} title="Excluir comentário" onClick={() => remove(c.id)}>
+                    <button type="button" className="action-btn" aria-label={tr('Excluir o comentário de {0}', c.userName)} title={tr('Excluir comentário')} onClick={() => remove(c.id)}>
                       <Icon name="trash" size={16} />
                     </button>
                   )}
@@ -672,16 +673,16 @@ const VideoEngagement: React.FC<{ video: Video; me: Me }> = ({ video, me }) => {
           <form className="comment-form" onSubmit={send}>
             <Avatar name={me.name} profileImage={me.profileImage} size={32} />
             <div className="comment-form-field">
-              <MentionInput inputRef={input} mentions={mentions} type="text" aria-label="Escreva um comentário" placeholder="Escreva um comentário… (@ para marcar)" maxLength={1000}
+              <MentionInput inputRef={input} mentions={mentions} type="text" aria-label={tr('Escreva um comentário')} placeholder={tr('Escreva um comentário… (@ para marcar)')} maxLength={1000}
                 value={text} onChange={setText} onFocus={() => setFocus(true)}
                 onBlur={() => window.setTimeout(() => setFocus(document.activeElement === input.current), 200)} />
-              <button type="submit" className="action-btn comment-send" aria-label="Enviar comentário" disabled={!text.trim() || sending}>
+              <button type="submit" className="action-btn comment-send" aria-label={tr('Enviar comentário')} disabled={!text.trim() || sending}>
                 <Icon name="send" size={18} />
               </button>
             </div>
           </form>
           {focus && (
-            <Chips className="comment-chips" label="Respostas rápidas" items={QUICK_COMMENTS.map(t => ({ key: t, label: t, text: t }))}
+            <Chips className="comment-chips" label={tr('Respostas rápidas')} items={QUICK_COMMENTS.map(t => ({ key: t, label: t, text: t }))}
               onPick={t => { setText(c => (c.trim() ? `${c.trim()} ${t}` : t)); input.current?.focus(); }} />
           )}
         </section>
@@ -716,12 +717,12 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
   const pinned = isPinnedVideo(video, me);
   const short = video.format === 'short';
   if (onPin && leaderHere && video.status === 'approved') {
-    actions.push({ label: video.pinnedAt ? 'Desafixar' : 'Fixar no topo', icon: video.pinnedAt ? 'unpin' : 'pin', onSelect: () => onPin(video, !video.pinnedAt) });
+    actions.push({ label: video.pinnedAt ? tr('Desafixar') : tr('Fixar no topo'), icon: video.pinnedAt ? 'unpin' : 'pin', onSelect: () => onPin(video, !video.pinnedAt) });
   }
   if (untag) actions.push(untag);
   if (video.status === 'approved' && !own) actions.push(report);
-  if (canDelete) actions.push({ label: 'Apagar vídeo', icon: 'trash', danger: true, onSelect: () => onDelete(video) });
-  const category = VIDEO_CATEGORIES[video.category] || 'Vídeo';
+  if (canDelete) actions.push({ label: tr('Apagar vídeo'), icon: 'trash', danger: true, onSelect: () => onDelete(video) });
+  const category = VIDEO_CATEGORIES[video.category] || tr('Vídeo');
 
   return (
     <article className="post" aria-labelledby={`video-${video.id}`}>
@@ -730,10 +731,10 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
         person={video.author}
         linkProfile={sameChurch}
         at={video.createdAt}
-        label={pinned ? { icon: 'pin', text: `Fixado · ${category}` } : { icon: 'videos', text: short ? `${category} · Shorts` : category }}
+        label={pinned ? { icon: 'pin', text: tr('Fixado · {0}', category) } : { icon: 'videos', text: short ? tr('{0} · Shorts', category) : category }}
         extra={[!sameChurch && video.church?.name]}
         actions={actions}
-        menuLabel="Opções do vídeo"
+        menuLabel={tr('Opções do vídeo')}
       />
       <TagLine tags={tags} />
       <h3 className="post-title">{video.title}</h3>
@@ -746,7 +747,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
           <iframe src={youtubeEmbed(video.sourceId)} title={video.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
             referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
         ) : (
-          <button type="button" className="video-poster" onClick={() => setPlaying(true)} aria-label={`Ver o vídeo ${video.title}`}>
+          <button type="button" className="video-poster" onClick={() => setPlaying(true)} aria-label={tr('Ver o vídeo {0}', video.title)}>
             <img src={youtubeThumbnail(video.sourceId)} alt="" loading="lazy" decoding="async" />
             <span className="play-badge"><Icon name="play" size={26} strokeWidth={2} /></span>
           </button>
@@ -754,23 +755,23 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, me, onReview, onDel
       </div>
 
       {video.status === 'pending' && leaderHere && !own && (
-        <div className="post-approval" role="group" aria-label="Aprovação do vídeo">
-          <span>Aguarda sua aprovação para aparecer em todas as comunidades.</span>
+        <div className="post-approval" role="group" aria-label={tr('Aprovação do vídeo')}>
+          <span>{tr('Aguarda sua aprovação para aparecer em todas as comunidades.')}</span>
           <span className="protection-row">
             <button type="button" className="uk-button uk-button-success uk-button-small" onClick={() => onReview(video, 'approved')}>
-              <Icon name="check" size={16} /> Aprovar
+              <Icon name="check" size={16} /> {tr('Aprovar')}
             </button>
-            <button type="button" className="uk-button uk-button-danger uk-button-small" onClick={() => onReview(video, 'rejected')}>Recusar</button>
+            <button type="button" className="uk-button uk-button-danger uk-button-small" onClick={() => onReview(video, 'rejected')}>{tr('Recusar')}</button>
           </span>
         </div>
       )}
-      {video.status === 'pending' && own && <p className="post-note">Esperando a aprovação do líder. Por enquanto, só você e os líderes veem este vídeo.</p>}
-      {video.status === 'rejected' && <p className="post-note">Recusado pelo líder{video.reason ? `: ${video.reason}` : '.'} Só você vê este aviso.</p>}
+      {video.status === 'pending' && own && <p className="post-note">{tr('Esperando a aprovação do líder. Por enquanto, só você e os líderes veem este vídeo.')}</p>}
+      {video.status === 'rejected' && <p className="post-note">{tr('Recusado pelo líder{0} Só você vê este aviso.', video.reason ? `: ${video.reason}` : '.')}</p>}
       {short && video.status === 'approved' && (
-        <p className="video-all"><Link to={`/reels?v=${encodeURIComponent(video.id)}`}><Icon name="play-circle" size={16} /> Assistir em Reels</Link></p>
+        <p className="video-all"><Link to={`/reels?v=${encodeURIComponent(video.id)}`}><Icon name="play-circle" size={16} /> {tr('Assistir em Reels')}</Link></p>
       )}
       {linkAll && video.status === 'approved' && (
-        <p className="video-all"><Link to="/videos">Ver todos os vídeos <Icon name="chevron-right" size={16} /></Link></p>
+        <p className="video-all"><Link to="/videos">{tr('Ver todos os vídeos')} <Icon name="chevron-right" size={16} /></Link></p>
       )}
       {video.status === 'approved' && !!me.churchId && <VideoEngagement video={video} me={me} />}
     </article>
@@ -806,9 +807,9 @@ export const PollCard: React.FC<PollCardProps> = ({ poll, me, creator, onVote, o
         person={creator}
         linkProfile
         at={poll.createdAt}
-        label={{ icon: 'poll', text: poll.isExpired ? 'Enquete encerrada' : 'Enquete' }}
-        actions={canDelete ? [{ label: 'Excluir enquete', icon: 'trash', danger: true, onSelect: () => onDelete(poll.id) }] : []}
-        menuLabel="Opções da enquete"
+        label={{ icon: 'poll', text: poll.isExpired ? tr('Enquete encerrada') : tr('Enquete') }}
+        actions={canDelete ? [{ label: tr('Excluir enquete'), icon: 'trash', danger: true, onSelect: () => onDelete(poll.id) }] : []}
+        menuLabel={tr('Opções da enquete')}
       />
       <h3 className="post-title">{poll.question}</h3>
       <div className="poll-options" style={{ padding: '12px 16px 0' }}>
@@ -824,16 +825,16 @@ export const PollCard: React.FC<PollCardProps> = ({ poll, me, creator, onVote, o
         ))}
       </div>
       <p className="poll-foot" style={{ padding: '0 16px 14px' }}>
-        {plural(poll.totalVotes, 'voto', 'votos')}
-        {!poll.isExpired && poll.expiresAt && ` · encerra em ${new Date(poll.expiresAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}`}
-        {poll.myVoteOptionId && !poll.isExpired && ' · toque em outra opção para mudar o voto'}
+        {plural(poll.totalVotes, tr('voto'), tr('votos'))}
+        {!poll.isExpired && poll.expiresAt && tr(' · encerra em {0}', new Date(poll.expiresAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }))}
+        {poll.myVoteOptionId && !poll.isExpired && tr(' · toque em outra opção para mudar o voto')}
       </p>
     </article>
   );
 };
 
 /* ─── Encontro ──────────────────────────────────────────────── */
-const RSVP_LABELS = { going: 'Vou', maybe: 'Talvez', not_going: 'Não vou' } as const;
+const RSVP_LABELS = { going: tr('Vou'), maybe: tr('Talvez'), not_going: tr('Não vou') } as const;
 
 interface EventCardProps {
   event: EventItem;
@@ -854,12 +855,12 @@ export const EventCard: React.FC<EventCardProps> = ({ event, me, creator, onRsvp
         person={creator}
         linkProfile
         at={event.createdAt}
-        label={{ icon: 'calendar', text: past ? 'Encontro que já aconteceu' : 'Encontro' }}
+        label={{ icon: 'calendar', text: past ? tr('Encontro que já aconteceu') : tr('Encontro') }}
         actions={canManage ? [
-          { label: 'Editar', icon: 'pencil', onSelect: () => onEdit(event) },
-          { label: 'Excluir', icon: 'trash', danger: true, onSelect: () => onDelete(event.id) },
+          { label: tr('Editar'), icon: 'pencil', onSelect: () => onEdit(event) },
+          { label: tr('Excluir'), icon: 'trash', danger: true, onSelect: () => onDelete(event.id) },
         ] : []}
-        menuLabel="Opções do encontro"
+        menuLabel={tr('Opções do encontro')}
       />
       <div className="post-event">
         <DateChip date={event.startDate} />
@@ -874,11 +875,11 @@ export const EventCard: React.FC<EventCardProps> = ({ event, me, creator, onRsvp
       <ItemText text={event.description} />
       <div className="post-actions" style={{ justifyContent: 'space-between', gap: '10px', padding: '12px 16px 14px' }}>
         <span className="event-count">
-          <strong><AnimatedNumber value={event.goingCount} /></strong> {event.goingCount === 1 ? 'confirmado' : 'confirmados'}
-          {event.maybeCount > 0 && <> · <strong><AnimatedNumber value={event.maybeCount} /></strong> talvez</>}
+          <strong><AnimatedNumber value={event.goingCount} /></strong> {event.goingCount === 1 ? tr('confirmado') : tr('confirmados')}
+          {event.maybeCount > 0 && <> · <strong><AnimatedNumber value={event.maybeCount} /></strong> {tr('talvez')}</>}
         </span>
         {!past && (
-          <div className="segmented" role="group" aria-label={`Presença em ${event.title}`}>
+          <div className="segmented" role="group" aria-label={tr('Presença em {0}', event.title)}>
             {(Object.keys(RSVP_LABELS) as (keyof typeof RSVP_LABELS)[]).map(s => {
               const isActive = event.myStatus === s;
               return (

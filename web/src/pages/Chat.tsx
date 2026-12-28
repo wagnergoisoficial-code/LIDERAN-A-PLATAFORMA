@@ -9,6 +9,7 @@ import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import PageHeader from '../components/PageHeader';
 import ReportButton from '../components/ReportButton';
+import { tr } from '../lib/i18n';
 
 interface Message {
   id: string;
@@ -71,10 +72,10 @@ const Chat = () => {
         setNewMessage('');
         await loadMessages();
       } else {
-        UIkit.notification({ message: result.message || 'A mensagem não foi enviada', status: 'danger', pos: 'top-right' });
+        UIkit.notification({ message: result.message || tr('A mensagem não foi enviada'), status: 'danger', pos: 'top-right' });
       }
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'A mensagem não foi enviada. Tente de novo.', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('A mensagem não foi enviada. Tente de novo.'), status: 'danger', pos: 'top-right' });
     } finally {
       setSending(false);
     }
@@ -82,34 +83,34 @@ const Chat = () => {
 
   const handleDelete = async (messageId: string, messageUserId: string) => {
     if (user?.id !== messageUserId && !isLeader) return;
-    if (user?.id !== messageUserId && !confirm('Ocultar esta mensagem de outro membro? Ela continua guardada para denúncias.')) return;
+    if (user?.id !== messageUserId && !confirm(tr('Ocultar esta mensagem de outro membro? Ela continua guardada para denúncias.'))) return;
     try {
       const result = await api.deleteMessage(messageId);
       if (result.success) {
         setMessages(prev => prev.filter(m => m.id !== messageId));
-        UIkit.notification({ message: user?.id === messageUserId ? 'Mensagem apagada' : 'Mensagem ocultada', status: 'success', pos: 'top-right' });
+        UIkit.notification({ message: user?.id === messageUserId ? tr('Mensagem apagada') : tr('Mensagem ocultada'), status: 'success', pos: 'top-right' });
       }
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível apagar', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível apagar'), status: 'danger', pos: 'top-right' });
     }
   };
 
   return (
     <div className="page is-medium">
       <PageHeader
-        title="Chat da comunidade"
+        title={tr('Chat da comunidade')}
         subtitle={isProtected
-          ? 'Todos os membros veem estas mensagens. Há menores na comunidade: as mensagens não podem ser apagadas.'
-          : 'Todos os membros da comunidade veem estas mensagens.'}
+          ? tr('Todos os membros veem estas mensagens. Há menores na comunidade: as mensagens não podem ser apagadas.')
+          : tr('Todos os membros da comunidade veem estas mensagens.')}
       />
 
       <div className="chat-panel">
         <div className="thread-head">
-          <Link to="/messages" className="action-btn messages-back" aria-label="Voltar às mensagens"><Icon name="arrow-left" /></Link>
+          <Link to="/messages" className="action-btn messages-back" aria-label={tr('Voltar às mensagens')}><Icon name="arrow-left" /></Link>
           <span className="group-avatar"><Icon name="users" /></span>
           <div className="thread-head-text">
-            <span className="thread-title">{community?.name || 'Comunidade'}</span>
-            <span className="thread-sub">{community ? plural(community.memberCount || 0, 'membro', 'membros') : 'Chat da comunidade'}</span>
+            <span className="thread-title">{community?.name || tr('Comunidade')}</span>
+            <span className="thread-sub">{community ? plural(community.memberCount || 0, tr('membro'), tr('membros')) : tr('Chat da comunidade')}</span>
           </div>
           {user?.churchId && <ReportButton targetType="community_chat" targetId={user.churchId} compact />}
         </div>
@@ -117,7 +118,7 @@ const Chat = () => {
         {isProtected && (
           <div className="protected-note hide-wide">
             <Icon name="lock" size={16} />
-            Há menores na comunidade: as mensagens não podem ser apagadas.
+            {tr('Há menores na comunidade: as mensagens não podem ser apagadas.')}
           </div>
         )}
 
@@ -127,7 +128,7 @@ const Chat = () => {
           ) : messages.length === 0 ? (
             <div className="messages-empty">
               <Icon name="chat" size={36} strokeWidth={1.5} className="faint" />
-              <p>Ainda não há mensagens. Comece a conversa!</p>
+              <p>{tr('Ainda não há mensagens. Comece a conversa!')}</p>
             </div>
           ) : (
             messages.map((msg, i) => {
@@ -147,7 +148,7 @@ const Chat = () => {
                   </div>
                   {canDelete && (
                     <button type="button" className="action-btn msg-delete" onClick={() => handleDelete(msg.id, msg.user.id)}
-                      aria-label={isOwn ? 'Apagar mensagem' : `Ocultar a mensagem de ${msg.user.name}`} title={isOwn ? 'Apagar mensagem' : 'Ocultar mensagem'}>
+                      aria-label={isOwn ? tr('Apagar mensagem') : tr('Ocultar a mensagem de {0}', msg.user.name)} title={isOwn ? tr('Apagar mensagem') : tr('Ocultar mensagem')}>
                       <Icon name="trash" size={16} />
                     </button>
                   )}
@@ -159,10 +160,10 @@ const Chat = () => {
         </div>
 
         <form className="thread-composer" onSubmit={handleSend}>
-          <label className="visually-hidden" htmlFor="chat-text">Mensagem para a comunidade</label>
-          <input id="chat-text" type="text" placeholder="Escreva para a comunidade" value={newMessage}
+          <label className="visually-hidden" htmlFor="chat-text">{tr('Mensagem para a comunidade')}</label>
+          <input id="chat-text" type="text" placeholder={tr('Escreva para a comunidade')} value={newMessage}
             onChange={e => setNewMessage(e.target.value)} maxLength={500} autoComplete="off" />
-          <button type="submit" className="send-btn" aria-label="Enviar mensagem" disabled={sending || !newMessage.trim()}>
+          <button type="submit" className="send-btn" aria-label={tr('Enviar mensagem')} disabled={sending || !newMessage.trim()}>
             {sending ? <span uk-spinner="ratio: 0.5"></span> : <Icon name="send" size={18} />}
           </button>
         </form>

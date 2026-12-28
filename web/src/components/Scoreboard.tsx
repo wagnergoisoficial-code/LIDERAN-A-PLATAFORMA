@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
+import { tr, trx, LOCALE } from '../lib/i18n';
 
 // Outras telas avisam que deram pontos (ex.: ler um capítulo): o placar atualiza na hora
 export const POINTS_EVENT = 'fourux-points';
@@ -36,7 +37,7 @@ const ResetPoints: React.FC = () => {
   const [busy, setBusy] = useState(false);
   // Lançamento: apagar também as duplas e chamas de teste da Chama Viva
   const [flame, setFlame] = useState(true);
-  if (!open) return <button type="button" className="link-btn score-reset-link" onClick={() => setOpen(true)}>Zerar os pontos</button>;
+  if (!open) return <button type="button" className="link-btn score-reset-link" onClick={() => setOpen(true)}>{tr('Zerar os pontos')}</button>;
   const ready = word.trim().toUpperCase() === 'ZERAR';
   const reset = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,36 +45,36 @@ const ResetPoints: React.FC = () => {
     setBusy(true);
     try {
       const res = await api.resetPoints(word, flame);
-      UIkit.notification({ message: res.message || 'Pontos zerados', status: 'success', pos: 'top-right' });
+      UIkit.notification({ message: res.message || tr('Pontos zerados'), status: 'success', pos: 'top-right' });
       setOpen(false);
       setWord('');
       announcePoints();
       if (flame) window.dispatchEvent(new Event('fourux:flame'));
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível zerar', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível zerar'), status: 'danger', pos: 'top-right' });
     } finally {
       setBusy(false);
     }
   };
   return (
     <form className="score-reset" onSubmit={reset}>
-      <p><strong>Zerar todos os pontos?</strong> O placar das igrejas, o Campeonato do ano e os pontos de cada jovem voltam a zero. Não dá para desfazer.</p>
+      <p><strong>{tr('Zerar todos os pontos?')}</strong> {tr('O placar das igrejas, o Campeonato do ano e os pontos de cada jovem voltam a zero. Não dá para desfazer.')}</p>
       <label className="anon-toggle" style={{ marginBottom: '10px' }}>
         <input type="checkbox" checked={flame} onChange={e => setFlame(e.target.checked)} />
-        <span><strong>Apagar também os testes da Chama Viva</strong><span className="form-hint">Duplas, convites e chamas: todos começam do zero.</span></span>
+        <span><strong>{tr('Apagar também os testes da Chama Viva')}</strong><span className="form-hint">{tr('Duplas, convites e chamas: todos começam do zero.')}</span></span>
       </label>
-      <label className="form-label" htmlFor="score-reset-word">Para confirmar, escreva ZERAR</label>
+      <label className="form-label" htmlFor="score-reset-word">{tr('Para confirmar, escreva ZERAR')}</label>
       <div className="score-reset-row">
-        <input id="score-reset-word" className="form-input" autoComplete="off" value={word} onChange={e => setWord(e.target.value)} placeholder="ZERAR" />
-        <button type="submit" className="form-btn danger" disabled={!ready || busy}>{busy ? 'Zerando…' : 'Zerar agora'}</button>
+        <input id="score-reset-word" className="form-input" autoComplete="off" value={word} onChange={e => setWord(e.target.value)} placeholder={tr('ZERAR')} />
+        <button type="submit" className="form-btn danger" disabled={!ready || busy}>{busy ? tr('Zerando…') : tr('Zerar agora')}</button>
       </div>
-      <button type="button" className="link-btn" onClick={() => { setOpen(false); setWord(''); }}>Cancelar</button>
+      <button type="button" className="link-btn" onClick={() => { setOpen(false); setWord(''); }}>{tr('Cancelar')}</button>
     </form>
   );
 };
-const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'long' });
+const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(LOCALE, { month: 'long' });
 // "2026-12" → "dez/2026"
-const monthShort = (month: string) => `${new Date(`${month}-15T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}/${month.slice(0, 4)}`;
+const monthShort = (month: string) => `${new Date(`${month}-15T12:00:00Z`).toLocaleDateString(LOCALE, { month: 'short' }).replace('.', '')}/${month.slice(0, 4)}`;
 
 // "UMADBRÁS Sede", "UMADBRÁS Waterbury"… → "Sede", "Waterbury" (o que todas têm em comum sai, para caber)
 const shortNames = (names: string[]) => {
@@ -114,15 +115,15 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
 
   const choose = async (id: string) => {
     const name = board.churches.find(c => c.id === id)?.name;
-    if (!confirm(`A sua igreja é a ${name}? Depois só a secretaria pode mudar.`)) return;
+    if (!confirm(tr('A sua igreja é a {0}? Depois só a secretaria pode mudar.', name))) return;
     setChoosing(true);
     try {
       await api.chooseMyCongregation(id);
       await refreshUser();
       load();
-      UIkit.notification({ message: `Você agora soma pontos para a ${name}!`, status: 'success', pos: 'top-right' });
+      UIkit.notification({ message: tr('Você agora soma pontos para a {0}!', name), status: 'success', pos: 'top-right' });
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível escolher a igreja', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível escolher a igreja'), status: 'danger', pos: 'top-right' });
     } finally {
       setChoosing(false);
     }
@@ -135,7 +136,7 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
           <li key={c.id} className={`score-row${c.id === mine ? ' is-mine' : ''}`}>
             <span className="score-pos" aria-hidden="true">{c.points > 0 && i < 3 ? MEDALS[i] : `${i + 1}º`}</span>
             <span className="score-body">
-              <span className="score-name">{c.name}{c.id === mine && <span className="score-you">sua igreja</span>}</span>
+              <span className="score-name">{c.name}{c.id === mine && <span className="score-you">{tr('sua igreja')}</span>}</span>
               <span className="score-bar" aria-hidden="true"><span style={{ width: `${(c.points / max) * 100}%` }} /></span>
             </span>
             <span className="score-points">{c.points}</span>
@@ -144,10 +145,10 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
       </ol>
 
       {mine ? (
-        <p className="score-mine">Os seus pontos em {monthName(board.month)}: <strong>{board.myPoints}</strong> · <Link to="/meu-dia" onClick={() => setOpen(false)}>Ver o meu dia</Link></p>
+        <p className="score-mine">{trx('Os seus pontos em {0}: {1} · {2}', monthName(board.month), <strong>{board.myPoints}</strong>, <Link to="/meu-dia" onClick={() => setOpen(false)}>{tr('Ver o meu dia')}</Link>)}</p>
       ) : (
         <div className="score-choose">
-          <p><strong>Qual é a sua igreja?</strong> Escolha para os seus pontos contarem para ela{board.myPoints ? ` (você já tem ${board.myPoints})` : ''}.</p>
+          <p><strong>{tr('Qual é a sua igreja?')}</strong> {tr('Escolha para os seus pontos contarem para ela{0}.', board.myPoints ? tr(' (você já tem {0})', board.myPoints) : '')}</p>
           <div className="score-choose-options">
             {board.churches.map(c => (
               <button key={c.id} type="button" className="uk-button uk-button-default uk-button-small" disabled={choosing} onClick={() => choose(c.id)}>{c.name}</button>
@@ -158,26 +159,26 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
 
       {board.season && (
         <>
-          <h3 className="score-h">Campeonato do ano · {monthShort(board.season.start)} a {monthShort(board.season.end)}</h3>
+          <h3 className="score-h">{trx('Campeonato do ano · {0} a {1}', monthShort(board.season.start), monthShort(board.season.end))}</h3>
           <ol className="score-list score-season">
             {board.season.churches.map((c, i) => (
               <li key={c.id} className={`score-row${c.id === mine ? ' is-mine' : ''}`}>
                 <span className="score-pos" aria-hidden="true">{`${i + 1}º`}</span>
                 <span className="score-body">
                   <span className="score-name">{c.name}</span>
-                  {c.monthsWon > 0 && <span className="score-trophies">{'🏆'.repeat(Math.min(c.monthsWon, 12))} {c.monthsWon === 1 ? 'campeã de 1 mês' : `campeã de ${c.monthsWon} meses`}</span>}
+                  {c.monthsWon > 0 && <span className="score-trophies">{'🏆'.repeat(Math.min(c.monthsWon, 12))} {c.monthsWon === 1 ? tr('campeã de 1 mês') : tr('campeã de {0} meses', c.monthsWon)}</span>}
                 </span>
                 <span className="score-points">{c.points}</span>
               </li>
             ))}
           </ol>
-          <p className="form-hint">Os pontos de cada mês ficam guardados e somam aqui. Em {monthShort(board.season.end)} sai a campeã do ano.</p>
+          <p className="form-hint">{trx('Os pontos de cada mês ficam guardados e somam aqui. Em {0} sai a campeã do ano.', monthShort(board.season.end))}</p>
         </>
       )}
 
       {board.top.length > 0 && (
         <>
-          <h3 className="score-h">Destaques do mês</h3>
+          <h3 className="score-h">{tr('Destaques do mês')}</h3>
           <ul className="score-top">
             {board.top.map((t, i) => (
               <li key={t.id}><span aria-hidden="true">{MEDALS[i]}</span> <Avatar name={t.name} profileImage={t.profileImage} size={28} /> <span className="truncate">{t.name}</span> <strong>{t.points}</strong></li>
@@ -186,13 +187,13 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
         </>
       )}
 
-      <h3 className="score-h">Como ganhar pontos</h3>
+      <h3 className="score-h">{tr('Como ganhar pontos')}</h3>
       <ul className="score-rules">
         {board.rules.map(r => (
-          <li key={r.label}><span>{r.label}</span><strong>{r.maxPoints ? `+${r.minPoints || 1} a ${r.points}` : `+${r.points}`}</strong><span className="faint">{r.maxPoints ? `até ${r.maxPoints} pontos por dia` : r.shared ? `até ${r.cap}× por dia, somando comentários e orações` : `até ${r.cap}× por dia`}</span></li>
+          <li key={r.label}><span>{r.label}</span><strong>{r.maxPoints ? `+${r.minPoints || 1} a ${r.points}` : `+${r.points}`}</strong><span className="faint">{r.maxPoints ? tr('até {0} pontos por dia', r.maxPoints) : r.shared ? tr('até {0}× por dia, somando comentários e orações', r.cap) : tr('até {0}× por dia', r.cap)}</span></li>
         ))}
       </ul>
-      <p className="form-hint">O placar do mês zera todo dia 1; os pontos continuam no Campeonato do ano. {board.lastChampion ? `Campeã de ${monthName(board.lastChampion.month)}: ${board.lastChampion.name} (${board.lastChampion.points} pontos).` : ''}</p>
+      <p className="form-hint">{tr('O placar do mês zera todo dia 1; os pontos continuam no Campeonato do ano. {0}', board.lastChampion ? tr('Campeã de {0}: {1} ({2} pontos).', monthName(board.lastChampion.month), board.lastChampion.name, board.lastChampion.points) : '')}</p>
       {(user?.role === 'leader' || user?.role === 'admin') && <ResetPoints />}
     </div>
   );
@@ -200,7 +201,7 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
   if (variant === 'full') {
     return (
       <section className="section" aria-labelledby="score-title">
-        <h2 id="score-title" className="list-label">Campeonato das igrejas · {monthName(board.month)}</h2>
+        <h2 id="score-title" className="list-label">{trx('Campeonato das igrejas · {0}', monthName(board.month))}</h2>
         <div className="card score-card">{details}</div>
       </section>
     );
@@ -208,7 +209,7 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
 
   return (
     <>
-      <button type="button" className="scorebar" onClick={() => setOpen(true)} aria-label={`Placar das igrejas em ${monthName(board.month)}: ${board.churches.map(c => `${c.name} ${c.points} pontos`).join(', ')}. Ver detalhes`}>
+      <button type="button" className="scorebar" onClick={() => setOpen(true)} aria-label={tr('Placar das igrejas em {0}: {1}. Ver detalhes', monthName(board.month), board.churches.map(c => tr('{0} {1} pontos', c.name, c.points)).join(', '))}>
         <span className="scorebar-icon" aria-hidden="true"><Icon name="award" size={18} /></span>
         {board.churches.map((c, i) => (
           <span key={c.id} className={`scorebar-item${c.id === leader ? ' is-leader' : ''}${c.id === mine ? ' is-mine' : ''}`}>
@@ -220,7 +221,7 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
         <Icon name="chevron-right" size={16} />
       </button>
       {open && (
-        <Modal title={`Campeonato das igrejas · ${monthName(board.month)}`} onClose={() => setOpen(false)} width={520}>
+        <Modal title={tr('Campeonato das igrejas · {0}', monthName(board.month))} onClose={() => setOpen(false)} width={520}>
           {details}
         </Modal>
       )}

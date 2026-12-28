@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import Icon from '../components/Icon';
 import { PENDING_CHECKIN_KEY } from './CheckIn';
 import { LOCATION_DENIED, whereAmI } from '../lib/doorQr';
+import { tr } from '../lib/i18n';
 
 type State = 'loading' | 'ready' | 'locating' | 'invalid';
 
@@ -21,7 +22,7 @@ const Door = () => {
   useEffect(() => {
     api.getDoorInfo(id, key)
       .then((res) => { setInfo(res.data); setState('ready'); })
-      .catch((err) => { setError(err.message || 'Não foi possível ler o QR'); setState('invalid'); });
+      .catch((err) => { setError(err.message || tr('Não foi possível ler o QR')); setState('invalid'); });
   }, [id, key]);
 
   const mark = async () => {
@@ -34,7 +35,7 @@ const Door = () => {
       try { localStorage.setItem(PENDING_CHECKIN_KEY, JSON.stringify({ rollCallId, ticket, expiresAt })); } catch { /* sem armazenamento */ }
       navigate(`/presenca/${rollCallId}`, { replace: true, state: { ticket } });
     } catch (err: any) {
-      setError(err.message === 'DENIED' ? LOCATION_DENIED : err.message || 'Não foi possível marcar a presença');
+      setError(err.message === 'DENIED' ? LOCATION_DENIED : err.message || tr('Não foi possível marcar a presença'));
       setState('ready');
     }
   };
@@ -42,30 +43,30 @@ const Door = () => {
   return (
     <main className="checkin-page">
       <div className="checkin-card card" role="status" aria-live="polite">
-        <div className="checkin-brand">Fourux</div>
+        <div className="checkin-brand">{tr('Fourux')}</div>
 
         {state === 'loading' && (
           <>
             <span uk-spinner="ratio: 1.2"></span>
-            <p className="muted">Um instante…</p>
+            <p className="muted">{tr('Um instante…')}</p>
           </>
         )}
 
         {(state === 'ready' || state === 'locating') && info && (
           <>
             <span className="checkin-icon"><Icon name="location" size={36} /></span>
-            <h1>Marcar presença</h1>
+            <h1>{tr('Marcar presença')}</h1>
             <p className="checkin-what">{info.name}</p>
             {info.located ? (
               <>
-                <p className="muted">O celular vai pedir a sua localização, só para confirmar que você está na igreja.</p>
+                <p className="muted">{tr('O celular vai pedir a sua localização, só para confirmar que você está na igreja.')}</p>
                 {error && <p className="checkin-error" role="alert">{error}</p>}
                 <button type="button" className="form-btn primary checkin-btn" onClick={mark} disabled={state === 'locating'}>
-                  {state === 'locating' ? 'Confirmando…' : 'Estou na igreja: marcar presença'}
+                  {state === 'locating' ? tr('Confirmando…') : tr('Estou na igreja: marcar presença')}
                 </button>
               </>
             ) : (
-              <p className="checkin-error" role="alert">O líder ainda não salvou o local desta igreja. Avise a liderança.</p>
+              <p className="checkin-error" role="alert">{tr('O líder ainda não salvou o local desta igreja. Avise a liderança.')}</p>
             )}
           </>
         )}
@@ -73,9 +74,9 @@ const Door = () => {
         {state === 'invalid' && (
           <>
             <span className="checkin-icon warn"><Icon name="warning" size={36} /></span>
-            <h1>QR inválido</h1>
+            <h1>{tr('QR inválido')}</h1>
             <p className="muted">{error}</p>
-            <Link to="/" className="form-btn checkin-btn">Abrir a Fourux</Link>
+            <Link to="/" className="form-btn checkin-btn">{tr('Abrir a Fourux')}</Link>
           </>
         )}
       </div>

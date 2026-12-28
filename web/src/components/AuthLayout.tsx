@@ -4,6 +4,7 @@ import jovens480 from '../assets/auth-jovens-480.webp';
 import jovens840 from '../assets/auth-jovens-840.webp';
 import Icon from './Icon';
 import { prefersReducedMotion } from '../lib/motion';
+import { tr, trx } from '../lib/i18n';
 
 interface AuthLayoutProps {
   title: string;
@@ -13,13 +14,13 @@ interface AuthLayoutProps {
   children: React.ReactNode;
 }
 
-const HEADLINE = 'A comunidade jovem que te conecta com';
-const ENDINGS = ['seus irmãos da igreja.', 'quem ora por você.', 'sua geração.'];
+const HEADLINE = tr('A comunidade jovem que te conecta com');
+const ENDINGS = [tr('seus irmãos da igreja.'), tr('quem ora por você.'), tr('sua geração.')];
 const FEATURES = [
-  'Peça oração e veja quem está orando por você.',
-  'Confirme presença nos encontros com um toque.',
-  'Leia o devocional do dia com sua comunidade.',
-  'Converse com o grupo sem sair da Fourux.',
+  tr('Peça oração e veja quem está orando por você.'),
+  tr('Confirme presença nos encontros com um toque.'),
+  tr('Leia o devocional do dia com sua comunidade.'),
+  tr('Converse com o grupo sem sair da Fourux.'),
 ];
 const REACTIONS = ['heart', 'praying', 'amen', 'fire', 'heart', 'strong'] as const;
 
@@ -76,8 +77,8 @@ const AuthVisual = ({ cta }: { cta?: AuthLayoutProps['cta'] }) => {
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   return (
-    <aside className="auth-visual" ref={ref} onPointerMove={follow} aria-label="Sobre a Fourux">
-      <span className="auth-visual-brand" aria-hidden="true"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} />fourux</span>
+    <aside className="auth-visual" ref={ref} onPointerMove={follow} aria-label={tr('Sobre a Fourux')}>
+      <span className="auth-visual-brand" aria-hidden="true"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} />{tr('fourux')}</span>
       <div className="auth-visual-copy">
         <h2 className="auth-visual-title">
           <span className="visually-hidden">{`${HEADLINE} ${ENDINGS[0]}`}</span>
@@ -93,7 +94,7 @@ const AuthVisual = ({ cta }: { cta?: AuthLayoutProps['cta'] }) => {
           <Rotator items={ENDINGS} tick={ending} className="auth-rotator auth-visual-ending" />
         </h2>
         <p className="auth-visual-text">
-          Feed, pedidos de oração, encontros e conversas da sua igreja, em um só lugar.
+          {tr('Feed, pedidos de oração, encontros e conversas da sua igreja, em um só lugar.')}
         </p>
         {cta && (
           <Link className="auth-visual-cta" to={cta.to}>
@@ -143,13 +144,13 @@ const AuthLayout = ({ title, subtitle, cta, children }: AuthLayoutProps) => {
   return (
     <div className={`auth${intro.current ? ' is-intro' : ''}`}>
       <main className="auth-side">
-        <span className="auth-brand"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} />fourux</span>
+        <span className="auth-brand"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} />{tr('fourux')}</span>
         <div className="auth-form">
           <h1 className="auth-title">{title}</h1>
           <p className="auth-subtitle">{subtitle}</p>
           {children}
         </div>
-        <p className="auth-legal">© {new Date().getFullYear()} Fourux. Todos os direitos reservados.</p>
+        <p className="auth-legal">{trx('© {0} Fourux. Todos os direitos reservados.', new Date().getFullYear())}</p>
       </main>
       <AuthVisual cta={cta} />
     </div>
@@ -203,9 +204,9 @@ export const PasswordInput = ({
         onClick={onToggle}
         aria-pressed={visible}
         aria-controls={toggleControls || id}
-        aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'}
+        aria-label={visible ? tr('Ocultar senha') : tr('Mostrar senha')}
       >
-        {visible ? 'Ocultar' : 'Mostrar'}
+        {visible ? tr('Ocultar') : tr('Mostrar')}
       </button>
     )}
   </div>

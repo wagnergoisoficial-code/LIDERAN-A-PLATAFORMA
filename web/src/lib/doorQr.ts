@@ -1,21 +1,22 @@
 import QRCode from 'qrcode';
+import { tr } from './i18n';
 
 // QR fixo da porta: localização do celular e o cartaz para imprimir
 
-export const LOCATION_DENIED = 'Permita a localização quando o celular perguntar. Se já recusou, ative a localização para o navegador nos ajustes do celular e tente de novo.';
+export const LOCATION_DENIED = tr('Permita a localização quando o celular perguntar. Se já recusou, ative a localização para o navegador nos ajustes do celular e tente de novo.');
 
 /** Onde o celular está agora. Recusa com 'DENIED' quando a pessoa não deixa ver a localização. */
 export const whereAmI = (): Promise<{ latitude: number; longitude: number; accuracy: number }> =>
   new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) {
-      reject(new Error('Este navegador não mostra a localização. Abra pelo Safari ou pelo Chrome.'));
+      reject(new Error(tr('Este navegador não mostra a localização. Abra pelo Safari ou pelo Chrome.')));
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy: p.coords.accuracy }),
       (err) => reject(new Error(err.code === 1 ? 'DENIED'
-        : err.code === 3 ? 'Demorou para achar a sua localização. Tente de novo.'
-          : 'Não deu para saber onde você está. Ligue a localização do celular e tente de novo.')),
+        : err.code === 3 ? tr('Demorou para achar a sua localização. Tente de novo.')
+          : tr('Não deu para saber onde você está. Ligue a localização do celular e tente de novo.'))),
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
     );
   });
@@ -36,7 +37,7 @@ const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, rejec
 const fitText = (g: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, size: number, weight = 700) => {
   let s = size;
   do {
-    g.font = `${weight} ${s}px Arial, Helvetica, sans-serif`;
+    g.font = tr('{0} {1}px Arial, Helvetica, sans-serif', weight, s);
     s -= 4;
   } while (g.measureText(text).width > maxWidth && s > 28);
   g.fillText(text, x, y);
@@ -50,7 +51,7 @@ export const doorPoster = async (name: string, url: string): Promise<string> => 
   canvas.width = W;
   canvas.height = H;
   const g = canvas.getContext('2d');
-  if (!g) throw new Error('Não foi possível montar o cartaz');
+  if (!g) throw new Error(tr('Não foi possível montar o cartaz'));
 
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, W, H);
@@ -69,7 +70,7 @@ export const doorPoster = async (name: string, url: string): Promise<string> => 
 
   g.textAlign = 'center';
   g.fillStyle = '#111319';
-  fitText(g, 'Marque sua presença', W / 2, 380, W - 160, 96);
+  fitText(g, tr('Marque sua presença'), W / 2, 380, W - 160, 96);
   g.fillStyle = '#E8620C';
   fitText(g, name, W / 2, 490, W - 160, 76);
 
@@ -77,9 +78,9 @@ export const doorPoster = async (name: string, url: string): Promise<string> => 
   g.drawImage(qr, (W - 860) / 2, 570, 860, 860);
 
   g.fillStyle = '#111319';
-  fitText(g, 'Aponte a câmera do celular', W / 2, 1530, W - 160, 52, 600);
+  fitText(g, tr('Aponte a câmera do celular'), W / 2, 1530, W - 160, 52, 600);
   g.fillStyle = '#5B6170';
-  fitText(g, 'A presença só vale dentro da igreja', W / 2, 1605, W - 160, 40, 400);
+  fitText(g, tr('A presença só vale dentro da igreja'), W / 2, 1605, W - 160, 40, 400);
 
   return canvas.toDataURL('image/png');
 };

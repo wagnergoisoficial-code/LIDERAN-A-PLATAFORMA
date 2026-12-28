@@ -6,6 +6,7 @@ import { timeAgo } from '../lib/format';
 import { RadioPlayButton, RadioRequestDialog } from '../components/Radio';
 import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icon';
+import { tr } from '../lib/i18n';
 
 interface Mine { id: string; kind: 'oracao' | 'louvor'; text: string; dedication?: string | null; status: 'new' | 'read'; createdAt: string }
 
@@ -20,7 +21,7 @@ const Radio: React.FC = () => {
   const loadMine = useCallback(() => { api.getMyRadioRequests().then(res => setMine(res.data || [])).catch(() => {}); }, []);
   useEffect(() => { loadMine(); }, [loadMine]);
 
-  if (config === null) return <div className="page is-narrow"><div className="loading-block" role="status" aria-label="Carregando"><span uk-spinner="ratio: 1"></span></div></div>;
+  if (config === null) return <div className="page is-narrow"><div className="loading-block" role="status" aria-label={tr('Carregando')}><span uk-spinner="ratio: 1"></span></div></div>;
   const on = state === 'playing' || state === 'loading';
 
   return (
@@ -30,11 +31,11 @@ const Radio: React.FC = () => {
         <h1 id="radio-name" className="radio-hero-title">{config.name}</h1>
         {config.live ? (
           <>
-            <p className="radio-hero-sub">{state === 'error' ? 'A rádio não respondeu. Toque em ouvir de novo.' : on ? <><span className="radio-dot" aria-hidden="true"></span> Ao vivo agora</> : 'Louvor ao vivo, dentro da Fourux'}</p>
+            <p className="radio-hero-sub">{state === 'error' ? tr('A rádio não respondeu. Toque em ouvir de novo.') : on ? <><span className="radio-dot" aria-hidden="true"></span> {tr('Ao vivo agora')}</> : tr('Louvor ao vivo, dentro da Fourux')}</p>
             <RadioPlayButton />
           </>
         ) : (
-          <p className="radio-hero-sub">A rádio entra no ar em breve.</p>
+          <p className="radio-hero-sub">{tr('A rádio entra no ar em breve.')}</p>
         )}
       </section>
 
@@ -42,20 +43,20 @@ const Radio: React.FC = () => {
         <div className="radio-asks">
           <button type="button" className="radio-ask" onClick={() => setAsking('oracao')}>
             <Icon name="praying" size={24} />
-            <span><strong>Pedir oração</strong><span>A rádio ora com você</span></span>
+            <span><strong>{tr('Pedir oração')}</strong><span>{tr('A rádio ora com você')}</span></span>
           </button>
           <button type="button" className="radio-ask" onClick={() => setAsking('louvor')}>
             <Icon name="music" size={24} />
-            <span><strong>Pedir louvor</strong><span>Escolha a próxima música</span></span>
+            <span><strong>{tr('Pedir louvor')}</strong><span>{tr('Escolha a próxima música')}</span></span>
           </button>
         </div>
       )}
 
       {canAsk && (
         <section className="section" aria-labelledby="radio-mine">
-          <h2 id="radio-mine" className="list-label">Seus pedidos</h2>
+          <h2 id="radio-mine" className="list-label">{tr('Seus pedidos')}</h2>
           {mine.length === 0 ? (
-            <div className="card"><EmptyState icon="radio" title="Nenhum pedido ainda" text="Peça oração ou um louvor. Quando for lido no ar, aparece aqui." /></div>
+            <div className="card"><EmptyState icon="radio" title={tr('Nenhum pedido ainda')} text={tr('Peça oração ou um louvor. Quando for lido no ar, aparece aqui.')} /></div>
           ) : (
             <div className="card">
               {mine.map(r => (
@@ -63,9 +64,9 @@ const Radio: React.FC = () => {
                   <Icon name={r.kind === 'oracao' ? 'praying' : 'music'} size={20} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span className="list-row-title"><span className="truncate">{r.text}</span></span>
-                    <span className="list-row-meta radio-mine-meta">{r.kind === 'oracao' ? 'Oração' : 'Louvor'}{r.dedication ? ` · ${forWho(r.dedication)}` : ''} · {timeAgo(r.createdAt)}</span>
+                    <span className="list-row-meta radio-mine-meta">{r.kind === 'oracao' ? tr('Oração') : tr('Louvor')}{r.dedication ? ` · ${forWho(r.dedication)}` : ''} · {timeAgo(r.createdAt)}</span>
                   </span>
-                  <span className={`radio-status${r.status === 'read' ? ' is-read' : ''}`}>{r.status === 'read' ? 'Lido no ar' : 'Enviado'}</span>
+                  <span className={`radio-status${r.status === 'read' ? ' is-read' : ''}`}>{r.status === 'read' ? tr('Lido no ar') : tr('Enviado')}</span>
                 </div>
               ))}
             </div>

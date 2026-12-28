@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Area, canOpen, isLeader, panelLabel } from '../../lib/cargos';
 import Icon, { IconName } from '../../components/Icon';
+import { tr } from '../../lib/i18n';
 
 interface Group { area: Area; title: string; icon: IconName; about: string; links: { to: string; label: string; icon: IconName }[] }
 
@@ -20,50 +21,50 @@ const areaStyle = (area: Area) => ({ '--area': AREA_COLORS[area] } as React.CSSP
 
 // Cada pessoa vê só a área do seu cargo; a liderança vê todas
 const GROUPS: Group[] = [
-  { area: 'lideranca', title: 'Liderança', icon: 'shield', about: 'Comunidade, cargos, relatórios e postagens', links: [
-    { to: '/painel/lideranca', label: 'Comunidade', icon: 'dashboard' },
-    { to: '/painel/cargos', label: 'Cargos', icon: 'badge' },
-    { to: '/painel/relatorios', label: 'Relatórios', icon: 'reports' },
-    { to: '/painel/lideranca/conselheiros', label: 'Precisa conversar?', icon: 'chat' },
-    { to: '/painel/lideranca/arvore', label: 'Árvore da Mocidade', icon: 'tree' },
-    { to: '/painel/lideranca/postar', label: 'Postar no feed', icon: 'send' },
+  { area: 'lideranca', title: tr('Liderança'), icon: 'shield', about: tr('Comunidade, cargos, relatórios e postagens'), links: [
+    { to: '/painel/lideranca', label: tr('Comunidade'), icon: 'dashboard' },
+    { to: '/painel/cargos', label: tr('Cargos'), icon: 'badge' },
+    { to: '/painel/relatorios', label: tr('Relatórios'), icon: 'reports' },
+    { to: '/painel/lideranca/conselheiros', label: tr('Precisa conversar?'), icon: 'chat' },
+    { to: '/painel/lideranca/arvore', label: tr('Árvore da Mocidade'), icon: 'tree' },
+    { to: '/painel/lideranca/postar', label: tr('Postar no feed'), icon: 'send' },
   ] },
   // Só quatro documentos, para evitar burocracia
-  { area: 'secretario', title: 'Secretaria', icon: 'file-text', about: 'Jovens, igrejas, pontos, presença, calendário e atas', links: [
-    { to: '/painel/membros', label: 'Cadastro dos jovens', icon: 'users' },
-    { to: '/painel/igrejas', label: 'Igrejas', icon: 'home' },
-    { to: '/painel/pontos', label: 'Pontos dos jovens', icon: 'award' },
-    { to: '/painel/presenca', label: 'Controle de presença', icon: 'list' },
-    { to: '/painel/calendario', label: 'Calendário anual', icon: 'calendar' },
-    { to: '/painel/atas', label: 'Livro de atas', icon: 'file-text' },
-    { to: '/painel/secretaria/postar', label: 'Postar no feed', icon: 'send' },
+  { area: 'secretario', title: tr('Secretaria'), icon: 'file-text', about: tr('Jovens, igrejas, pontos, presença, calendário e atas'), links: [
+    { to: '/painel/membros', label: tr('Cadastro dos jovens'), icon: 'users' },
+    { to: '/painel/igrejas', label: tr('Igrejas'), icon: 'home' },
+    { to: '/painel/pontos', label: tr('Pontos dos jovens'), icon: 'award' },
+    { to: '/painel/presenca', label: tr('Controle de presença'), icon: 'list' },
+    { to: '/painel/calendario', label: tr('Calendário anual'), icon: 'calendar' },
+    { to: '/painel/atas', label: tr('Livro de atas'), icon: 'file-text' },
+    { to: '/painel/secretaria/postar', label: tr('Postar no feed'), icon: 'send' },
   ] },
-  { area: 'tesoureiro', title: 'Tesouraria', icon: 'wallet', about: 'Lançamentos, doações e campanhas', links: [
-    { to: '/painel/tesouraria', label: 'Lançamentos', icon: 'wallet' },
-    { to: '/painel/confirmar-doacoes', label: 'Confirmar doações', icon: 'check' },
-    { to: '/painel/campanhas', label: 'Campanhas', icon: 'award' },
-    { to: '/painel/doacoes', label: 'Formas de doar', icon: 'heart' },
+  { area: 'tesoureiro', title: tr('Tesouraria'), icon: 'wallet', about: tr('Lançamentos, doações e campanhas'), links: [
+    { to: '/painel/tesouraria', label: tr('Lançamentos'), icon: 'wallet' },
+    { to: '/painel/confirmar-doacoes', label: tr('Confirmar doações'), icon: 'check' },
+    { to: '/painel/campanhas', label: tr('Campanhas'), icon: 'award' },
+    { to: '/painel/doacoes', label: tr('Formas de doar'), icon: 'heart' },
   ] },
-  { area: 'regente', title: 'Regência', icon: 'music', about: 'Repertório do louvor', links: [
-    { to: '/painel/repertorio', label: 'Repertório', icon: 'music' },
+  { area: 'regente', title: tr('Regência'), icon: 'music', about: tr('Repertório do louvor'), links: [
+    { to: '/painel/repertorio', label: tr('Repertório'), icon: 'music' },
   ] },
   // Conselho jovem
-  { area: 'vertice', title: 'Vértice', icon: 'sparkles', about: 'Desafio do dia, ideias, devocional, post especial, pergunta do dia e live', links: [
-    { to: '/painel/vertice/ideias', label: 'Ideias', icon: 'sparkles' },
-    { to: '/painel/vertice/devocional', label: 'Devocional', icon: 'book' },
-    { to: '/painel/vertice/post-especial', label: 'Post especial', icon: 'fire' },
-    { to: '/painel/vertice/desafio', label: 'Desafio do dia', icon: 'fire' },
-    { to: '/painel/vertice/pergunta', label: 'Pergunta do dia', icon: 'poll' },
-    { to: '/painel/vertice/live', label: 'Palavra da live', icon: 'play-circle' },
-    { to: '/painel/vertice/postar', label: 'Postar no feed', icon: 'send' },
+  { area: 'vertice', title: tr('Vértice'), icon: 'sparkles', about: tr('Desafio do dia, ideias, devocional, post especial, pergunta do dia e live'), links: [
+    { to: '/painel/vertice/ideias', label: tr('Ideias'), icon: 'sparkles' },
+    { to: '/painel/vertice/devocional', label: tr('Devocional'), icon: 'book' },
+    { to: '/painel/vertice/post-especial', label: tr('Post especial'), icon: 'fire' },
+    { to: '/painel/vertice/desafio', label: tr('Desafio do dia'), icon: 'fire' },
+    { to: '/painel/vertice/pergunta', label: tr('Pergunta do dia'), icon: 'poll' },
+    { to: '/painel/vertice/live', label: tr('Palavra da live'), icon: 'play-circle' },
+    { to: '/painel/vertice/postar', label: tr('Postar no feed'), icon: 'send' },
   ] },
   // Projeto das meninas
-  { area: 'ester', title: 'Projeto Ester', icon: 'heart', about: 'Projeto das meninas: postagens no feed', links: [
-    { to: '/painel/ester/postar', label: 'Postar no feed', icon: 'send' },
+  { area: 'ester', title: tr('Projeto Ester'), icon: 'heart', about: tr('Projeto das meninas: postagens no feed'), links: [
+    { to: '/painel/ester/postar', label: tr('Postar no feed'), icon: 'send' },
   ] },
   // Auxiliar da secretaria: a chamada da sua igreja
-  { area: 'auxiliar', title: 'Secretaria da sua igreja', icon: 'list', about: 'Presença da sua igreja', links: [
-    { to: '/painel/presenca', label: 'Controle de presença', icon: 'list' },
+  { area: 'auxiliar', title: tr('Secretaria da sua igreja'), icon: 'list', about: tr('Presença da sua igreja'), links: [
+    { to: '/painel/presenca', label: tr('Controle de presença'), icon: 'list' },
   ] },
 ];
 
@@ -92,9 +93,9 @@ const PanelLayout = () => {
     <div className="panel" style={areaStyle(current.area)}>
       <nav className="panel-nav" aria-label={panelLabel(user)}>
         {groups.length > 1 && (
-          <div className="panel-areas" aria-label="Setores">
-            <Link to="/painel" className="panel-area is-home" title="Todos os painéis">
-              <Icon name="dashboard" size={18} /> <span className="panel-area-label">Todos os painéis</span>
+          <div className="panel-areas" aria-label={tr('Setores')}>
+            <Link to="/painel" className="panel-area is-home" title={tr('Todos os painéis')}>
+              <Icon name="dashboard" size={18} /> <span className="panel-area-label">{tr('Todos os painéis')}</span>
             </Link>
             {groups.map(group => (
               <Link key={group.area} to={group.links[0].to} style={areaStyle(group.area)} title={group.title}
@@ -126,7 +127,7 @@ export const PanelHome = () => {
   return (
     <div className="panel-home">
       <h1 className="panel-home-title">{panelLabel(user)}</h1>
-      <p className="muted panel-home-sub">Cada setor tem o seu painel. Toque para entrar.</p>
+      <p className="muted panel-home-sub">{tr('Cada setor tem o seu painel. Toque para entrar.')}</p>
       <div className="panel-cards">
         {groups.map(group => (
           <Link key={group.area} to={group.links[0].to} className="panel-card" style={areaStyle(group.area)}>

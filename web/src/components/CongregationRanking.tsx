@@ -3,11 +3,12 @@ import UIkit from 'uikit';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Icon from './Icon';
+import { tr } from '../lib/i18n';
 
 interface Row { id: string; name: string; members: number; meetings: number; presences: number; rate: number | null }
 interface Congregation { id: string; name: string; members: number }
 
-const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MONTHS = ['janeiro', 'fevereiro', tr('março'), 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const shift = (month: string, step: number) => {
   const [y, m] = month.split('-').map(Number);
@@ -16,7 +17,7 @@ const shift = (month: string, step: number) => {
 };
 const monthName = (month: string) => {
   const [y, m] = month.split('-').map(Number);
-  return `${MONTHS[m - 1]}${y !== new Date().getFullYear() ? ` de ${y}` : ''}`;
+  return `${MONTHS[m - 1]}${y !== new Date().getFullYear() ? tr(' de {0}', y) : ''}`;
 };
 const MEDALS = ['🥇', '🥈', '🥉'];
 
@@ -48,15 +49,15 @@ const CongregationRanking: React.FC<{ hideChoose?: boolean }> = ({ hideChoose })
 
   const choose = async (id: string) => {
     const name = congregations.find(c => c.id === id)?.name;
-    if (!confirm(`A sua igreja é a ${name}? Depois só a secretaria pode mudar.`)) return;
+    if (!confirm(tr('A sua igreja é a {0}? Depois só a secretaria pode mudar.', name))) return;
     setChoosing(true);
     try {
       await api.chooseMyCongregation(id);
       setMine(id);
       await refreshUser();
-      UIkit.notification({ message: `Bem-vindo ao time da ${name}!`, status: 'success', pos: 'top-right' });
+      UIkit.notification({ message: tr('Bem-vindo ao time da {0}!', name), status: 'success', pos: 'top-right' });
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível escolher a igreja', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível escolher a igreja'), status: 'danger', pos: 'top-right' });
     } finally {
       setChoosing(false);
     }
@@ -67,13 +68,13 @@ const CongregationRanking: React.FC<{ hideChoose?: boolean }> = ({ hideChoose })
   return (
     <section className="section" aria-labelledby="hub-ranking">
       <div className="section-head">
-        <h2 id="hub-ranking" className="list-label">Campeonato das igrejas</h2>
+        <h2 id="hub-ranking" className="list-label">{tr('Campeonato das igrejas')}</h2>
         <span className="ranking-month">
-          <button type="button" className="action-btn" onClick={() => setMonth(m => shift(m, -1))} aria-label="Mês anterior">
+          <button type="button" className="action-btn" onClick={() => setMonth(m => shift(m, -1))} aria-label={tr('Mês anterior')}>
             <Icon name="chevron-left" size={18} />
           </button>
           <span>{monthName(month)}</span>
-          <button type="button" className="action-btn" disabled={month >= thisMonth()} onClick={() => setMonth(m => shift(m, 1))} aria-label="Mês seguinte">
+          <button type="button" className="action-btn" disabled={month >= thisMonth()} onClick={() => setMonth(m => shift(m, 1))} aria-label={tr('Mês seguinte')}>
             <Icon name="chevron-right" size={18} />
           </button>
         </span>
@@ -81,8 +82,8 @@ const CongregationRanking: React.FC<{ hideChoose?: boolean }> = ({ hideChoose })
 
       {!mine && !hideChoose && (
         <div className="card ranking-choose">
-          <p className="ranking-choose-title">Qual é a sua igreja?</p>
-          <p className="ranking-choose-text">A sua presença nos encontros conta pontos para ela.</p>
+          <p className="ranking-choose-title">{tr('Qual é a sua igreja?')}</p>
+          <p className="ranking-choose-text">{tr('A sua presença nos encontros conta pontos para ela.')}</p>
           <div className="ranking-choose-options">
             {congregations.map(c => (
               <button key={c.id} type="button" className="uk-button uk-button-default" disabled={choosing} onClick={() => void choose(c.id)}>{c.name}</button>
@@ -93,7 +94,7 @@ const CongregationRanking: React.FC<{ hideChoose?: boolean }> = ({ hideChoose })
 
       <div className="card ranking-card">
         {rows === null ? (
-          <div className="loading-block" role="status" aria-label="Carregando"><span uk-spinner="ratio: 0.8"></span></div>
+          <div className="loading-block" role="status" aria-label={tr('Carregando')}><span uk-spinner="ratio: 0.8"></span></div>
         ) : (
           <>
             <ol className="ranking-list">
@@ -102,18 +103,18 @@ const CongregationRanking: React.FC<{ hideChoose?: boolean }> = ({ hideChoose })
                   <span className="ranking-pos" aria-hidden="true">{r.rate !== null && i < 3 ? MEDALS[i] : `${i + 1}º`}</span>
                   <span className="ranking-body">
                     <span className="ranking-name">
-                      {r.name}{r.id === mine && <span className="tag">Sua igreja</span>}
+                      {r.name}{r.id === mine && <span className="tag">{tr('Sua igreja')}</span>}
                     </span>
                     <span className="ranking-bar" aria-hidden="true"><span style={{ width: `${r.rate ?? 0}%` }} /></span>
                     <span className="ranking-meta">
-                      {r.rate === null ? 'Ainda sem chamadas neste mês' : `${r.presences} ${r.presences === 1 ? 'presença' : 'presenças'} em ${r.meetings} ${r.meetings === 1 ? 'encontro' : 'encontros'} · ${r.members} ${r.members === 1 ? 'jovem' : 'jovens'}`}
+                      {r.rate === null ? tr('Ainda sem chamadas neste mês') : tr('{0} {1} em {2} {3} · {4} {5}', r.presences, r.presences === 1 ? tr('presença') : tr('presenças'), r.meetings, r.meetings === 1 ? tr('encontro') : tr('encontros'), r.members, r.members === 1 ? tr('jovem') : tr('jovens'))}
                     </span>
                   </span>
                   <span className="ranking-rate">{r.rate === null ? '—' : `${Math.round(r.rate)}%`}</span>
                 </li>
               ))}
             </ol>
-            <p className="ranking-note">Conta a percentagem de presença: a igreja pequena pode ganhar da grande.</p>
+            <p className="ranking-note">{tr('Conta a percentagem de presença: a igreja pequena pode ganhar da grande.')}</p>
           </>
         )}
       </div>

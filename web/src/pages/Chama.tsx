@@ -10,6 +10,7 @@ import {
   FlameBurst, FlameIcon, FlamePair, MissionDialog, PairFaces, Person, firstName, leftLabel, shortDate, todayLine,
   useFlame, useFlameActions, useFlameBurst,
 } from '../components/Flame';
+import { tr, trx } from '../lib/i18n';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
@@ -35,15 +36,15 @@ const FlameCalendar: React.FC<{ pair: FlamePair }> = ({ pair }) => {
     });
   }, [pair]);
   return (
-    <div className="flame-cal" aria-label="Dias acesos nas últimas semanas">
+    <div className="flame-cal" aria-label={tr('Dias acesos nas últimas semanas')}>
       {WEEK.map((w, i) => <span key={i} className="flame-cal-head" aria-hidden="true">{w}</span>)}
       {cells.map(c => (
         <span key={c.day} className={`flame-cal-day ${c.state}`} title={shortDate(c.day)}
-          aria-label={`${shortDate(c.day)}: ${c.state.includes('lit') ? 'chama acesa' : c.state === 'grace' ? 'folga' : c.state === 'out' ? 'apagou' : c.state === 'today' ? 'hoje' : 'sem chama'}`}>
+          aria-label={`${shortDate(c.day)}: ${c.state.includes('lit') ? 'chama acesa' : c.state === 'grace' ? 'folga' : c.state === 'out' ? 'apagou' : c.state === 'today' ? 'hoje' : tr('sem chama')}`}>
           {c.state.includes('lit') ? '🔥' : c.state === 'grace' ? '💤' : c.state === 'out' ? '✕' : Number(c.day.slice(8))}
         </span>
       ))}
-      <p className="flame-cal-legend">🔥 acesa · 💤 folga da semana · ✕ apagou</p>
+      <p className="flame-cal-legend">{tr('🔥 acesa · 💤 folga da semana · ✕ apagou')}</p>
     </div>
   );
 };
@@ -69,29 +70,29 @@ const Chama = () => {
 
   return (
     <div className="flame-page">
-      <PageHeader title="Chama Viva" subtitle="Missão de 1 minuto por dia, os dois juntos. Se os dois fizerem, a chama sobe." />
+      <PageHeader title={tr('Chama Viva')} subtitle={tr('Missão de 1 minuto por dia, os dois juntos. Se os dois fizerem, a chama sobe.')} />
 
       {!pair ? (
         <section className="card flame-hero is-empty">
           <FlameIcon size={90} out />
-          <h2>Forme sua dupla e acenda a chama</h2>
-          <p className="muted">Chame um amigo da comunidade. Todo dia cada um faz a missão: o versículo do dia e a pergunta do dia.</p>
+          <h2>{tr('Forme sua dupla e acenda a chama')}</h2>
+          <p className="muted">{tr('Chame um amigo da comunidade. Todo dia cada um faz a missão: o versículo do dia e a pergunta do dia.')}</p>
           {state.invites.map(inv => (
             <div key={inv.id} className="flame-invite">
               <Avatar name={inv.from.name} profileImage={inv.from.profileImage} size={36} />
-              <span className="flame-invite-text"><strong>{firstName(inv.from.name)}</strong> te chamou pra acender a chama</span>
+              <span className="flame-invite-text"><strong>{firstName(inv.from.name)}</strong> {tr('te chamou pra acender a chama')}</span>
               <span className="flame-invite-actions">
-                <button type="button" className="form-btn" disabled={!!busy} onClick={() => run('d', () => api.flameAction(inv.id, 'decline'))}>Recusar</button>
-                <button type="button" className="form-btn primary" disabled={!!busy} onClick={() => run('a', () => api.flameAction(inv.id, 'accept'))}>Aceitar</button>
+                <button type="button" className="form-btn" disabled={!!busy} onClick={() => run('d', () => api.flameAction(inv.id, 'decline'))}>{tr('Recusar')}</button>
+                <button type="button" className="form-btn primary" disabled={!!busy} onClick={() => run('a', () => api.flameAction(inv.id, 'accept'))}>{tr('Aceitar')}</button>
               </span>
             </div>
           ))}
           {state.sent ? (
-            <p className="flame-sent">Esperando <strong>{firstName(state.sent.to.name)}</strong> aceitar · <button type="button" className="link-btn" onClick={() => run('c', () => api.flameAction(state.sent!.id, 'cancel'))}>Cancelar convite</button></p>
+            <p className="flame-sent">{trx('Esperando {0} aceitar ·', <strong>{firstName(state.sent.to.name)}</strong>)} <button type="button" className="link-btn" onClick={() => run('c', () => api.flameAction(state.sent!.id, 'cancel'))}>{tr('Cancelar convite')}</button></p>
           ) : state.cooldown ? (
-            <p className="flame-sent">Você encerrou uma dupla hoje. Amanhã já pode formar outra.</p>
+            <p className="flame-sent">{tr('Você encerrou uma dupla hoje. Amanhã já pode formar outra.')}</p>
           ) : (
-            <button type="button" className="flame-cta" onClick={() => navigate('/chama/convidar')}><Icon name="user-plus" size={18} /> Convidar um amigo</button>
+            <button type="button" className="flame-cta" onClick={() => navigate('/chama/convidar')}><Icon name="user-plus" size={18} /> {tr('Convidar um amigo')}</button>
           )}
         </section>
       ) : (
@@ -101,35 +102,35 @@ const Chama = () => {
               <FlameIcon size={120} out={!!pair.out || pair.count === 0} />
               <span className="flame-hero-count">{pair.count}</span>
             </div>
-            <p className="flame-hero-days">{pair.out ? `Chama apagada · dupla com ${firstName(pair.partner.name)}` : `${pair.count} ${pair.count === 1 ? 'dia' : 'dias'} com ${firstName(pair.partner.name)}`}</p>
-            <p className="flame-hero-record">Recorde de vocês: <strong>{pair.record} {pair.record === 1 ? 'dia' : 'dias'}</strong>{!pair.out && <> · {pair.graceLeft ? 'Folga da semana disponível' : 'Folga da semana já usada'}</>}</p>
+            <p className="flame-hero-days">{pair.out ? tr('Chama apagada · dupla com {0}', firstName(pair.partner.name)) : tr('{0} {1} com {2}', pair.count, pair.count === 1 ? tr('dia') : tr('dias'), firstName(pair.partner.name))}</p>
+            <p className="flame-hero-record">{trx('Recorde de vocês: {0}', <strong>{pair.record} {pair.record === 1 ? tr('dia') : tr('dias')}</strong>)}{!pair.out && <> · {pair.graceLeft ? tr('Folga da semana disponível') : tr('Folga da semana já usada')}</>}</p>
             <PairFaces me={me} pair={pair} size={56} />
             <p className="flame-hero-line">{todayLine(pair)}{pair.out && ' Reacender?'}</p>
-            {!pair.out && !pair.litToday && <p className="flame-hero-left">{leftLabel(pair.hoursLeft)} para a meia-noite</p>}
+            {!pair.out && !pair.litToday && <p className="flame-hero-left">{trx('{0} para a meia-noite', leftLabel(pair.hoursLeft))}</p>}
             <div className="flame-hero-actions">
               {pair.out && <button type="button" className="form-btn primary" disabled={!!busy} onClick={async () => {
-                await run('relight', () => api.flameAction(pair.id, 'relight'), 'Façam os dois a missão de hoje para reacender 🔥');
+                await run('relight', () => api.flameAction(pair.id, 'relight'), tr('Façam os dois a missão de hoje para reacender 🔥'));
                 if (!state.mission.done) setMission(true);
-              }}>Reacender</button>}
-              {!pair.out && !state.mission.done && <button type="button" className="form-btn primary" onClick={() => setMission(true)}>Fazer a missão de hoje</button>}
+              }}>{tr('Reacender')}</button>}
+              {!pair.out && !state.mission.done && <button type="button" className="form-btn primary" onClick={() => setMission(true)}>{tr('Fazer a missão de hoje')}</button>}
               {state.mission.done && !pair.partnerDone && !pair.out && (
                 <button type="button" className="form-btn flame-nudge" disabled={!!busy || pair.nudgesLeft === 0}
-                  onClick={() => run('nudge', () => api.flameAction(pair.id, 'nudge'), `${firstName(pair.partner.name)} foi chamado(a) no PV 🔥`)}>
-                  <Icon name="send" size={16} /> Chamar {firstName(pair.partner.name)}{pair.nudgesLeft < 3 ? ` (${pair.nudgesLeft})` : ''}
+                  onClick={() => run('nudge', () => api.flameAction(pair.id, 'nudge'), tr('{0} foi chamado(a) no PV 🔥', firstName(pair.partner.name)))}>
+                  <Icon name="send" size={16} /> {tr('Chamar {0}{1}', firstName(pair.partner.name), pair.nudgesLeft < 3 ? ` (${pair.nudgesLeft})` : '')}
                 </button>
               )}
             </div>
           </section>
 
-          <h2 className="list-label">Dias de chama</h2>
+          <h2 className="list-label">{tr('Dias de chama')}</h2>
           <section className="card flame-cal-card"><FlameCalendar pair={pair} /></section>
         </>
       )}
 
-      <h2 className="list-label">Maiores chamas da comunidade</h2>
+      <h2 className="list-label">{tr('Maiores chamas da comunidade')}</h2>
       <section className="card flame-rank">
         {ranking === null ? <span uk-spinner="ratio: 0.6"></span> : ranking.length === 0 ? (
-          <p className="muted" style={{ margin: 0 }}>Nenhuma chama acesa ainda. A sua pode ser a primeira!</p>
+          <p className="muted" style={{ margin: 0 }}>{tr('Nenhuma chama acesa ainda. A sua pode ser a primeira!')}</p>
         ) : ranking.map((r, i) => (
           <div key={r.id} className={`flame-rank-row${pair?.id === r.id ? ' is-mine' : ''}`}>
             <span className="flame-rank-pos">{i + 1}º</span>
@@ -142,23 +143,23 @@ const Chama = () => {
 
       {pair && (
         <div className="flame-end">
-          <button type="button" className="link-btn" onClick={() => setConfirmEnd(true)}>Encerrar dupla</button>
+          <button type="button" className="link-btn" onClick={() => setConfirmEnd(true)}>{tr('Encerrar dupla')}</button>
         </div>
       )}
 
       {pair && confirmEnd && (
-        <Modal title="Encerrar dupla" onClose={() => setConfirmEnd(false)} width={440}>
-          <p style={{ marginTop: 0 }}><strong>A chama de {pair.count} {pair.count === 1 ? 'dia' : 'dias'} vai encerrar. Tem certeza?</strong></p>
-          <p className="muted">O recorde de vocês ({pair.record} {pair.record === 1 ? 'dia' : 'dias'}) fica guardado no perfil dos dois. {pair.endCooldown ? 'Você só poderá formar outra dupla amanhã.' : `${firstName(pair.partner.name)} sumiu há 3 dias: você pode formar outra dupla na hora.`}</p>
+        <Modal title={tr('Encerrar dupla')} onClose={() => setConfirmEnd(false)} width={440}>
+          <p style={{ marginTop: 0 }}><strong>{tr('A chama de {0} {1} vai encerrar. Tem certeza?', pair.count, pair.count === 1 ? tr('dia') : tr('dias'))}</strong></p>
+          <p className="muted">{trx('O recorde de vocês ({0} {1}) fica guardado no perfil dos dois. {2}', pair.record, pair.record === 1 ? tr('dia') : tr('dias'), pair.endCooldown ? tr('Você só poderá formar outra dupla amanhã.') : tr('{0} sumiu há 3 dias: você pode formar outra dupla na hora.', firstName(pair.partner.name)))}</p>
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={() => setConfirmEnd(false)}>Cancelar</button>
-            <button type="button" className="form-btn danger" disabled={!!busy} onClick={async () => { setConfirmEnd(false); await run('end', () => api.flameAction(pair.id, 'end'), 'Dupla encerrada'); }}>Encerrar</button>
+            <button type="button" className="form-btn" onClick={() => setConfirmEnd(false)}>{tr('Cancelar')}</button>
+            <button type="button" className="form-btn danger" disabled={!!busy} onClick={async () => { setConfirmEnd(false); await run('end', () => api.flameAction(pair.id, 'end'), tr('Dupla encerrada')); }}>{tr('Encerrar')}</button>
           </div>
         </Modal>
       )}
       {mission && <MissionDialog state={state} onClose={() => { setMission(false); reload(); }} />}
       {burst !== null && <FlameBurst count={burst} onDone={clear} />}
-      <p className="flame-back"><Link to="/">Voltar ao feed</Link></p>
+      <p className="flame-back"><Link to="/">{tr('Voltar ao feed')}</Link></p>
     </div>
   );
 };

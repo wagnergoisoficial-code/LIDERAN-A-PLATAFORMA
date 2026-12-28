@@ -1,6 +1,7 @@
 // Micro-interações da plataforma (Web Animations API, sem bibliotecas).
 // Só transform/opacity; tudo é ignorado quando o sistema pede movimento reduzido.
 import { useEffect, useRef, useState } from 'react';
+import { tr } from './i18n';
 
 const SPRING = 'linear(0, 0.065, 0.226, 0.439, 0.662, 0.865, 1.03, 1.145, 1.211, 1.234, 1.221, 1.185, 1.136, 1.083, 1.035, 0.996, 0.968, 0.952, 0.946, 0.948, 0.956, 0.967, 0.979, 0.991, 1, 1.007, 1.011, 1.013, 1.012, 1.01, 1.008, 1.005, 1.002, 1, 0.998, 0.997, 0.997, 0.997, 0.998, 0.998, 1)';
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -75,10 +76,10 @@ export function burst(
     const dy = Math.sin(angle) * ry * reach;
     const long = i % 2 === 0; // alterna pontos e traços curtos
     p.className = 'fx-particle';
-    p.style.left = `${cx}px`;
-    p.style.top = `${cy}px`;
-    p.style.width = `${size}px`;
-    p.style.height = `${long ? size * 2.2 : size}px`;
+    p.style.left = tr('{0}px', cx);
+    p.style.top = tr('{0}px', cy);
+    p.style.width = tr('{0}px', size);
+    p.style.height = tr('{0}px', long ? size * 2.2 : size);
     p.style.background = palette[i % palette.length];
     layer.appendChild(p);
 
@@ -119,10 +120,10 @@ export function celebrate(origin: Origin, colors: string[] = ['--accent', '--suc
     const spin = (Math.random() - 0.5) * 540;
     const w = 4 + Math.random() * 3;
     p.className = 'fx-particle';
-    p.style.left = `${center.x}px`;
-    p.style.top = `${center.y}px`;
-    p.style.width = `${w}px`;
-    p.style.height = `${w * (i % 3 === 0 ? 1 : 2.2)}px`;
+    p.style.left = tr('{0}px', center.x);
+    p.style.top = tr('{0}px', center.y);
+    p.style.width = tr('{0}px', w);
+    p.style.height = tr('{0}px', w * (i % 3 === 0 ? 1 : 2.2));
     p.style.borderRadius = i % 3 === 0 ? '999px' : '2px';
     p.style.background = palette[i % palette.length];
     layer.appendChild(p);

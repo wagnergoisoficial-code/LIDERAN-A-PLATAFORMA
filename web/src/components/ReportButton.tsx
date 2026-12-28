@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import UIkit from 'uikit';
 import { api } from '../services/api';
 import Icon from './Icon';
+import { tr } from '../lib/i18n';
 
 export type ReportTarget = 'conversation' | 'community_chat' | 'post' | 'prayer_request' | 'video' | 'profile';
 
@@ -9,10 +10,10 @@ export type ReportTarget = 'conversation' | 'community_chat' | 'post' | 'prayer_
 export const sendReport = async (targetType: ReportTarget, targetId: string) => {
   try {
     await api.createReport({ targetType, targetId });
-    UIkit.notification({ message: 'Denúncia enviada ao líder da comunidade', status: 'success', pos: 'top-right' });
+    UIkit.notification({ message: tr('Denúncia enviada ao líder da comunidade'), status: 'success', pos: 'top-right' });
     return true;
   } catch (err: any) {
-    UIkit.notification({ message: err.message || 'Não foi possível enviar a denúncia', status: 'danger', pos: 'top-right' });
+    UIkit.notification({ message: err.message || tr('Não foi possível enviar a denúncia'), status: 'danger', pos: 'top-right' });
     return false;
   }
 };
@@ -38,7 +39,7 @@ const ReportButton: React.FC<ReportButtonProps> = ({ targetType, targetId, compa
     setCurrent({ target, state: ok ? 'sent' : 'idle' });
   };
 
-  const label = state === 'sent' ? 'Denúncia enviada' : 'Denunciar';
+  const label = state === 'sent' ? tr('Denúncia enviada') : tr('Denunciar');
 
   if (compact) {
     return (

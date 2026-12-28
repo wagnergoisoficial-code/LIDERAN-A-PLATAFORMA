@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 // Bíblia Livre (português do Brasil, licença Creative Commons Atribuição 3.0 Brasil). O texto vai com a app,
 // um ficheiro por livro em public/bible-data/livre/<n.º do livro>.json com [[versículos do cap. 1], ...]
 // (null = versículo que a tradução não numera): assim a leitura não depende de serviços de fora.
@@ -7,20 +8,20 @@ export interface BibleBook { id: string; name: string; chapters: number; testame
 export interface Verse { verse: number; text: string }
 
 const BOOKS: [string, string, number][] = [
-  ['GEN', 'Gênesis', 50], ['EXO', 'Êxodo', 40], ['LEV', 'Levítico', 27], ['NUM', 'Números', 36], ['DEU', 'Deuteronômio', 34],
-  ['JOS', 'Josué', 24], ['JDG', 'Juízes', 21], ['RUT', 'Rute', 4], ['1SA', '1 Samuel', 31], ['2SA', '2 Samuel', 24],
-  ['1KI', '1 Reis', 22], ['2KI', '2 Reis', 25], ['1CH', '1 Crônicas', 29], ['2CH', '2 Crônicas', 36], ['EZR', 'Esdras', 10],
-  ['NEH', 'Neemias', 13], ['EST', 'Ester', 10], ['JOB', 'Jó', 42], ['PSA', 'Salmos', 150], ['PRO', 'Provérbios', 31],
-  ['ECC', 'Eclesiastes', 12], ['SNG', 'Cânticos', 8], ['ISA', 'Isaías', 66], ['JER', 'Jeremias', 52], ['LAM', 'Lamentações', 5],
-  ['EZK', 'Ezequiel', 48], ['DAN', 'Daniel', 12], ['HOS', 'Oseias', 14], ['JOL', 'Joel', 3], ['AMO', 'Amós', 9],
-  ['OBA', 'Obadias', 1], ['JON', 'Jonas', 4], ['MIC', 'Miqueias', 7], ['NAM', 'Naum', 3], ['HAB', 'Habacuque', 3],
-  ['ZEP', 'Sofonias', 3], ['HAG', 'Ageu', 2], ['ZEC', 'Zacarias', 14], ['MAL', 'Malaquias', 4],
-  ['MAT', 'Mateus', 28], ['MRK', 'Marcos', 16], ['LUK', 'Lucas', 24], ['JHN', 'João', 21], ['ACT', 'Atos', 28],
-  ['ROM', 'Romanos', 16], ['1CO', '1 Coríntios', 16], ['2CO', '2 Coríntios', 13], ['GAL', 'Gálatas', 6], ['EPH', 'Efésios', 6],
-  ['PHP', 'Filipenses', 4], ['COL', 'Colossenses', 4], ['1TH', '1 Tessalonicenses', 5], ['2TH', '2 Tessalonicenses', 3],
-  ['1TI', '1 Timóteo', 6], ['2TI', '2 Timóteo', 4], ['TIT', 'Tito', 3], ['PHM', 'Filemom', 1], ['HEB', 'Hebreus', 13],
-  ['JAS', 'Tiago', 5], ['1PE', '1 Pedro', 5], ['2PE', '2 Pedro', 3], ['1JN', '1 João', 5], ['2JN', '2 João', 1],
-  ['3JN', '3 João', 1], ['JUD', 'Judas', 1], ['REV', 'Apocalipse', 22],
+  ['GEN', tr('Gênesis'), 50], ['EXO', tr('Êxodo'), 40], ['LEV', tr('Levítico'), 27], ['NUM', tr('Números'), 36], ['DEU', tr('Deuteronômio'), 34],
+  ['JOS', tr('Josué'), 24], ['JDG', tr('Juízes'), 21], ['RUT', tr('Rute'), 4], ['1SA', tr('1 Samuel'), 31], ['2SA', tr('2 Samuel'), 24],
+  ['1KI', tr('1 Reis'), 22], ['2KI', tr('2 Reis'), 25], ['1CH', tr('1 Crônicas'), 29], ['2CH', tr('2 Crônicas'), 36], ['EZR', tr('Esdras'), 10],
+  ['NEH', tr('Neemias'), 13], ['EST', tr('Ester'), 10], ['JOB', tr('Jó'), 42], ['PSA', tr('Salmos'), 150], ['PRO', tr('Provérbios'), 31],
+  ['ECC', tr('Eclesiastes'), 12], ['SNG', tr('Cânticos'), 8], ['ISA', tr('Isaías'), 66], ['JER', tr('Jeremias'), 52], ['LAM', tr('Lamentações'), 5],
+  ['EZK', tr('Ezequiel'), 48], ['DAN', tr('Daniel'), 12], ['HOS', tr('Oseias'), 14], ['JOL', tr('Joel'), 3], ['AMO', tr('Amós'), 9],
+  ['OBA', tr('Obadias'), 1], ['JON', tr('Jonas'), 4], ['MIC', tr('Miqueias'), 7], ['NAM', tr('Naum'), 3], ['HAB', tr('Habacuque'), 3],
+  ['ZEP', tr('Sofonias'), 3], ['HAG', tr('Ageu'), 2], ['ZEC', tr('Zacarias'), 14], ['MAL', tr('Malaquias'), 4],
+  ['MAT', tr('Mateus'), 28], ['MRK', tr('Marcos'), 16], ['LUK', tr('Lucas'), 24], ['JHN', tr('João'), 21], ['ACT', tr('Atos'), 28],
+  ['ROM', tr('Romanos'), 16], ['1CO', tr('1 Coríntios'), 16], ['2CO', tr('2 Coríntios'), 13], ['GAL', tr('Gálatas'), 6], ['EPH', tr('Efésios'), 6],
+  ['PHP', tr('Filipenses'), 4], ['COL', tr('Colossenses'), 4], ['1TH', tr('1 Tessalonicenses'), 5], ['2TH', tr('2 Tessalonicenses'), 3],
+  ['1TI', tr('1 Timóteo'), 6], ['2TI', tr('2 Timóteo'), 4], ['TIT', tr('Tito'), 3], ['PHM', tr('Filemom'), 1], ['HEB', tr('Hebreus'), 13],
+  ['JAS', tr('Tiago'), 5], ['1PE', tr('1 Pedro'), 5], ['2PE', tr('2 Pedro'), 3], ['1JN', tr('1 João'), 5], ['2JN', tr('2 João'), 1],
+  ['3JN', tr('3 João'), 1], ['JUD', tr('Judas'), 1], ['REV', tr('Apocalipse'), 22],
 ];
 
 export const BIBLE_BOOKS: BibleBook[] = BOOKS.map(([id, name, chapters], i) => ({ id, name, chapters, testament: i < 39 ? 'AT' : 'NT' }));
@@ -33,7 +34,7 @@ const loadBook = (book: string) => {
   if (!books.has(book)) {
     const nr = BIBLE_BOOKS.findIndex(b => b.id === book) + 1;
     books.set(book, fetch(`${SOURCE}/${nr}.json`)
-      .then(res => { if (!res.ok) throw new Error('Não foi possível abrir este livro.'); return res.json(); })
+      .then(res => { if (!res.ok) throw new Error(tr('Não foi possível abrir este livro.')); return res.json(); })
       .catch(err => { books.delete(book); throw err; }));
   }
   return books.get(book)!;
@@ -41,7 +42,7 @@ const loadBook = (book: string) => {
 
 export const loadChapter = async (book: string, chapter: number): Promise<Verse[]> => {
   const texts: (string | null)[] | undefined = (await loadBook(book))[chapter - 1];
-  if (!texts) throw new Error('Capítulo não encontrado.');
+  if (!texts) throw new Error(tr('Capítulo não encontrado.'));
   return texts.flatMap((text, i) => (text ? [{ verse: i + 1, text }] : []));
 };
 
@@ -73,24 +74,24 @@ const range = (from: string, to: string) => {
   return ids.slice(ids.indexOf(from), ids.indexOf(to) + 1);
 };
 export const BIBLE_CATEGORIES: BibleCategory[] = [
-  { id: 'lei', name: 'Lei', color: '#c2410c', testament: 'AT', books: range('GEN', 'DEU') },
-  { id: 'historia', name: 'Históricos', color: '#b45309', testament: 'AT', books: range('JOS', 'EST') },
-  { id: 'poesia', name: 'Poéticos', color: '#be185d', testament: 'AT', books: range('JOB', 'SNG') },
-  { id: 'profetas-maiores', name: 'Profetas maiores', color: '#7c3aed', testament: 'AT', books: range('ISA', 'DAN') },
-  { id: 'profetas-menores', name: 'Profetas menores', color: '#4f46e5', testament: 'AT', books: range('HOS', 'MAL') },
-  { id: 'evangelhos', name: 'Evangelhos e Atos', color: '#0369a1', testament: 'NT', books: range('MAT', 'ACT') },
-  { id: 'paulo', name: 'Cartas de Paulo', color: '#0f766e', testament: 'NT', books: range('ROM', 'PHM') },
-  { id: 'cartas', name: 'Cartas gerais', color: '#15803d', testament: 'NT', books: range('HEB', 'JUD') },
-  { id: 'profecia', name: 'Profecia', color: '#a21caf', testament: 'NT', books: ['REV'] },
+  { id: 'lei', name: tr('Lei'), color: '#c2410c', testament: 'AT', books: range('GEN', 'DEU') },
+  { id: 'historia', name: tr('Históricos'), color: '#b45309', testament: 'AT', books: range('JOS', 'EST') },
+  { id: 'poesia', name: tr('Poéticos'), color: '#be185d', testament: 'AT', books: range('JOB', 'SNG') },
+  { id: 'profetas-maiores', name: tr('Profetas maiores'), color: '#7c3aed', testament: 'AT', books: range('ISA', 'DAN') },
+  { id: 'profetas-menores', name: tr('Profetas menores'), color: '#4f46e5', testament: 'AT', books: range('HOS', 'MAL') },
+  { id: 'evangelhos', name: tr('Evangelhos e Atos'), color: '#0369a1', testament: 'NT', books: range('MAT', 'ACT') },
+  { id: 'paulo', name: tr('Cartas de Paulo'), color: '#0f766e', testament: 'NT', books: range('ROM', 'PHM') },
+  { id: 'cartas', name: tr('Cartas gerais'), color: '#15803d', testament: 'NT', books: range('HEB', 'JUD') },
+  { id: 'profecia', name: tr('Profecia'), color: '#a21caf', testament: 'NT', books: ['REV'] },
 ];
 export const categoryOf = (bookId: string) => BIBLE_CATEGORIES.find(c => c.books.includes(bookId))!;
 
 // Cores do grifo (os nomes são os que a API guarda)
 export const HIGHLIGHTS = [
-  { id: 'amarelo', label: 'Amarelo' },
-  { id: 'verde', label: 'Verde' },
-  { id: 'azul', label: 'Azul' },
-  { id: 'rosa', label: 'Rosa' },
+  { id: 'amarelo', label: tr('Amarelo') },
+  { id: 'verde', label: tr('Verde') },
+  { id: 'azul', label: tr('Azul') },
+  { id: 'rosa', label: tr('Rosa') },
 ] as const;
 export type HighlightColor = typeof HIGHLIGHTS[number]['id'];
 

@@ -5,6 +5,7 @@ import { isLeader } from '../../lib/cargos';
 import ChurchMembers from '../../components/ChurchMembers';
 import PageHeader from '../../components/PageHeader';
 import Birthdays from './Birthdays';
+import { tr } from '../../lib/i18n';
 
 const tab = ({ isActive }: { isActive: boolean }) => `tab${isActive ? ' is-active' : ''}`;
 
@@ -16,10 +17,10 @@ const Cadastro: React.FC<{ view: 'jovens' | 'aniversarios' }> = ({ view }) => {
 
   return (
     <div>
-      <PageHeader title="Cadastro dos jovens" subtitle="Identificar os integrantes: dados, contacto e aniversários." />
-      <nav className="tabs" aria-label="Cadastro dos jovens">
-        <NavLink to="/painel/membros" end className={tab}>Jovens</NavLink>
-        <NavLink to="/painel/membros/aniversarios" className={tab}>Aniversariantes</NavLink>
+      <PageHeader title={tr('Cadastro dos jovens')} subtitle={tr('Identificar os integrantes: dados, contacto e aniversários.')} />
+      <nav className="tabs" aria-label={tr('Cadastro dos jovens')}>
+        <NavLink to="/painel/membros" end className={tab}>{tr('Jovens')}</NavLink>
+        <NavLink to="/painel/membros/aniversarios" className={tab}>{tr('Aniversariantes')}</NavLink>
       </nav>
       {view === 'aniversarios' ? <Birthdays /> : (
         <ChurchMembers churchId={user!.churchId!} churchName={community?.name || ''}

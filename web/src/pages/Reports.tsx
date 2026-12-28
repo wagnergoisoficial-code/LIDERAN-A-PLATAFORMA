@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import PageHeader from '../components/PageHeader';
 import EmptyState from '../components/EmptyState';
+import { tr } from '../lib/i18n';
 
 interface MemberStat {
   userId: string; name: string; profileImage?: string;
@@ -58,13 +59,13 @@ const Reports: React.FC = () => {
   if (!user?.churchId) {
     return (
       <div className="page is-medium">
-        <div className="card"><EmptyState icon="reports" title="Nenhuma comunidade ativa" text="Os relatórios mostram a comunidade ativa. Escolha-a no Painel do líder." /></div>
+        <div className="card"><EmptyState icon="reports" title={tr('Nenhuma comunidade ativa')} text={tr('Os relatórios mostram a comunidade ativa. Escolha-a no Painel do líder.')} /></div>
       </div>
     );
   }
 
   if (loading) {
-    return <div className="loading-block" role="status" aria-label="Carregando relatórios"><span uk-spinner="ratio: 1.2"></span></div>;
+    return <div className="loading-block" role="status" aria-label={tr('Carregando relatórios')}><span uk-spinner="ratio: 1.2"></span></div>;
   }
 
   const totalMembers = church?.users?.length ?? stats.length;
@@ -77,32 +78,32 @@ const Reports: React.FC = () => {
 
   return (
     <div>
-      <PageHeader title="Relatórios" subtitle={`Participação na comunidade${church ? ` ${church.name}` : ''}, desde o início.`} />
+      <PageHeader title={tr('Relatórios')} subtitle={tr('Participação na comunidade{0}, desde o início.', church ? ` ${church.name}` : '')} />
 
-      <section className="card" aria-label="Resumo">
+      <section className="card" aria-label={tr('Resumo')}>
         <div className="stat-grid">
-          <Stat label="Membros" value={totalMembers} sub={`${activeMembers} já participaram`} />
-          <Stat label="Publicações" value={totalPosts} />
-          <Stat label="Comentários" value={totalComments} />
-          <Stat label="Encontros" value={events.length} sub={`${upcomingEvents} próximos`} />
-          <Stat label="Pedidos de oração" value={prayers.length} sub={plural(answeredPrayers, 'respondido', 'respondidos')} />
-          <Stat label="Enquetes" value={polls.length} sub={plural(totalVotes, 'voto', 'votos')} />
+          <Stat label={tr('Membros')} value={totalMembers} sub={tr('{0} já participaram', activeMembers)} />
+          <Stat label={tr('Publicações')} value={totalPosts} />
+          <Stat label={tr('Comentários')} value={totalComments} />
+          <Stat label={tr('Encontros')} value={events.length} sub={tr('{0} próximos', upcomingEvents)} />
+          <Stat label={tr('Pedidos de oração')} value={prayers.length} sub={plural(answeredPrayers, tr('respondido'), tr('respondidos'))} />
+          <Stat label={tr('Enquetes')} value={polls.length} sub={plural(totalVotes, tr('voto'), tr('votos'))} />
         </div>
       </section>
 
       {stats.length > 0 && (
         <section className="section" aria-labelledby="ranking-title">
-          <h2 id="ranking-title" className="list-label">Participação por membro</h2>
+          <h2 id="ranking-title" className="list-label">{tr('Participação por membro')}</h2>
           <div className="card table-scroll">
             <table className="data-table">
               <thead>
                 <tr>
                   <th scope="col" style={{ width: '48px' }}>#</th>
-                  <th scope="col">Membro</th>
-                  <th scope="col">Publicações</th>
-                  <th scope="col">Comentários</th>
-                  <th scope="col">Mensagens</th>
-                  <th scope="col">Total</th>
+                  <th scope="col">{tr('Membro')}</th>
+                  <th scope="col">{tr('Publicações')}</th>
+                  <th scope="col">{tr('Comentários')}</th>
+                  <th scope="col">{tr('Mensagens')}</th>
+                  <th scope="col">{tr('Total')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -129,7 +130,7 @@ const Reports: React.FC = () => {
 
       {polls.length > 0 && (
         <section className="section" aria-labelledby="polls-title">
-          <h2 id="polls-title" className="list-label">Resultados das enquetes</h2>
+          <h2 id="polls-title" className="list-label">{tr('Resultados das enquetes')}</h2>
           <div className="card">
             {polls.map((poll: any) => (
               <div key={poll.id} style={{ padding: '16px', borderTop: '1px solid var(--border)' }} className="poll-result">
@@ -139,7 +140,7 @@ const Reports: React.FC = () => {
                     <div key={opt.id}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', marginBottom: '4px', fontSize: '14px' }}>
                         <span>{opt.text}</span>
-                        <span className="muted" style={{ fontVariantNumeric: 'tabular-nums' }}>{plural(opt.votes, 'voto', 'votos')} · {opt.percentage}%</span>
+                        <span className="muted" style={{ fontVariantNumeric: 'tabular-nums' }}>{plural(opt.votes, tr('voto'), tr('votos'))} · {opt.percentage}%</span>
                       </div>
                       <div className="meter" role="img" aria-label={`${opt.percentage}%`}>
                         <div className="meter-fill" style={{ transform: `scaleX(${opt.percentage / 100})` }} />
@@ -147,7 +148,7 @@ const Reports: React.FC = () => {
                     </div>
                   ))}
                 </div>
-                <p className="form-hint">{plural(poll.totalVotes, 'voto', 'votos')} no total</p>
+                <p className="form-hint">{tr('{0} no total', plural(poll.totalVotes, tr('voto'), tr('votos')))}</p>
               </div>
             ))}
           </div>

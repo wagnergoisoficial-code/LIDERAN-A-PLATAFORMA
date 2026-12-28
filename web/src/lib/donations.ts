@@ -1,4 +1,5 @@
 import { api } from '../services/api';
+import { tr } from './i18n';
 
 export interface DonationMethod {
   id: string;
@@ -20,12 +21,12 @@ export interface DonationConfig {
 }
 
 export const CURRENCIES: { code: string; label: string }[] = [
-  { code: 'USD', label: 'Dólar (US$)' },
-  { code: 'BRL', label: 'Real (R$)' },
-  { code: 'MZN', label: 'Metical (MT)' },
-  { code: 'EUR', label: 'Euro (€)' },
-  { code: 'AOA', label: 'Kwanza (Kz)' },
-  { code: 'CVE', label: 'Escudo cabo-verdiano' },
+  { code: 'USD', label: tr('Dólar (US$)') },
+  { code: 'BRL', label: tr('Real (R$)') },
+  { code: 'MZN', label: tr('Metical (MT)') },
+  { code: 'EUR', label: tr('Euro (€)') },
+  { code: 'AOA', label: tr('Kwanza (Kz)') },
+  { code: 'CVE', label: tr('Escudo cabo-verdiano') },
 ];
 
 export const NO_DONATIONS: DonationConfig = { currency: 'USD', message: null, methods: [] };

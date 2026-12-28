@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { api } from '../services/api';
 import Icon from './Icon';
+import { tr, trx } from '../lib/i18n';
 
 interface Person { id: string; name: string }
 interface Props { rollCallId: string; onClose: (presentIds: string[]) => void }
@@ -42,7 +43,7 @@ const AttendanceQr = ({ rollCallId, onClose }: Props) => {
       }
       known.current = new Set(data.present.map((p: Person) => p.id));
     } catch (err: any) {
-      setError(err.message || 'Não foi possível carregar o QR');
+      setError(err.message || tr('Não foi possível carregar o QR'));
     }
   }, [rollCallId]);
 
@@ -91,15 +92,15 @@ const AttendanceQr = ({ rollCallId, onClose }: Props) => {
   const seconds = Math.ceil(left / 1000);
 
   return (
-    <div className="aqr" ref={boxRef} role="dialog" aria-modal="true" aria-label="QR de presença">
+    <div className="aqr" ref={boxRef} role="dialog" aria-modal="true" aria-label={tr('QR de presença')}>
       <div className="aqr-top">
         <div>
-          <p className="aqr-kicker">Marque sua presença</p>
-          <h2 className="aqr-title">{info?.title || 'Chamada'}{info?.congregation ? <span> · {info.congregation}</span> : null}</h2>
+          <p className="aqr-kicker">{tr('Marque sua presença')}</p>
+          <h2 className="aqr-title">{info?.title || tr('Chamada')}{info?.congregation ? <span> · {info.congregation}</span> : null}</h2>
         </div>
         <div className="aqr-actions">
-          <button type="button" className="aqr-btn" onClick={fullscreen} aria-label="Tela cheia"><Icon name="fullscreen" size={20} /></button>
-          <button type="button" className="aqr-btn" onClick={close} aria-label="Fechar o QR"><Icon name="close" size={22} /></button>
+          <button type="button" className="aqr-btn" onClick={fullscreen} aria-label={tr('Tela cheia')}><Icon name="fullscreen" size={20} /></button>
+          <button type="button" className="aqr-btn" onClick={close} aria-label={tr('Fechar o QR')}><Icon name="close" size={22} /></button>
         </div>
       </div>
 
@@ -108,22 +109,22 @@ const AttendanceQr = ({ rollCallId, onClose }: Props) => {
           {error ? (
             <p className="aqr-error"><Icon name="warning" size={22} /> {error}</p>
           ) : qr ? (
-            <img src={qr} alt="QR de presença. Aponte a câmera do celular." />
+            <img src={qr} alt={tr('QR de presença. Aponte a câmera do celular.')} />
           ) : (
             <span uk-spinner="ratio: 1.5"></span>
           )}
           <div className="aqr-timer" aria-hidden="true"><span style={{ width: `${(left / WINDOW_MS) * 100}%` }} /></div>
-          <p className="aqr-hint">Aponte a câmera do celular. O código muda em {seconds}s.</p>
+          <p className="aqr-hint">{trx('Aponte a câmera do celular. O código muda em {0}s.', seconds)}</p>
         </div>
 
         <aside className="aqr-side" aria-live="polite">
-          <p className="aqr-count"><strong>{present.length}</strong> {present.length === 1 ? 'presente' : 'presentes'}</p>
+          <p className="aqr-count"><strong>{present.length}</strong> {present.length === 1 ? tr('presente') : tr('presentes')}</p>
           {visitors.length > 0 && (
-            <p className="aqr-visitors"><strong>{visitors.length} {visitors.length === 1 ? 'visitante' : 'visitantes'}</strong> · {visitors.map(v => v.name.split(' ')[0]).join(', ')}</p>
+            <p className="aqr-visitors"><strong>{visitors.length} {visitors.length === 1 ? tr('visitante') : tr('visitantes')}</strong> · {visitors.map(v => v.name.split(' ')[0]).join(', ')}</p>
           )}
           {arrivals.length > 0 && (
             <>
-              <p className="aqr-label">Acabou de chegar</p>
+              <p className="aqr-label">{tr('Acabou de chegar')}</p>
               <ul className="aqr-arrivals">
                 {arrivals.map((p, i) => <li key={p.id} className={i === 0 ? 'is-new' : ''}>{p.name}</li>)}
               </ul>

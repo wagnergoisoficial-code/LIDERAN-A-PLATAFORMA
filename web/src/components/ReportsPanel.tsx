@@ -3,6 +3,7 @@ import UIkit from 'uikit';
 import { api } from '../services/api';
 import Icon from './Icon';
 import Modal from './Modal';
+import { tr, trx, LOCALE } from '../lib/i18n';
 
 interface Person { id: string; name: string; role?: string; isMinor?: boolean }
 interface ReportSummary {
@@ -19,31 +20,31 @@ interface SnapshotMessage { id: string; sender?: Person | null; content: string;
 interface ReportDetail extends ReportSummary { snapshot: any }
 
 const TYPE_LABELS: Record<string, string> = {
-  conversation: 'Conversa privada',
-  community_chat: 'Chat da comunidade',
-  post: 'Publicação',
-  prayer_request: 'Pedido de oração',
-  video: 'Vídeo',
-  profile: 'Perfil',
+  conversation: tr('Conversa privada'),
+  community_chat: tr('Chat da comunidade'),
+  post: tr('Publicação'),
+  prayer_request: tr('Pedido de oração'),
+  video: tr('Vídeo'),
+  profile: tr('Perfil'),
 };
-const STATUS_LABELS: Record<string, string> = { open: 'Aberta', resolved: 'Resolvida', dismissed: 'Arquivada' };
+const STATUS_LABELS: Record<string, string> = { open: tr('Aberta'), resolved: tr('Resolvida'), dismissed: tr('Arquivada') };
 const SUSPENSION_DAYS = [1, 3, 7, 15, 30, 90];
 
 const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  new Date(value).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const name = (p?: Person | null) =>
-  p ? `${p.name}${p.isMinor ? ' (menor)' : p.role === 'guardian' ? ' (responsável)' : ''}` : 'Membro';
+  p ? `${p.name}${p.isMinor ? ' (menor)' : p.role === 'guardian' ? tr(' (responsável)') : ''}` : tr('Membro');
 
 // Histórico de mensagens guardado na denúncia
 const MessageHistory: React.FC<{ messages: SnapshotMessage[]; highlightId?: string | null }> = ({ messages, highlightId }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-    {messages.length === 0 && <p className="muted" style={{ fontSize: '14px' }}>Sem mensagens.</p>}
+    {messages.length === 0 && <p className="muted" style={{ fontSize: '14px' }}>{tr('Sem mensagens.')}</p>}
     {messages.map(m => (
       <div key={m.id} className={`history-msg${m.id === highlightId ? ' is-highlight' : ''}`}>
         <div className="history-msg-meta">
           <strong>{name(m.sender)}</strong> · {formatDateTime(m.createdAt)}
-          {(m.deletedAt || m.hiddenAt) && ' · apagada ou ocultada depois'}
+          {(m.deletedAt || m.hiddenAt) && tr(' · apagada ou ocultada depois')}
           {m.id === highlightId && ' · mensagem denunciada'}
         </div>
         <div className="history-msg-text">{m.content}</div>
@@ -57,7 +58,7 @@ const Snapshot: React.FC<{ snapshot: any }> = ({ snapshot }) => {
   if (snapshot.kind === 'conversation') {
     return (
       <>
-        <div className="list-label" style={{ margin: 0 }}>Conversa entre {snapshot.participants.map((p: Person) => name(p)).join(' e ')}</div>
+        <div className="list-label" style={{ margin: 0 }}>{tr('Conversa entre {0}', snapshot.participants.map((p: Person) => name(p)).join(' e '))}</div>
         <MessageHistory messages={snapshot.messages} />
       </>
     );
@@ -65,7 +66,7 @@ const Snapshot: React.FC<{ snapshot: any }> = ({ snapshot }) => {
   if (snapshot.kind === 'community_chat') {
     return (
       <>
-        <div className="list-label" style={{ margin: 0 }}>Últimas mensagens do chat</div>
+        <div className="list-label" style={{ margin: 0 }}>{tr('Últimas mensagens do chat')}</div>
         <MessageHistory messages={snapshot.messages} highlightId={snapshot.reportedMessageId} />
       </>
     );
@@ -74,17 +75,17 @@ const Snapshot: React.FC<{ snapshot: any }> = ({ snapshot }) => {
     return (
       <>
         <div className="list-label" style={{ margin: 0 }}>
-          {snapshot.post.type === 'donation' ? `Doação de ${name(snapshot.post.author)} · buscar em ${snapshot.post.location}` : `Publicação de ${name(snapshot.post.author)}`}
+          {snapshot.post.type === 'donation' ? tr('Doação de {0} · buscar em {1}', name(snapshot.post.author), snapshot.post.location) : tr('Publicação de {0}', name(snapshot.post.author))}
         </div>
         <div className="history-msg" style={{ fontSize: '14px' }}>
-          {snapshot.post.content || <span className="muted">Só imagem</span>}
+          {snapshot.post.content || <span className="muted">{tr('Só imagem')}</span>}
           {snapshot.post.imageUrl && (
             <img src={snapshot.post.imageUrl} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', marginTop: '8px', borderRadius: 'var(--radius-sm)' }} />
           )}
         </div>
         {snapshot.comments.length > 0 && (
           <>
-            <div className="list-label" style={{ margin: 0 }}>Comentários</div>
+            <div className="list-label" style={{ margin: 0 }}>{tr('Comentários')}</div>
             <MessageHistory messages={snapshot.comments.map((c: any) => ({ ...c, sender: c.author }))} />
           </>
         )}
@@ -94,7 +95,7 @@ const Snapshot: React.FC<{ snapshot: any }> = ({ snapshot }) => {
   if (snapshot.kind === 'video') {
     return (
       <>
-        <div className="list-label" style={{ margin: 0 }}>Vídeo de {name(snapshot.video.author)}{snapshot.video.churchName ? ` · ${snapshot.video.churchName}` : ''}</div>
+        <div className="list-label" style={{ margin: 0 }}>{trx('Vídeo de {0}{1}', name(snapshot.video.author), snapshot.video.churchName ? ` · ${snapshot.video.churchName}` : '')}</div>
         <a href={`https://www.youtube.com/watch?v=${snapshot.video.sourceId}`} target="_blank" rel="noreferrer" className="video-thumb" style={{ maxWidth: '320px' }}>
           <img src={`https://i.ytimg.com/vi/${snapshot.video.sourceId}/hqdefault.jpg`} alt="" />
         </a>
@@ -108,7 +109,7 @@ const Snapshot: React.FC<{ snapshot: any }> = ({ snapshot }) => {
   if (snapshot.kind === 'prayer_request') {
     return (
       <>
-        <div className="list-label" style={{ margin: 0 }}>Pedido de oração de {name(snapshot.prayer.author)}</div>
+        <div className="list-label" style={{ margin: 0 }}>{trx('Pedido de oração de {0}', name(snapshot.prayer.author))}</div>
         <div className="history-msg" style={{ fontSize: '14px' }}>
           <strong style={{ color: 'var(--text)' }}>{snapshot.prayer.title}</strong>
           <div style={{ marginTop: '4px', wordBreak: 'break-word' }}>{snapshot.prayer.content}</div>
@@ -123,13 +124,13 @@ const Snapshot: React.FC<{ snapshot: any }> = ({ snapshot }) => {
         <strong style={{ color: 'var(--text)' }}>{name(snapshot.user)}</strong>
         {snapshot.user.title && <span style={{ color: 'var(--text-muted)' }}> · {snapshot.user.title}</span>}
       </div>
-      <div className="list-label" style={{ margin: 0 }}>Conversa privada com quem denunciou</div>
+      <div className="list-label" style={{ margin: 0 }}>{tr('Conversa privada com quem denunciou')}</div>
       {snapshot.conversation
         ? <MessageHistory messages={snapshot.conversation.messages} />
-        : <p className="muted" style={{ fontSize: '14px' }}>Não há conversa privada entre os dois.</p>}
+        : <p className="muted" style={{ fontSize: '14px' }}>{tr('Não há conversa privada entre os dois.')}</p>}
       {snapshot.recentChatMessages.length > 0 && (
         <>
-          <div className="list-label" style={{ margin: 0 }}>Mensagens recentes no chat da comunidade</div>
+          <div className="list-label" style={{ margin: 0 }}>{tr('Mensagens recentes no chat da comunidade')}</div>
           <MessageHistory messages={snapshot.recentChatMessages.map((m: any) => ({ ...m, sender: snapshot.user }))} />
         </>
       )}
@@ -161,7 +162,7 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
       const res = await api.getReport(id);
       setDetail(res.data);
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Erro ao abrir a denúncia', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Erro ao abrir a denúncia'), status: 'danger', pos: 'top-right' });
     }
   };
 
@@ -175,7 +176,7 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
       setDetail(res.data);
       load();
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível concluir', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível concluir'), status: 'danger', pos: 'top-right' });
     } finally {
       setBusy(false);
     }
@@ -184,26 +185,26 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
   const moderate = (action: 'suspend' | 'block') => {
     if (!detail?.targetUser) return;
     const who = detail.targetUser.name;
-    if (!confirm(action === 'suspend' ? `Suspender ${who} por ${days} ${days === 1 ? 'dia' : 'dias'}?` : `Bloquear ${who}?`)) return;
+    if (!confirm(action === 'suspend' ? tr('Suspender {0} por {1} {2}?', who, days, days === 1 ? tr('dia') : tr('dias')) : tr('Bloquear {0}?', who))) return;
     act(
       () => api.moderateMember(churchId, detail.targetUser!.id, { action, days: action === 'suspend' ? days : undefined, reportId: detail.id }),
-      action === 'suspend' ? 'Membro suspenso' : 'Membro bloqueado'
+      action === 'suspend' ? tr('Membro suspenso') : tr('Membro bloqueado')
     );
   };
 
   const setStatus = (status: 'resolved' | 'dismissed' | 'open') =>
-    act(() => api.updateReport(detail!.id, { status }), status === 'open' ? 'Denúncia reaberta' : status === 'resolved' ? 'Denúncia resolvida' : 'Denúncia arquivada');
+    act(() => api.updateReport(detail!.id, { status }), status === 'open' ? tr('Denúncia reaberta') : status === 'resolved' ? tr('Denúncia resolvida') : tr('Denúncia arquivada'));
 
   const openCount = reports.filter(r => r.status === 'open').length;
 
   return (
     <section aria-labelledby="reports-title">
       <div className="section-head">
-        <h2 id="reports-title" className="list-label">Denúncias{filter === 'open' && openCount > 0 ? ` · ${openCount} ${openCount === 1 ? 'aberta' : 'abertas'}` : ''}</h2>
-        <div className="segmented" role="group" aria-label="Mostrar denúncias">
+        <h2 id="reports-title" className="list-label">{tr('Denúncias{0}', filter === 'open' && openCount > 0 ? ` · ${openCount} ${openCount === 1 ? 'aberta' : 'abertas'}` : '')}</h2>
+        <div className="segmented" role="group" aria-label={tr('Mostrar denúncias')}>
           {(['open', 'all'] as const).map(f => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f === 'open' ? 'Abertas' : 'Todas'}
+              {f === 'open' ? tr('Abertas') : tr('Todas')}
             </button>
           ))}
         </div>
@@ -214,7 +215,7 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
           <div className="loading-block" style={{ padding: '24px' }}><span uk-spinner="ratio: 0.7"></span></div>
         ) : reports.length === 0 ? (
           <p className="list-empty">
-            {filter === 'open' ? 'Nenhuma denúncia em aberto.' : 'Ainda não houve denúncias nesta comunidade.'}
+            {filter === 'open' ? tr('Nenhuma denúncia em aberto.') : tr('Ainda não houve denúncias nesta comunidade.')}
           </p>
         ) : (
           reports.map(r => (
@@ -225,7 +226,7 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
                   <span className="truncate">{TYPE_LABELS[r.targetType]}{r.targetUser ? ` · ${name(r.targetUser)}` : ''}</span>
                 </span>
                 <span className="conversation-preview" style={{ display: 'block' }}>
-                  Enviada por {name(r.reporter)} · {formatDateTime(r.createdAt)}
+                  {trx('Enviada por {0} · {1}', name(r.reporter), formatDateTime(r.createdAt))}
                 </span>
               </span>
               <span className="tag">{STATUS_LABELS[r.status]}</span>
@@ -235,13 +236,13 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
       </div>
 
       {detail && (
-        <Modal title={`Denúncia: ${TYPE_LABELS[detail.targetType]}`} onClose={() => setDetail(null)} width={640}>
+        <Modal title={tr('Denúncia: {0}', TYPE_LABELS[detail.targetType])} onClose={() => setDetail(null)} width={640}>
             <div className="protection-row" style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
               <span className="tag">{STATUS_LABELS[detail.status]}</span>
-              <span>Enviada por <strong style={{ color: 'var(--text)' }}>{name(detail.reporter)}</strong> em {formatDateTime(detail.createdAt)}</span>
+              <span>{trx('Enviada por {0} em {1}', <strong style={{ color: 'var(--text)' }}>{name(detail.reporter)}</strong>, formatDateTime(detail.createdAt))}</span>
             </div>
             {detail.details && <p style={{ margin: '10px 0 0', fontSize: '14px' }}>“{detail.details}”</p>}
-            {detail.resolution && <p className="muted" style={{ margin: '10px 0 0', fontSize: '14px' }}>Resultado: {detail.resolution}</p>}
+            {detail.resolution && <p className="muted" style={{ margin: '10px 0 0', fontSize: '14px' }}>{trx('Resultado: {0}', detail.resolution)}</p>}
 
             <div className="protection-section" style={{ maxHeight: '46vh', overflowY: 'auto' }}>
               <Snapshot snapshot={detail.snapshot} />
@@ -253,23 +254,23 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
                   {detail.targetUser && (
                     <div className="protection-row">
                       <span className="muted" style={{ fontSize: '14px' }}>{name(detail.targetUser)}:</span>
-                      <select className="uk-select" value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 'auto' }} aria-label="Duração da suspensão">
-                        {SUSPENSION_DAYS.map(d => <option key={d} value={d}>{d} {d === 1 ? 'dia' : 'dias'}</option>)}
+                      <select className="uk-select" value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: 'auto' }} aria-label={tr('Duração da suspensão')}>
+                        {SUSPENSION_DAYS.map(d => <option key={d} value={d}>{d} {d === 1 ? tr('dia') : tr('dias')}</option>)}
                       </select>
-                      <button className="uk-button uk-button-danger uk-button-small" onClick={() => moderate('suspend')} disabled={busy}>Suspender</button>
-                      <button className="uk-button uk-button-danger uk-button-small" onClick={() => moderate('block')} disabled={busy}>Bloquear</button>
+                      <button className="uk-button uk-button-danger uk-button-small" onClick={() => moderate('suspend')} disabled={busy}>{tr('Suspender')}</button>
+                      <button className="uk-button uk-button-danger uk-button-small" onClick={() => moderate('block')} disabled={busy}>{tr('Bloquear')}</button>
                     </div>
                   )}
                   <div className="protection-row">
                     <button className="uk-button uk-button-success uk-button-small" onClick={() => setStatus('resolved')} disabled={busy}>
-                      <Icon name="check" size={16} /> Marcar como resolvida
+                      <Icon name="check" size={16} /> {tr('Marcar como resolvida')}
                     </button>
-                    <button className="uk-button uk-button-default uk-button-small" onClick={() => setStatus('dismissed')} disabled={busy}>Arquivar sem ação</button>
+                    <button className="uk-button uk-button-default uk-button-small" onClick={() => setStatus('dismissed')} disabled={busy}>{tr('Arquivar sem ação')}</button>
                   </div>
                 </>
               ) : (
                 <div>
-                  <button className="uk-button uk-button-default uk-button-small" onClick={() => setStatus('open')} disabled={busy}>Reabrir denúncia</button>
+                  <button className="uk-button uk-button-default uk-button-small" onClick={() => setStatus('open')} disabled={busy}>{tr('Reabrir denúncia')}</button>
                 </div>
               )}
             </div>

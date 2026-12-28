@@ -15,6 +15,7 @@ import { CommunityTabs } from '../components/SectionTabs';
 import { useMemberAdmin, ManagedMember } from '../components/MemberAdmin';
 import { statusLabel } from '../components/MemberProtection';
 import GuardianFields, { EMPTY_GUARDIAN, GuardianDraft, guardianPayload, isMinorDate, todayInput } from '../components/GuardianFields';
+import { tr, trx, LOCALE } from '../lib/i18n';
 
 interface Member extends ManagedMember {
   email: string;
@@ -31,12 +32,12 @@ const emptyAddForm = { name: '', email: '', password: '', confirmPassword: '', b
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
 const ADD_FIELDS = [
-  { label: 'Nome', name: 'name', type: 'text', placeholder: 'Nome completo', required: true, autoComplete: 'off' },
+  { label: tr('Nome'), name: 'name', type: 'text', placeholder: tr('Nome completo'), required: true, autoComplete: 'off' },
   { label: 'E-mail', name: 'email', type: 'email', placeholder: 'email@exemplo.com', required: true, autoComplete: 'off' },
-  { label: 'Senha', name: 'password', type: 'password', placeholder: '8+ caracteres, maiúscula e número', required: true, autoComplete: 'new-password' },
-  { label: 'Confirmar senha', name: 'confirmPassword', type: 'password', placeholder: 'Repita a senha', required: true, autoComplete: 'new-password' },
-  { label: 'Data de nascimento', name: 'birthDate', type: 'date', placeholder: '', required: true, autoComplete: 'off' },
-  { label: 'Título ou função', name: 'title', type: 'text', placeholder: 'Ex.: Diácono', required: false, autoComplete: 'off' },
+  { label: tr('Senha'), name: 'password', type: 'password', placeholder: tr('8+ caracteres, maiúscula e número'), required: true, autoComplete: 'new-password' },
+  { label: tr('Confirmar senha'), name: 'confirmPassword', type: 'password', placeholder: tr('Repita a senha'), required: true, autoComplete: 'new-password' },
+  { label: tr('Data de nascimento'), name: 'birthDate', type: 'date', placeholder: '', required: true, autoComplete: 'off' },
+  { label: tr('Título ou função'), name: 'title', type: 'text', placeholder: tr('Ex.: Diácono'), required: false, autoComplete: 'off' },
 ];
 
 const Users = () => {
@@ -64,7 +65,7 @@ const Users = () => {
       ]);
       if (membersRes.success) {
         const list: Member[] = Array.isArray(membersRes.data) ? membersRes.data : membersRes.data.users || [];
-        setMembers([...list].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')));
+        setMembers([...list].sort((a, b) => a.name.localeCompare(b.name, LOCALE)));
       }
       if (statsRes.success && Array.isArray(statsRes.data)) {
         const map: Record<string, MemberStat> = {};
@@ -72,7 +73,7 @@ const Users = () => {
         setStats(map);
       }
     } catch {
-      notify('Não foi possível carregar os membros');
+      notify(tr('Não foi possível carregar os membros'));
     } finally {
       setLoading(false);
     }
@@ -84,7 +85,7 @@ const Users = () => {
 
   const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (addForm.password !== addForm.confirmPassword) return notify('As senhas não conferem');
+    if (addForm.password !== addForm.confirmPassword) return notify(tr('As senhas não conferem'));
     setAddLoading(true);
     try {
       const response = await api.registerMemberInChurch({
@@ -95,14 +96,14 @@ const Users = () => {
         guardian: isMinorDate(addForm.birthDate) ? guardianPayload(guardian) : undefined,
       });
       if (response.success) {
-        notify(response.message || 'Membro cadastrado', 'success');
+        notify(response.message || tr('Membro cadastrado'), 'success');
         setAddForm({ ...emptyAddForm });
         setGuardian({ ...EMPTY_GUARDIAN });
         setShowAddModal(false);
         loadAll();
       }
     } catch (err: any) {
-      notify(err.message || 'Não foi possível cadastrar');
+      notify(err.message || tr('Não foi possível cadastrar'));
     } finally {
       setAddLoading(false);
     }
@@ -113,7 +114,7 @@ const Users = () => {
       const res = await api.startConversation(memberId);
       navigate(`/messages?c=${res.data.id}`);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível abrir a conversa');
+      notify(err.message || tr('Não foi possível abrir a conversa'));
     }
   };
 
@@ -123,28 +124,28 @@ const Users = () => {
     <div className="page is-medium">
       <CommunityTabs />
       <PageHeader
-        title="Membros"
-        subtitle={loading ? 'Pessoas da comunidade' : `${plural(members.length, 'pessoa', 'pessoas')} na comunidade`}
+        title={tr('Membros')}
+        subtitle={loading ? tr('Pessoas da comunidade') : tr('{0} na comunidade', plural(members.length, tr('pessoa'), tr('pessoas')))}
         actions={isLeaderOrAdmin && (
           <button type="button" className="uk-button uk-button-primary" onClick={() => setShowAddModal(true)}>
-            <Icon name="user-plus" size={18} /> Novo membro
+            <Icon name="user-plus" size={18} /> {tr('Novo membro')}
           </button>
         )}
       />
 
       <div style={{ marginBottom: '12px' }}>
-        <label className="visually-hidden" htmlFor="member-search">Buscar membro</label>
-        <input id="member-search" className="form-input" type="search" placeholder="Buscar por nome, função ou cidade" value={query} onChange={e => setQuery(e.target.value)} />
+        <label className="visually-hidden" htmlFor="member-search">{tr('Buscar membro')}</label>
+        <input id="member-search" className="form-input" type="search" placeholder={tr('Buscar por nome, função ou cidade')} value={query} onChange={e => setQuery(e.target.value)} />
       </div>
 
       {loading ? (
-        <div className="loading-block" role="status" aria-label="Carregando membros"><span uk-spinner="ratio: 1"></span></div>
+        <div className="loading-block" role="status" aria-label={tr('Carregando membros')}><span uk-spinner="ratio: 1"></span></div>
       ) : members.length === 0 ? (
         <div className="card">
-          <EmptyState icon="users" title="Ainda não há membros" text={isLeaderOrAdmin ? 'Cadastre os jovens ou envie o link de convite que está no Painel do líder.' : undefined} />
+          <EmptyState icon="users" title={tr('Ainda não há membros')} text={isLeaderOrAdmin ? tr('Cadastre os jovens ou envie o link de convite que está no Painel do líder.') : undefined} />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="card"><p className="list-empty">Ninguém encontrado com “{query.trim()}”.</p></div>
+        <div className="card"><p className="list-empty">{trx('Ninguém encontrado com “{0}”.', query.trim())}</p></div>
       ) : (
         <div className="card stagger">
           {filtered.map(m => {
@@ -156,28 +157,28 @@ const Users = () => {
                 <Link to={`/profile/${m.id}`} tabIndex={-1} aria-hidden="true"><Avatar name={m.name} profileImage={m.profileImage} size={44} /></Link>
                 <span className="list-row-body">
                   <span className="list-row-title" style={{ flexWrap: 'wrap' }}>
-                    <Link to={`/profile/${m.id}`} className="truncate" style={{ color: 'var(--text)' }}>{m.name}{isMe ? ' (você)' : ''}</Link>
-                    {(m.role === 'leader' || m.role === 'admin') && <span className="tag">{m.role === 'admin' ? 'Admin' : 'Líder'}</span>}
-                    {isLeaderOrAdmin && m.isMinor && <span className="tag">Menor</span>}
+                    <Link to={`/profile/${m.id}`} className="truncate" style={{ color: 'var(--text)' }}>{m.name}{isMe ? tr(' (você)') : ''}</Link>
+                    {(m.role === 'leader' || m.role === 'admin') && <span className="tag">{m.role === 'admin' ? tr('Admin') : tr('Líder')}</span>}
+                    {isLeaderOrAdmin && m.isMinor && <span className="tag">{tr('Menor')}</span>}
                     {isLeaderOrAdmin && restricted && <span className="tag">{statusLabel(m)}</span>}
                   </span>
                   <span className="list-row-meta" style={{ display: 'block' }}>
-                    {[m.title, m.location].filter(Boolean).join(' · ') || (isLeaderOrAdmin ? m.email : 'Membro')}
+                    {[m.title, m.location].filter(Boolean).join(' · ') || (isLeaderOrAdmin ? m.email : tr('Membro'))}
                   </span>
                   {isLeaderOrAdmin && (
                     <span className="list-row-meta" style={{ display: 'block', color: 'var(--text-faint)' }}>
                       {(m.title || m.location) ? `${m.email} · ` : ''}
-                      {stat ? `${plural(stat.posts, 'publicação', 'publicações')}, ${plural(stat.comments, 'comentário', 'comentários')}, ${plural(stat.messages, 'mensagem', 'mensagens')}` : 'Sem participação ainda'}
+                      {stat ? `${plural(stat.posts, tr('publicação'), tr('publicações'))}, ${plural(stat.comments, tr('comentário'), tr('comentários'))}, ${plural(stat.messages, tr('mensagem'), tr('mensagens'))}` : tr('Sem participação ainda')}
                     </span>
                   )}
                 </span>
                 <span className="list-row-aside">
                   {!isMe && (
-                    <button type="button" className="action-btn" aria-label={`Enviar mensagem para ${m.name}`} title="Enviar mensagem" onClick={() => message(m.id)}>
+                    <button type="button" className="action-btn" aria-label={tr('Enviar mensagem para {0}', m.name)} title={tr('Enviar mensagem')} onClick={() => message(m.id)}>
                       <Icon name="messages" />
                     </button>
                   )}
-                  {isLeaderOrAdmin && <MoreMenu actions={admin.actionsFor(m)} buttonLabel="Gerir" label={`Gerir ${m.name}`} />}
+                  {isLeaderOrAdmin && <MoreMenu actions={admin.actionsFor(m)} buttonLabel={tr('Gerir')} label={tr('Gerir {0}', m.name)} />}
                 </span>
               </div>
             );
@@ -186,11 +187,11 @@ const Users = () => {
       )}
 
       {showAddModal && (
-        <Modal title="Novo membro" onClose={() => setShowAddModal(false)} width={600} onSubmit={handleAddSubmit}>
+        <Modal title={tr('Novo membro')} onClose={() => setShowAddModal(false)} width={600} onSubmit={handleAddSubmit}>
           <div className="form-grid">
             {ADD_FIELDS.map((f, i) => (
               <div key={f.name}>
-                <label className="form-label" htmlFor={`add-${f.name}`}>{f.label}{!f.required && <span className="faint" style={{ fontWeight: 400 }}> (opcional)</span>}</label>
+                <label className="form-label" htmlFor={`add-${f.name}`}>{f.label}{!f.required && <span className="faint" style={{ fontWeight: 400 }}> {tr('(opcional)')}</span>}</label>
                 <input id={`add-${f.name}`} className="form-input" type={f.type} name={f.name} placeholder={f.placeholder} autoComplete={f.autoComplete}
                   value={(addForm as any)[f.name]} onChange={e => setAddForm(prev => ({ ...prev, [f.name]: e.target.value }))}
                   max={f.type === 'date' ? todayInput() : undefined} minLength={f.type === 'password' ? 8 : undefined}
@@ -198,8 +199,8 @@ const Users = () => {
               </div>
             ))}
             <div className="is-wide">
-              <label className="form-label" htmlFor="add-location">Localização <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
-              <input id="add-location" className="form-input" type="text" placeholder="Ex.: Matola" value={addForm.location}
+              <label className="form-label" htmlFor="add-location">{trx('Localização {0}', <span className="faint" style={{ fontWeight: 400 }}>{tr('(opcional)')}</span>)}</label>
+              <input id="add-location" className="form-input" type="text" placeholder={tr('Ex.: Matola')} value={addForm.location}
                 onChange={e => setAddForm(prev => ({ ...prev, location: e.target.value }))} />
             </div>
           </div>
@@ -209,9 +210,9 @@ const Users = () => {
             </div>
           )}
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={() => setShowAddModal(false)}>Cancelar</button>
+            <button type="button" className="form-btn" onClick={() => setShowAddModal(false)}>{tr('Cancelar')}</button>
             <button type="submit" className="form-btn primary" disabled={addLoading}>
-              {addLoading ? <><span uk-spinner="ratio: 0.5"></span> Cadastrando…</> : 'Cadastrar'}
+              {addLoading ? <><span uk-spinner="ratio: 0.5"></span> {tr('Cadastrando…')}</> : tr('Cadastrar')}
             </button>
           </div>
         </Modal>

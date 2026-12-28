@@ -1,5 +1,6 @@
 import UIkit from 'uikit';
 import { api } from '../services/api';
+import { tr } from './i18n';
 
 // Aviso "+3 pontos": depois de cada ação na Fourux (e ao voltar ao app), confere o total do mês.
 // Se subiu, mostra quanto ganhou e por quê. A primeira vez só guarda o total, sem aviso.
@@ -47,10 +48,10 @@ const check = async (silent: boolean) => {
   if (silent) return;
   const gained = data.total - base.total;
   const fresh = (data.recent || []).filter(r => r.at > base.at);
-  const why = fresh.length === 1 ? fresh[0].label : fresh.length > 1 ? `${fresh[0].label} e mais` : '';
-  const to = data.congregation ? `para você e para a ${data.congregation}` : 'para você';
+  const why = fresh.length === 1 ? fresh[0].label : fresh.length > 1 ? tr('{0} e mais', fresh[0].label) : '';
+  const to = data.congregation ? tr('para você e para a {0}', data.congregation) : tr('para você');
   UIkit.notification({
-    message: `<span class="points-toast"><strong>+${gained} ${gained === 1 ? 'ponto' : 'pontos'}</strong> ${to}!${why ? `<span>${why}</span>` : ''}</span>`,
+    message: `<span class="points-toast"><strong>+${gained} ${gained === 1 ? tr('ponto') : tr('pontos')}</strong> ${to}!${why ? `<span>${why}</span>` : ''}</span>`,
     status: 'success', pos: 'top-right', timeout: 4500,
   });
 };

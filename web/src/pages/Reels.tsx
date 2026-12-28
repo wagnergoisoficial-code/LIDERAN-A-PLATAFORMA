@@ -8,6 +8,7 @@ import type { Video } from '../components/FeedCards';
 import { VIDEO_CATEGORIES } from '../lib/youtube';
 import { announcePoints } from '../components/Scoreboard';
 import { MentionInput, MentionText, TagLine, useMentions } from '../components/Tags';
+import { tr } from '../lib/i18n';
 
 // Reels: os vídeos em pé (curtos), um por tela. Arrasta para cima para o próximo; toca sozinho.
 type Comment = NonNullable<Video['comments']>[number];
@@ -60,7 +61,7 @@ const Reel: React.FC<{
   };
 
   return (
-    <section className="reel" data-i={index} aria-label={`Reel ${index + 1}: ${video.title}`}>
+    <section className="reel" data-i={index} aria-label={tr('Reel {0}: {1}', index + 1, video.title)}>
       {upload ? (
         <video ref={ref} className="reel-media" src={near ? video.fileUrl : undefined} poster={video.thumbnailUrl || undefined}
           playsInline loop preload={near ? 'auto' : 'none'} onClick={() => setPaused(p => !p)} onDoubleClick={() => !liked && like()} />
@@ -71,15 +72,15 @@ const Reel: React.FC<{
         <img className="reel-media is-cover" src={`https://i.ytimg.com/vi/${video.sourceId}/hqdefault.jpg`} alt="" loading="lazy" />
       )}
       {upload && paused && active && (
-        <button type="button" className="reel-play" aria-label="Continuar" onClick={() => setPaused(false)}><Icon name="play" size={44} /></button>
+        <button type="button" className="reel-play" aria-label={tr('Continuar')} onClick={() => setPaused(false)}><Icon name="play" size={44} /></button>
       )}
       {pop && <span className="reel-pop" aria-hidden="true">❤️</span>}
 
       <div className="reel-info">
         <span className="reel-author">
-          <Avatar name={video.author?.name || 'Fourux'} profileImage={video.author?.profileImage} size={34} />
-          <strong>{video.author?.name || 'Fourux'}</strong>
-          <span className="reel-chip">{VIDEO_CATEGORIES[video.category] || 'Vídeo'}</span>
+          <Avatar name={video.author?.name || tr('Fourux')} profileImage={video.author?.profileImage} size={34} />
+          <strong>{video.author?.name || tr('Fourux')}</strong>
+          <span className="reel-chip">{VIDEO_CATEGORIES[video.category] || tr('Vídeo')}</span>
         </span>
         <p className="reel-title">{video.title}</p>
         <TagLine tags={video.tags} className="is-dark" />
@@ -87,14 +88,14 @@ const Reel: React.FC<{
       </div>
 
       <div className="reel-side">
-        <button type="button" className={`reel-action${liked ? ' is-on' : ''}`} aria-pressed={liked} aria-label={liked ? 'Descurtir' : 'Curtir'} onClick={like}>
+        <button type="button" className={`reel-action${liked ? ' is-on' : ''}`} aria-pressed={liked} aria-label={liked ? tr('Descurtir') : tr('Curtir')} onClick={like}>
           <Icon name="heart" size={30} /><span>{hearts}</span>
         </button>
-        <button type="button" className="reel-action" aria-label="Comentários" onClick={() => onComments(video)}>
+        <button type="button" className="reel-action" aria-label={tr('Comentários')} onClick={() => onComments(video)}>
           <Icon name="comment" size={30} /><span>{video.comments?.length ?? 0}</span>
         </button>
-        <button type="button" className="reel-action" aria-label="Compartilhar" onClick={() => onShare(video)}>
-          <Icon name="share" size={30} /><span>Enviar</span>
+        <button type="button" className="reel-action" aria-label={tr('Compartilhar')} onClick={() => onShare(video)}>
+          <Icon name="share" size={30} /><span>{tr('Enviar')}</span>
         </button>
       </div>
     </section>
@@ -184,11 +185,11 @@ const Reels: React.FC = () => {
   };
 
   return (
-    <div className="reels" role="dialog" aria-label="Reels">
+    <div className="reels" role="dialog" aria-label={tr('Reels')}>
       <div className="reels-top">
-        <button type="button" className="reel-icon" aria-label="Voltar" onClick={() => navigate(-1)}><Icon name="arrow-left" size={24} /></button>
-        <strong>Reels</strong>
-        <button type="button" className="reel-icon" aria-label={muted ? 'Ligar o som' : 'Tirar o som'} aria-pressed={!muted} onClick={() => setMuted(m => !m)}>
+        <button type="button" className="reel-icon" aria-label={tr('Voltar')} onClick={() => navigate(-1)}><Icon name="arrow-left" size={24} /></button>
+        <strong>{tr('Reels')}</strong>
+        <button type="button" className="reel-icon" aria-label={muted ? tr('Ligar o som') : tr('Tirar o som')} aria-pressed={!muted} onClick={() => setMuted(m => !m)}>
           <Icon name={muted ? 'mute' : 'volume'} size={24} />
         </button>
       </div>
@@ -198,9 +199,9 @@ const Reels: React.FC = () => {
       ) : list.length === 0 ? (
         <div className="reels-empty">
           <Icon name="videos" size={44} />
-          <p><strong>Ainda não tem reels</strong></p>
-          <p>Grave um vídeo em pé pelo celular em Publicar → Gravar vídeo. Vídeos em pé viram reels.</p>
-          <button type="button" className="uk-button uk-button-primary" onClick={() => navigate('/videos')}>Ver os vídeos</button>
+          <p><strong>{tr('Ainda não tem reels')}</strong></p>
+          <p>{tr('Grave um vídeo em pé pelo celular em Publicar → Gravar vídeo. Vídeos em pé viram reels.')}</p>
+          <button type="button" className="uk-button uk-button-primary" onClick={() => navigate('/videos')}>{tr('Ver os vídeos')}</button>
         </div>
       ) : (
         <div className="reels-track" ref={box}>
@@ -212,12 +213,12 @@ const Reels: React.FC = () => {
       )}
 
       {open && (
-        <div className="reels-sheet" role="region" aria-label="Comentários do reel">
+        <div className="reels-sheet" role="region" aria-label={tr('Comentários do reel')}>
           <div className="reels-sheet-head">
-            <strong>Comentários</strong>
-            <button type="button" className="reel-icon is-dark" aria-label="Fechar comentários" onClick={() => setOpen(null)}><Icon name="close" size={20} /></button>
+            <strong>{tr('Comentários')}</strong>
+            <button type="button" className="reel-icon is-dark" aria-label={tr('Fechar comentários')} onClick={() => setOpen(null)}><Icon name="close" size={20} /></button>
           </div>
-          {(open.comments || []).length === 0 ? <p className="muted">Seja o primeiro a comentar.</p> : (
+          {(open.comments || []).length === 0 ? <p className="muted">{tr('Seja o primeiro a comentar.')}</p> : (
             <ul className="story-comment-list">
               {(open.comments || []).map(c => (
                 <li key={c.id}>
@@ -229,13 +230,13 @@ const Reels: React.FC = () => {
           )}
           {user?.churchId && (
             <form className="story-comment-form" onSubmit={send}>
-              <MentionInput className="form-input" mentions={mentions} aria-label="Escreva um comentário" placeholder="Comentar… (@ para marcar)" maxLength={1000} value={text} onChange={setText} />
-              <button type="submit" className="uk-button uk-button-primary" disabled={!text.trim() || sending} aria-label="Enviar comentário"><Icon name="send" size={18} /></button>
+              <MentionInput className="form-input" mentions={mentions} aria-label={tr('Escreva um comentário')} placeholder={tr('Comentar… (@ para marcar)')} maxLength={1000} value={text} onChange={setText} />
+              <button type="submit" className="uk-button uk-button-primary" disabled={!text.trim() || sending} aria-label={tr('Enviar comentário')}><Icon name="send" size={18} /></button>
             </form>
           )}
         </div>
       )}
-      <div className="reels-toast" role="status">Link copiado</div>
+      <div className="reels-toast" role="status">{tr('Link copiado')}</div>
     </div>
   );
 };

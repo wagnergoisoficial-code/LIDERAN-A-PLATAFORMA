@@ -7,6 +7,7 @@ import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
+import { tr, trx, LOCALE } from '../../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
@@ -23,8 +24,8 @@ interface Claim {
   user: { id: string; name: string; profileImage?: string | null };
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const STATUS_LABEL = { pending: 'À espera', confirmed: 'Confirmada', rejected: 'Não confirmada' };
+const when = (iso: string) => new Date(iso).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const STATUS_LABEL = { pending: tr('À espera'), confirmed: tr('Confirmada'), rejected: tr('Não confirmada') };
 
 /** Tesouraria: os "Já doei" dos membros. Confirmar cria o lançamento de entrada; não confirmar avisa com o motivo. */
 const DonationClaims = () => {
@@ -40,7 +41,7 @@ const DonationClaims = () => {
     setClaims(null);
     api.getDonationClaims(view)
       .then(res => { setClaims(res.data.claims || []); setCurrency(res.data.currency || 'USD'); })
-      .catch(err => { setClaims([]); notify(err.message || 'Não foi possível carregar as doações'); });
+      .catch(err => { setClaims([]); notify(err.message || tr('Não foi possível carregar as doações')); });
   };
   useEffect(load, [view]);
 
@@ -49,7 +50,7 @@ const DonationClaims = () => {
   const openProof = async (claim: Claim) => {
     setProof({ claim, file: null });
     const file = await api.getDonationProof(claim.id);
-    if (!file) { notify('Não foi possível abrir o comprovante'); setProof(null); return; }
+    if (!file) { notify(tr('Não foi possível abrir o comprovante')); setProof(null); return; }
     setProof(p => (p && p.claim.id === claim.id ? { claim, file } : p));
   };
   const closeProof = () => {
@@ -63,11 +64,11 @@ const DonationClaims = () => {
     setBusy(true);
     try {
       await api.confirmDonationClaim(confirming.claim.id, { amount: confirming.amount });
-      notify(`Doação de ${confirming.claim.user.name} confirmada e lançada`, 'success');
+      notify(tr('Doação de {0} confirmada e lançada', confirming.claim.user.name), 'success');
       setConfirming(null);
       load();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível confirmar');
+      notify(err.message || tr('Não foi possível confirmar'));
     } finally {
       setBusy(false);
     }
@@ -79,11 +80,11 @@ const DonationClaims = () => {
     setBusy(true);
     try {
       await api.rejectDonationClaim(rejecting.claim.id, rejecting.reason);
-      notify(`${rejecting.claim.user.name} foi avisado(a)`, 'success');
+      notify(tr('{0} foi avisado(a)', rejecting.claim.user.name), 'success');
       setRejecting(null);
       load();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível enviar');
+      notify(err.message || tr('Não foi possível enviar'));
     } finally {
       setBusy(false);
     }
@@ -91,10 +92,10 @@ const DonationClaims = () => {
 
   return (
     <div>
-      <PageHeader title="Confirmar doações" subtitle='Quem doou toca em "Já doei" e manda o print. Confira na conta e confirme: vira lançamento de entrada.' />
+      <PageHeader title={tr('Confirmar doações')} subtitle={tr('Quem doou toca em "Já doei" e manda o print. Confira na conta e confirme: vira lançamento de entrada.')} />
 
-      <div className="bible-segment cong-filter" role="tablist" aria-label="Mostrar">
-        {([['pending', 'À espera'], ['all', 'Todas']] as const).map(([id, label]) => (
+      <div className="bible-segment cong-filter" role="tablist" aria-label={tr('Mostrar')}>
+        {([['pending', tr('À espera')], ['all', tr('Todas')]] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={view === id} className={`bible-segment-btn${view === id ? ' is-active' : ''}`} onClick={() => setView(id)}>{label}</button>
         ))}
       </div>
@@ -103,15 +104,15 @@ const DonationClaims = () => {
         {claims === null ? (
           <div className="loading-block"><span uk-spinner="ratio: 0.8"></span></div>
         ) : claims.length === 0 ? (
-          <EmptyState icon="check" title={view === 'pending' ? 'Nenhuma doação à espera' : 'Ainda não há doações avisadas'}
-            text='Quando alguém tocar em "Já doei", aparece aqui e você recebe um aviso.' />
+          <EmptyState icon="check" title={view === 'pending' ? tr('Nenhuma doação à espera') : tr('Ainda não há doações avisadas')}
+            text={tr('Quando alguém tocar em "Já doei", aparece aqui e você recebe um aviso.')} />
         ) : claims.map(c => (
           <div key={c.id} className="list-row claim-row">
             <Avatar name={c.user.name} profileImage={c.user.profileImage || undefined} size={40} />
             <span className="list-row-body">
               <span className="list-row-title"><span className="truncate">{c.user.name}</span></span>
               <span className="list-row-meta" style={{ display: 'block' }}>
-                {when(c.createdAt)}{c.campaign ? ` · ${c.campaign.title}` : ' · Oferta geral'}
+                {when(c.createdAt)}{c.campaign ? ` · ${c.campaign.title}` : tr(' · Oferta geral')}
               </span>
               {c.note && <span className="claim-note">“{c.note}”</span>}
               {c.status !== 'pending' && (
@@ -123,14 +124,14 @@ const DonationClaims = () => {
               <span className="claim-actions">
                 {c.hasProof && (
                   <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => void openProof(c)}>
-                    <Icon name="image" size={16} /> Print
+                    <Icon name="image" size={16} /> {tr('Print')}
                   </button>
                 )}
                 {c.status === 'pending' && (
                   <>
-                    <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => setRejecting({ claim: c, reason: '' })}>Não chegou</button>
+                    <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => setRejecting({ claim: c, reason: '' })}>{tr('Não chegou')}</button>
                     <button type="button" className="uk-button uk-button-primary uk-button-small" onClick={() => setConfirming({ claim: c, amount: (c.amountCents / 100).toFixed(2) })}>
-                      <Icon name="check" size={16} /> Confirmar
+                      <Icon name="check" size={16} /> {tr('Confirmar')}
                     </button>
                   </>
                 )}
@@ -141,46 +142,44 @@ const DonationClaims = () => {
       </div>
 
       {proof && (
-        <Modal title={`Comprovante · ${proof.claim.user.name}`} onClose={closeProof} width={560}>
+        <Modal title={tr('Comprovante · {0}', proof.claim.user.name)} onClose={closeProof} width={560}>
           {!proof.file ? <div className="loading-block"><span uk-spinner="ratio: 0.8"></span></div>
             : proof.file.type === 'application/pdf'
-              ? <a className="uk-button uk-button-default" href={proof.file.url} target="_blank" rel="noreferrer"><Icon name="file-pdf" size={18} /> Abrir o PDF do comprovante</a>
-              : <img className="claim-proof" src={proof.file.url} alt={`Comprovante de ${proof.claim.user.name}`} />}
-          <p className="form-hint">Valor avisado: <strong>{money(proof.claim.amountCents)}</strong></p>
+              ? <a className="uk-button uk-button-default" href={proof.file.url} target="_blank" rel="noreferrer"><Icon name="file-pdf" size={18} /> {tr('Abrir o PDF do comprovante')}</a>
+              : <img className="claim-proof" src={proof.file.url} alt={tr('Comprovante de {0}', proof.claim.user.name)} />}
+          <p className="form-hint">{trx('Valor avisado: {0}', <strong>{money(proof.claim.amountCents)}</strong>)}</p>
         </Modal>
       )}
 
       {confirming && (
-        <Modal title="Confirmar doação" onClose={() => setConfirming(null)} width={460} onSubmit={confirm}>
+        <Modal title={tr('Confirmar doação')} onClose={() => setConfirming(null)} width={460} onSubmit={confirm}>
           <p style={{ marginTop: 0 }}>
-            {confirming.claim.user.name} avisou <strong>{money(confirming.claim.amountCents)}</strong>
-            {confirming.claim.campaign ? <> para <strong>{confirming.claim.campaign.title}</strong></> : ''}.
-            Confira na conta e, se chegou um valor diferente, corrija.
+            {trx('{0} avisou {1}{2}. Confira na conta e, se chegou um valor diferente, corrija.', confirming.claim.user.name, <strong>{money(confirming.claim.amountCents)}</strong>, confirming.claim.campaign ? <> {trx('para {0}', <strong>{confirming.claim.campaign.title}</strong>)}</> : '')}
           </p>
-          <label className="form-label" htmlFor="claim-confirm-amount">Valor que chegou ({currency})</label>
+          <label className="form-label" htmlFor="claim-confirm-amount">{trx('Valor que chegou ({0})', currency)}</label>
           <input id="claim-confirm-amount" className="form-input" type="number" inputMode="decimal" min="0.01" step="0.01" required data-autofocus
             value={confirming.amount} onChange={e => setConfirming({ ...confirming, amount: e.target.value })} />
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={() => setConfirming(null)}>Cancelar</button>
-            <button type="submit" className="form-btn primary" disabled={busy}>{busy ? 'Confirmando…' : 'Confirmar e lançar'}</button>
+            <button type="button" className="form-btn" onClick={() => setConfirming(null)}>{tr('Cancelar')}</button>
+            <button type="submit" className="form-btn primary" disabled={busy}>{busy ? tr('Confirmando…') : tr('Confirmar e lançar')}</button>
           </div>
         </Modal>
       )}
 
       {rejecting && (
-        <Modal title="Não confirmar" onClose={() => setRejecting(null)} width={460} onSubmit={reject}>
-          <p style={{ marginTop: 0 }}>{rejecting.claim.user.name} recebe um aviso com o motivo.</p>
-          <label className="form-label" htmlFor="claim-reason">Motivo</label>
+        <Modal title={tr('Não confirmar')} onClose={() => setRejecting(null)} width={460} onSubmit={reject}>
+          <p style={{ marginTop: 0 }}>{tr('{0} recebe um aviso com o motivo.', rejecting.claim.user.name)}</p>
+          <label className="form-label" htmlFor="claim-reason">{tr('Motivo')}</label>
           <input id="claim-reason" className="form-input" maxLength={200} required data-autofocus list="claim-reasons"
-            placeholder="Ex.: o valor ainda não chegou à conta" value={rejecting.reason} onChange={e => setRejecting({ ...rejecting, reason: e.target.value })} />
+            placeholder={tr('Ex.: o valor ainda não chegou à conta')} value={rejecting.reason} onChange={e => setRejecting({ ...rejecting, reason: e.target.value })} />
           <datalist id="claim-reasons">
             <option value="O valor ainda não chegou à conta" />
             <option value="O comprovante não está legível: mande de novo" />
             <option value="O valor é diferente do comprovante" />
           </datalist>
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={() => setRejecting(null)}>Cancelar</button>
-            <button type="submit" className="form-btn primary" disabled={busy || !rejecting.reason.trim()}>{busy ? 'Enviando…' : 'Avisar'}</button>
+            <button type="button" className="form-btn" onClick={() => setRejecting(null)}>{tr('Cancelar')}</button>
+            <button type="submit" className="form-btn primary" disabled={busy || !rejecting.reason.trim()}>{busy ? tr('Enviando…') : tr('Avisar')}</button>
           </div>
         </Modal>
       )}

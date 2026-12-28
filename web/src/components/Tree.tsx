@@ -6,6 +6,7 @@ import { api } from '../services/api';
 import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
+import { tr, trx } from '../lib/i18n';
 
 /* ─── Tipos (o que o servidor devolve) ──────────────────────── */
 export interface TreePerson { id: string; name: string; gender?: string | null; profileImage?: string | null }
@@ -50,7 +51,7 @@ const MAX: Record<string, number> = { broto: 2, jovem: 6, frutifera: 9, grande: 
 
 const FruitDot: React.FC<{ x: number; y: number; r: number; fruit: Twig; onOpen: (id: string) => void }> = ({ x, y, r, fruit, onOpen }) => {
   const color = fruit.gone ? C.gone : fruit.golden ? C.gold : C.red;
-  const label = fruit.gone ? 'Um fruto' : `${fruit.person?.name}${fruit.golden ? ', veio ao culto' : ', criou a conta'}`;
+  const label = fruit.gone ? tr('Um fruto') : `${fruit.person?.name}${fruit.golden ? tr(', veio ao culto') : ', criou a conta'}`;
   const open = () => { if (!fruit.gone && fruit.person) onOpen(fruit.person.id); };
   return (
     <g className={`tree-fruit${fruit.gone ? '' : ' is-link'}`} role={fruit.gone ? 'img' : 'link'} tabIndex={fruit.gone ? -1 : 0} aria-label={label}
@@ -72,7 +73,7 @@ export const TreeDrawing: React.FC<{ data: TreeProfileData }> = ({ data }) => {
   const shown = data.fruits.length > max ? data.fruits.slice(0, max - 1) : data.fruits;
   const hidden = data.fruits.length - shown.length;
   const root = data.root;
-  const meLabel = data.own ? 'Você' : firstName(data.person.name);
+  const meLabel = data.own ? tr('Você') : firstName(data.person.name);
 
   // Posição de cada fruto (no broto, ao lado das folhas)
   const spots: [number, number][] = key === 'broto' ? [[136, 176], [204, 170]] : SLOTS.map(([dx, dy]) => [cx + dx * s, cy + dy * s]);
@@ -81,7 +82,7 @@ export const TreeDrawing: React.FC<{ data: TreeProfileData }> = ({ data }) => {
   const top = Math.max(0, Math.floor(s > 0 ? cy - 90 * s - 8 : key === 'broto' ? 140 : 178));
 
   return (
-    <svg className="tree-svg" viewBox={`0 ${top} 340 ${330 - top}`} role="img" aria-label={`Árvore de ${data.person.name}: ${data.level.name}, ${data.total} ${data.total === 1 ? 'fruto' : 'frutos'}`}>
+    <svg className="tree-svg" viewBox={`0 ${top} 340 ${330 - top}`} role="img" aria-label={tr('Árvore de {0}: {1}, {2} {3}', data.person.name, data.level.name, data.total, data.total === 1 ? tr('fruto') : tr('frutos'))}>
       {key === 'floresta' && [[62, 0.42], [282, 0.36]].map(([x, k]) => (
         <g key={x} aria-hidden="true">
           <rect x={x - 5} y={262 - 70 * k} width={10} height={70 * k} fill={C.trunk} rx={3} />
@@ -135,7 +136,7 @@ export const TreeDrawing: React.FC<{ data: TreeProfileData }> = ({ data }) => {
       {hidden > 0 && (() => {
         const [x, y] = spots[shown.length];
         return (
-          <g aria-label={`Mais ${hidden} frutos`} role="img">
+          <g aria-label={tr('Mais {0} frutos', hidden)} role="img">
             <circle cx={x} cy={y} r={r} fill="#3B6D11" />
             <text x={x} y={y + 4.5} textAnchor="middle" className="tf-more" fontSize={12}>+{hidden}</text>
           </g>
@@ -153,7 +154,7 @@ export const TreeDrawing: React.FC<{ data: TreeProfileData }> = ({ data }) => {
         <g>
           <path d="M162 262 C155 272 140 278 124 282 M178 262 C185 272 200 278 216 282 M170 262 L170 284" stroke={C.trunk} strokeWidth={4} fill="none" strokeLinecap="round" />
           {root.type === 'pessoa' && root.person ? (
-            <g className="tree-fruit is-link" role="link" tabIndex={0} aria-label={`Raiz: ${root.person.name} trouxe`}
+            <g className="tree-fruit is-link" role="link" tabIndex={0} aria-label={tr('Raiz: {0} trouxe', root.person.name)}
               onClick={() => open(root.person!.id)} onKeyDown={e => { if (e.key === 'Enter') open(root.person!.id); }}>
               <circle cx={170} cy={303} r={18} className="tree-root" />
               <text x={170} y={308} textAnchor="middle" className="tf-root" fontSize={13}>{initials(root.person.name)}</text>
@@ -162,10 +163,10 @@ export const TreeDrawing: React.FC<{ data: TreeProfileData }> = ({ data }) => {
             <circle cx={170} cy={303} r={16} className={root.type === 'pendente' ? 'tree-root-wait' : 'tree-root-other'} />
           )}
           {root.type === 'pendente' && <text x={170} y={308} textAnchor="middle" className="t-muted" fontSize={14}>?</text>}
-          <text x={196} y={298} className="t-muted" fontSize={11.5}>{root.type === 'pendente' ? 'Aguardando' : 'Raiz'}</text>
+          <text x={196} y={298} className="t-muted" fontSize={11.5}>{root.type === 'pendente' ? tr('Aguardando') : tr('Raiz')}</text>
           <text x={196} y={313} className="t-main" fontSize={12.5}>
             {root.type === 'pessoa' ? `${firstName(root.person?.name)} ${data.own ? 'te trouxe' : 'trouxe'}`
-              : root.type === 'pendente' ? `${firstName(root.person?.name)} confirmar`
+              : root.type === 'pendente' ? tr('{0} confirmar', firstName(root.person?.name))
                 : root.label}
           </text>
         </g>
@@ -180,23 +181,23 @@ export const InviteDialog: React.FC<{ path: string; onClose: () => void }> = ({ 
   const [qr, setQr] = useState('');
   useEffect(() => { QRCode.toDataURL(url, { margin: 2, width: 560, errorCorrectionLevel: 'M' }).then(setQr).catch(() => setQr('')); }, [url]);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(url); notify('Link copiado', 'success'); } catch { notify('Não foi possível copiar. Segure o link para copiar.', 'warning'); }
+    try { await navigator.clipboard.writeText(url); notify(tr('Link copiado'), 'success'); } catch { notify(tr('Não foi possível copiar. Segure o link para copiar.'), 'warning'); }
   };
   const share = async () => {
-    try { await (navigator as any).share({ title: 'Vem pra mocidade!', text: 'Cria a sua conta na nossa mocidade:', url }); } catch { /* cancelado */ }
+    try { await (navigator as any).share({ title: tr('Vem pra mocidade!'), text: tr('Cria a sua conta na nossa mocidade:'), url }); } catch { /* cancelado */ }
   };
   return (
-    <Modal title="Convidar para a mocidade" onClose={onClose} width={420}>
-      <p className="muted" style={{ marginTop: 0 }}>Quem criar a conta por este link vira um fruto na sua árvore, na hora.</p>
-      <div className="tree-qr">{qr ? <img src={qr} alt="QR do seu convite" /> : <div className="tree-qr-wait" />}</div>
-      <p className="tree-link" aria-label="Seu link">{url}</p>
+    <Modal title={tr('Convidar para a mocidade')} onClose={onClose} width={420}>
+      <p className="muted" style={{ marginTop: 0 }}>{tr('Quem criar a conta por este link vira um fruto na sua árvore, na hora.')}</p>
+      <div className="tree-qr">{qr ? <img src={qr} alt={tr('QR do seu convite')} /> : <div className="tree-qr-wait" />}</div>
+      <p className="tree-link" aria-label={tr('Seu link')}>{url}</p>
       <div className="tree-actions">
-        <button type="button" className="uk-button uk-button-primary" onClick={copy}><Icon name="copy" size={16} /> Copiar link</button>
+        <button type="button" className="uk-button uk-button-primary" onClick={copy}><Icon name="copy" size={16} /> {tr('Copiar link')}</button>
         {typeof navigator !== 'undefined' && (navigator as any).share && (
-          <button type="button" className="uk-button uk-button-default" onClick={share}><Icon name="share" size={16} /> Compartilhar</button>
+          <button type="button" className="uk-button uk-button-default" onClick={share}><Icon name="share" size={16} /> {tr('Compartilhar')}</button>
         )}
       </div>
-      <p className="muted" style={{ fontSize: '13px', marginBottom: 0 }}>A partir de 13 anos o jovem cria a conta sozinho. Menores de 13 são cadastrados pela liderança, com a autorização dos pais. Depois eles respondem "Quem te trouxe?" no app.</p>
+      <p className="muted" style={{ fontSize: '13px', marginBottom: 0 }}>{tr('A partir de 13 anos o jovem cria a conta sozinho. Menores de 13 são cadastrados pela liderança, com a autorização dos pais. Depois eles respondem "Quem te trouxe?" no app.')}</p>
     </Modal>
   );
 };
@@ -219,11 +220,11 @@ export const OriginDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     setSaving(true);
     try {
       await api.treeOrigin(type, userId);
-      notify(type === 'pessoa' ? 'Pronto! Assim que confirmar, aparece na sua árvore.' : 'Resposta guardada', 'success');
+      notify(type === 'pessoa' ? tr('Pronto! Assim que confirmar, aparece na sua árvore.') : tr('Resposta guardada'), 'success');
       treeChanged();
       onClose();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível guardar');
+      notify(err.message || tr('Não foi possível guardar'));
     } finally {
       setSaving(false);
     }
@@ -231,26 +232,26 @@ export const OriginDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => 
 
   if (picked) {
     return (
-      <Modal title="Quem te trouxe pra igreja?" onClose={onClose} width={420}>
+      <Modal title={tr('Quem te trouxe pra igreja?')} onClose={onClose} width={420}>
         <div className="tree-picked">
           <Avatar name={picked.name} profileImage={picked.profileImage} size={56} />
           <p><strong>{picked.name}</strong></p>
-          <p className="muted">Vamos perguntar para {art(picked.gender)} {firstName(picked.name)}. Quando confirmar, aparece na árvore de vocês dois.</p>
+          <p className="muted">{trx('Vamos perguntar para {0} {1}. Quando confirmar, aparece na árvore de vocês dois.', art(picked.gender), firstName(picked.name))}</p>
         </div>
         <div className="tree-actions">
-          <button type="button" className="uk-button uk-button-primary" disabled={saving} onClick={() => send('pessoa', picked.id)}>Confirmar</button>
-          <button type="button" className="uk-button uk-button-default" onClick={() => setPicked(null)}>Voltar</button>
+          <button type="button" className="uk-button uk-button-primary" disabled={saving} onClick={() => send('pessoa', picked.id)}>{tr('Confirmar')}</button>
+          <button type="button" className="uk-button uk-button-default" onClick={() => setPicked(null)}>{tr('Voltar')}</button>
         </div>
       </Modal>
     );
   }
 
   return (
-    <Modal title="Quem te trouxe pra igreja?" onClose={onClose} width={420}>
-      <label className="visually-hidden" htmlFor="tree-search">Nome de quem te trouxe</label>
+    <Modal title={tr('Quem te trouxe pra igreja?')} onClose={onClose} width={420}>
+      <label className="visually-hidden" htmlFor="tree-search">{tr('Nome de quem te trouxe')}</label>
       <div className="tree-search">
         <Icon name="search" size={16} />
-        <input id="tree-search" className="uk-input" placeholder="Digite o nome" value={q} onChange={e => setQ(e.target.value)} data-autofocus autoComplete="off" />
+        <input id="tree-search" className="uk-input" placeholder={tr('Digite o nome')} value={q} onChange={e => setQ(e.target.value)} data-autofocus autoComplete="off" />
       </div>
       {found.length > 0 && (
         <ul className="tree-found">
@@ -264,14 +265,14 @@ export const OriginDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           ))}
         </ul>
       )}
-      {q.trim().length >= 2 && !found.length && <p className="muted" style={{ fontSize: '14px' }}>Ninguém com esse nome na mocidade.</p>}
-      <p className="tree-or">ou</p>
+      {q.trim().length >= 2 && !found.length && <p className="muted" style={{ fontSize: '14px' }}>{tr('Ninguém com esse nome na mocidade.')}</p>}
+      <p className="tree-or">{tr('ou')}</p>
       <div className="tree-options">
-        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => send('sozinho')}>Vim sozinho(a)</button>
-        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => send('familia')}>Minha família</button>
-        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => send('outra')}>Outra pessoa</button>
+        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => send('sozinho')}>{tr('Vim sozinho(a)')}</button>
+        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => send('familia')}>{tr('Minha família')}</button>
+        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => send('outra')}>{tr('Outra pessoa')}</button>
       </div>
-      <p className="muted" style={{ fontSize: '13px', marginBottom: 0 }}>Responder não é obrigatório.</p>
+      <p className="muted" style={{ fontSize: '13px', marginBottom: 0 }}>{tr('Responder não é obrigatório.')}</p>
     </Modal>
   );
 };
@@ -284,11 +285,11 @@ export const TreeRequest: React.FC<{ request: { id: string; person: TreePerson }
     setSaving(true);
     try {
       const res = await api.treeAnswer(request.id, yes);
-      if (yes && res.data?.confirmed) notify(`${firstName(request.person.name)} entrou na sua árvore 🌱`, 'success');
-      else if (yes && res.data?.blocked) notify('Não virou fruto: essa conta parece repetida. A liderança vai conferir.', 'warning');
+      if (yes && res.data?.confirmed) notify(tr('{0} entrou na sua árvore 🌱', firstName(request.person.name)), 'success');
+      else if (yes && res.data?.blocked) notify(tr('Não virou fruto: essa conta parece repetida. A liderança vai conferir.'), 'warning');
       treeChanged();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível responder');
+      notify(err.message || tr('Não foi possível responder'));
     } finally {
       setSaving(false);
     }
@@ -297,12 +298,12 @@ export const TreeRequest: React.FC<{ request: { id: string; person: TreePerson }
     <div className="tree-request">
       <Avatar name={request.person.name} profileImage={request.person.profileImage} size={48} />
       <div className="tree-request-text">
-        <strong>Você trouxe {art(request.person.gender)} {firstName(request.person.name)}?</strong>
-        <span className="muted">{request.person.name} disse que foi você que trouxe pra igreja.{more > 0 ? ` (+${more} pedido${more > 1 ? 's' : ''})` : ''}</span>
+        <strong>{trx('Você trouxe {0} {1}?', art(request.person.gender), firstName(request.person.name))}</strong>
+        <span className="muted">{tr('{0} disse que foi você que trouxe pra igreja.{1}', request.person.name, more > 0 ? ` (+${more} pedido${more > 1 ? 's' : ''})` : '')}</span>
       </div>
       <div className="tree-actions">
-        <button type="button" className="uk-button uk-button-primary" disabled={saving} onClick={() => reply(true)}>Sim</button>
-        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => reply(false)}>Não</button>
+        <button type="button" className="uk-button uk-button-primary" disabled={saving} onClick={() => reply(true)}>{tr('Sim')}</button>
+        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => reply(false)}>{tr('Não')}</button>
       </div>
     </div>
   );
@@ -328,23 +329,23 @@ export const TreeFeedCard: React.FC = () => {
   if (!state) return null;
   if (state.requests.length) {
     return (
-      <section className="card tree-card" aria-label="Árvore da Mocidade">
-        <p className="tree-card-kicker"><Icon name="tree" size={16} /> Árvore da Mocidade</p>
+      <section className="card tree-card" aria-label={tr('Árvore da Mocidade')}>
+        <p className="tree-card-kicker"><Icon name="tree" size={16} /> {tr('Árvore da Mocidade')}</p>
         <TreeRequest request={state.requests[0]} more={state.requests.length - 1} />
       </section>
     );
   }
   if (!state.asks || later) return null;
   return (
-    <section className="card tree-card" aria-label="Árvore da Mocidade">
-      <p className="tree-card-kicker"><Icon name="tree" size={16} /> Árvore da Mocidade</p>
+    <section className="card tree-card" aria-label={tr('Árvore da Mocidade')}>
+      <p className="tree-card-kicker"><Icon name="tree" size={16} /> {tr('Árvore da Mocidade')}</p>
       <div className="tree-ask">
-        <strong>Quem te trouxe pra igreja?</strong>
-        <span className="muted">A pessoa vira a raiz da sua árvore.</span>
+        <strong>{tr('Quem te trouxe pra igreja?')}</strong>
+        <span className="muted">{tr('A pessoa vira a raiz da sua árvore.')}</span>
       </div>
       <div className="tree-actions">
-        <button type="button" className="uk-button uk-button-primary" onClick={() => setAsking(true)}>Responder</button>
-        <button type="button" className="uk-button uk-button-default" onClick={() => { try { localStorage.setItem(ASK_KEY, String(Date.now())); } catch { /* sem armazenamento */ } setLater(true); }}>Agora não</button>
+        <button type="button" className="uk-button uk-button-primary" onClick={() => setAsking(true)}>{tr('Responder')}</button>
+        <button type="button" className="uk-button uk-button-default" onClick={() => { try { localStorage.setItem(ASK_KEY, String(Date.now())); } catch { /* sem armazenamento */ } setLater(true); }}>{tr('Agora não')}</button>
       </div>
       {asking && <OriginDialog onClose={() => setAsking(false)} />}
     </section>
@@ -364,24 +365,24 @@ export const TreeProfile: React.FC<{ userId: string; heading?: boolean }> = ({ u
   const progress = next ? Math.round((data.total / (data.total + next.missing)) * 100) : 100;
   const kids = data.fruits.filter(f => !f.gone && f.person);
   return (
-    <section className="tree-profile" aria-label="Árvore da Mocidade">
+    <section className="tree-profile" aria-label={tr('Árvore da Mocidade')}>
       <div className="tree-head">
-        {heading ? <h2 className="list-label" style={{ fontSize: '14px', margin: 0 }}>Árvore da Mocidade</h2> : <span />}
-        <span className="muted">{data.total} {data.total === 1 ? 'fruto' : 'frutos'}</span>
+        {heading ? <h2 className="list-label" style={{ fontSize: '14px', margin: 0 }}>{tr('Árvore da Mocidade')}</h2> : <span />}
+        <span className="muted">{data.total} {data.total === 1 ? tr('fruto') : tr('frutos')}</span>
       </div>
       <TreeDrawing data={data} />
       <div className="tree-legend" aria-hidden="true">
-        <span><i style={{ background: C.gold }} />veio ao culto</span>
-        <span><i style={{ background: C.red }} />criou conta</span>
-        <span><i style={{ background: C.gone }} />um fruto (saiu)</span>
+        <span><i style={{ background: C.gold }} />{tr('veio ao culto')}</span>
+        <span><i style={{ background: C.red }} />{tr('criou conta')}</span>
+        <span><i style={{ background: C.gone }} />{tr('um fruto (saiu)')}</span>
       </div>
       <div className="tree-level">
         <div className="tree-level-row">
           <strong>{data.level.name}</strong>
-          {data.reach > data.total && <span className="muted">Alcançou {data.reach} pessoas</span>}
+          {data.reach > data.total && <span className="muted">{trx('Alcançou {0} pessoas', data.reach)}</span>}
         </div>
         <span className="muted">
-          {next ? `${next.missing === 1 ? 'Falta 1 fruto' : `Faltam ${next.missing} frutos`} para ${next.name}` : 'O nível mais alto da árvore'}
+          {next ? tr('{0} para {1}', next.missing === 1 ? tr('Falta 1 fruto') : tr('Faltam {0} frutos', next.missing), next.name) : tr('O nível mais alto da árvore')}
         </span>
         <div className="tree-bar"><div style={{ width: `${progress}%` }} /></div>
       </div>
@@ -389,14 +390,14 @@ export const TreeProfile: React.FC<{ userId: string; heading?: boolean }> = ({ u
         <div className="tree-seals">{data.seals.map(s => <span key={s} className="tree-seal">✨ {s}</span>)}</div>
       )}
       {kids.length > 0 && (
-        <ul className="tree-kids" aria-label="Frutos">
+        <ul className="tree-kids" aria-label={tr('Frutos')}>
           {kids.map(f => (
             <li key={f.id}>
               <Link to={`/profile/${f.person!.id}`}>
                 <Avatar name={f.person!.name} profileImage={f.person!.profileImage} size={30} />
                 <span className="tree-kid-name">{f.person!.name}</span>
-                <span className={`tree-kid-tag${f.golden ? ' is-gold' : ''}`}>{f.golden ? 'Dourado' : 'Criou conta'}</span>
-                {(f.children.length + f.more) > 0 && <span className="muted tree-kid-more">trouxe {f.children.length + f.more}</span>}
+                <span className={`tree-kid-tag${f.golden ? ' is-gold' : ''}`}>{f.golden ? tr('Dourado') : tr('Criou conta')}</span>
+                {(f.children.length + f.more) > 0 && <span className="muted tree-kid-more">{tr('trouxe {0}', f.children.length + f.more)}</span>}
               </Link>
             </li>
           ))}
@@ -404,8 +405,8 @@ export const TreeProfile: React.FC<{ userId: string; heading?: boolean }> = ({ u
       )}
       {data.own && (
         <div className="tree-actions">
-          {data.invite && <button type="button" className="uk-button uk-button-primary" onClick={() => setInviting(true)}><Icon name="qr" size={16} /> Convidar</button>}
-          {data.asks && <button type="button" className="uk-button uk-button-default" onClick={() => setAsking(true)}>Quem te trouxe?</button>}
+          {data.invite && <button type="button" className="uk-button uk-button-primary" onClick={() => setInviting(true)}><Icon name="qr" size={16} /> {tr('Convidar')}</button>}
+          {data.asks && <button type="button" className="uk-button uk-button-default" onClick={() => setAsking(true)}>{tr('Quem te trouxe?')}</button>}
         </div>
       )}
       {inviting && data.invite && <InviteDialog path={data.invite} onClose={() => setInviting(false)} />}

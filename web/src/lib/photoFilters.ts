@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 // Filtros de cor das fotos (post e story). Feitos pixel a pixel no canvas,
 // para a foto sair igual no iPhone e no Android (o filtro do canvas não funciona em todo Safari).
 export interface PhotoFilter {
@@ -13,15 +14,15 @@ export interface PhotoFilter {
 }
 
 export const PHOTO_FILTERS: PhotoFilter[] = [
-  { id: 'original', name: 'Original' },
-  { id: 'vivo', name: 'Vivo', s: 1.35, c: 1.12, b: 1.03 },
-  { id: 'quente', name: 'Quente', s: 1.1, c: 1.05, b: 1.03, warm: 18 },
-  { id: 'dourado', name: 'Dourado', s: 1.15, c: 1.08, b: 1.05, warm: 28, vig: 0.35 },
-  { id: 'frio', name: 'Frio', s: 0.95, c: 1.06, warm: -18 },
-  { id: 'suave', name: 'Suave', s: 0.82, c: 0.88, b: 1.05, lift: 24 },
-  { id: 'retro', name: 'Retrô', sepia: 0.4, c: 1, lift: 20, vig: 0.3 },
+  { id: 'original', name: tr('Original') },
+  { id: 'vivo', name: tr('Vivo'), s: 1.35, c: 1.12, b: 1.03 },
+  { id: 'quente', name: tr('Quente'), s: 1.1, c: 1.05, b: 1.03, warm: 18 },
+  { id: 'dourado', name: tr('Dourado'), s: 1.15, c: 1.08, b: 1.05, warm: 28, vig: 0.35 },
+  { id: 'frio', name: tr('Frio'), s: 0.95, c: 1.06, warm: -18 },
+  { id: 'suave', name: tr('Suave'), s: 0.82, c: 0.88, b: 1.05, lift: 24 },
+  { id: 'retro', name: tr('Retrô'), sepia: 0.4, c: 1, lift: 20, vig: 0.3 },
   { id: 'pb', name: 'P&B', gray: true, c: 1.2 },
-  { id: 'noite', name: 'Noite', s: 0.9, c: 1.15, b: 0.9, warm: -14, vig: 0.5 },
+  { id: 'noite', name: tr('Noite'), s: 0.9, c: 1.15, b: 0.9, warm: -14, vig: 0.5 },
 ];
 
 export const filterOf = (id: string) => PHOTO_FILTERS.find(f => f.id === id) || PHOTO_FILTERS[0];

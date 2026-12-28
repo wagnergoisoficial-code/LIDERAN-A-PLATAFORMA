@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 // Links do YouTube: a mesma leitura do backend (watch, youtu.be, shorts, embed e live)
 export const youtubeId = (link: string) => {
   try {
@@ -16,7 +17,7 @@ export const youtubeThumbnail = (sourceId: string) => `https://i.ytimg.com/vi/${
 export const youtubeEmbed = (sourceId: string) => `https://www.youtube-nocookie.com/embed/${sourceId}?autoplay=1&rel=0&playsinline=1&modestbranding=1`;
 
 // Anúncio é só da liderança e de quem ela liberou
-export const VIDEO_CATEGORIES = { anuncio: 'Anúncio', culto: 'Culto', louvor: 'Louvor' } as const;
+export const VIDEO_CATEGORIES = { anuncio: tr('Anúncio'), culto: tr('Culto'), louvor: tr('Louvor') } as const;
 export type VideoCategory = keyof typeof VIDEO_CATEGORIES;
 
 // upload: o envio direto do celular está ligado (há onde guardar os vídeos)

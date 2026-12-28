@@ -6,10 +6,11 @@ import { useAuth } from '../context/AuthContext';
 import UIkit from 'uikit';
 import AuthLayout, { PasswordInput } from '../components/AuthLayout';
 import { celebrate, shake } from '../lib/motion';
+import { tr, trx } from '../lib/i18n';
 
 // Mesma regra do backend
 const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
-const PASSWORD_HINT = 'A senha deve ter pelo menos 8 caracteres, com letra maiúscula, minúscula e número';
+const PASSWORD_HINT = tr('A senha deve ter pelo menos 8 caracteres, com letra maiúscula, minúscula e número');
 
 const Register = () => {
   const [name, setName] = useState('');
@@ -34,7 +35,7 @@ const Register = () => {
     }
     if (password !== confirmPassword) {
       shake(formRef.current);
-      UIkit.notification({ message: 'As senhas não conferem', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: tr('As senhas não conferem'), status: 'danger', pos: 'top-right' });
       return;
     }
     setLoading(true);
@@ -43,12 +44,12 @@ const Register = () => {
       if (response.success) {
         login(response.data.user, response.data.token);
         celebrate(submitRef.current);
-        UIkit.notification({ message: 'Conta criada com sucesso!', status: 'success', pos: 'top-right' });
+        UIkit.notification({ message: tr('Conta criada com sucesso!'), status: 'success', pos: 'top-right' });
         navigate('/painel/lideranca');
       }
     } catch (err: any) {
       shake(formRef.current);
-      UIkit.notification({ message: err.message || 'Erro ao criar conta', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Erro ao criar conta'), status: 'danger', pos: 'top-right' });
     } finally {
       setLoading(false);
     }
@@ -56,24 +57,23 @@ const Register = () => {
 
   return (
     <AuthLayout
-      title="Criar conta"
-      subtitle={<>Já tem uma conta? <Link to="/login">Entrar</Link></>}
-      cta={{ to: '/login', label: 'Já tenho uma conta' }}
+      title={tr('Criar conta')}
+      subtitle={<>{trx('Já tem uma conta? {0}', <Link to="/login">{tr('Entrar')}</Link>)}</>}
+      cta={{ to: '/login', label: tr('Já tenho uma conta') }}
     >
       <p className="auth-note">
-        Esta é a conta de líder: para abrir a comunidade, você vai enviar os dados da sua igreja e documentos para
-        verificação. Recebeu um convite? Use o link que o seu líder enviou.
+        {tr('Esta é a conta de líder: para abrir a comunidade, você vai enviar os dados da sua igreja e documentos para verificação. Recebeu um convite? Use o link que o seu líder enviou.')}
       </p>
 
       <form onSubmit={handleRegister} ref={formRef}>
         <div className="auth-field">
-          <label className="auth-label" htmlFor="register-name">Nome completo</label>
+          <label className="auth-label" htmlFor="register-name">{tr('Nome completo')}</label>
           <input
             id="register-name"
             name="name"
             className="uk-input"
             type="text"
-            placeholder="Digite seu nome completo"
+            placeholder={tr('Digite seu nome completo')}
             autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -82,13 +82,13 @@ const Register = () => {
         </div>
 
         <div className="auth-field">
-          <label className="auth-label" htmlFor="register-email">E-mail</label>
+          <label className="auth-label" htmlFor="register-email">{tr('E-mail')}</label>
           <input
             id="register-email"
             name="email"
             className="uk-input"
             type="email"
-            placeholder="Digite seu e-mail"
+            placeholder={tr('Digite seu e-mail')}
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -97,7 +97,7 @@ const Register = () => {
         </div>
 
         <div className="auth-field">
-          <label className="auth-label" htmlFor="register-birth">Data de nascimento</label>
+          <label className="auth-label" htmlFor="register-birth">{tr('Data de nascimento')}</label>
           <input
             id="register-birth"
             name="birthDate"
@@ -116,7 +116,7 @@ const Register = () => {
         </div>
 
         <div className="auth-field">
-          <label className="auth-label" htmlFor="register-password">Senha</label>
+          <label className="auth-label" htmlFor="register-password">{tr('Senha')}</label>
           <PasswordInput
             id="register-password"
             name="password"
@@ -124,18 +124,18 @@ const Register = () => {
             value={password}
             onChange={setPassword}
             visible={showPasswords}
-            placeholder="Crie uma senha"
+            placeholder={tr('Crie uma senha')}
             onToggle={() => setShowPasswords((visible) => !visible)}
             toggleControls="register-password register-confirm"
             describedBy="register-password-hint"
           />
           <p className="auth-hint" id="register-password-hint">
-            Mínimo de 8 caracteres, com letra maiúscula, minúscula e número.
+            {tr('Mínimo de 8 caracteres, com letra maiúscula, minúscula e número.')}
           </p>
         </div>
 
         <div className="auth-field">
-          <label className="auth-label" htmlFor="register-confirm">Confirmar senha</label>
+          <label className="auth-label" htmlFor="register-confirm">{tr('Confirmar senha')}</label>
           <PasswordInput
             id="register-confirm"
             name="confirmPassword"
@@ -143,12 +143,12 @@ const Register = () => {
             value={confirmPassword}
             onChange={setConfirmPassword}
             visible={showPasswords}
-            placeholder="Repita a senha"
+            placeholder={tr('Repita a senha')}
           />
         </div>
 
         <button className="uk-button uk-button-primary auth-submit" type="submit" disabled={loading} ref={submitRef}>
-          {loading ? <><span uk-spinner="ratio: 0.5"></span> Criando...</> : 'Criar conta'}
+          {loading ? <><span uk-spinner="ratio: 0.5"></span> {tr('Criando...')}</> : tr('Criar conta')}
         </button>
       </form>
     </AuthLayout>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { PHOTO_FILTERS, drawFiltered, filterOf, openPhoto } from '../lib/photoFilters';
+import { tr } from '../lib/i18n';
 
 /** A prévia grande com o filtro escolhido (null = foto original). */
 export const useFilteredPreview = (file: Blob | null, id: string) => {
@@ -31,7 +32,7 @@ const PhotoFilters: React.FC<{ file: Blob; value: string; onChange: (id: string)
   }, [file]);
 
   return (
-    <div className="photo-filters" role="radiogroup" aria-label="Filtro da foto">
+    <div className="photo-filters" role="radiogroup" aria-label={tr('Filtro da foto')}>
       {PHOTO_FILTERS.map(f => (
         <button key={f.id} type="button" role="radio" aria-checked={value === f.id} className={`photo-filter${value === f.id ? ' is-on' : ''}`} onClick={() => onChange(f.id)}>
           <span className="photo-filter-thumb">{thumbs[f.id] && <img src={thumbs[f.id]} alt="" />}</span>

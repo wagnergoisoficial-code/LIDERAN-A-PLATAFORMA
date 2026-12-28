@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 // "Qual é o seu cargo?": a mesma lista do servidor. Escolher vira um pedido que a liderança aprova.
 export const NO_TITLE = 'nenhum';
 
@@ -5,26 +6,26 @@ export const NO_TITLE = 'nenhum';
 export interface CargoTitle { value: string; label: string; group: string; panel?: string; form?: 'f' | 'm' }
 
 export const CARGO_TITLES: CargoTitle[] = [
-  { value: 'lider', label: '1º Líder', group: 'Liderança' },
-  { value: 'vice_lider', label: '2º Líder (vice-líder)', group: 'Liderança', panel: 'Secretaria, Tesouraria e Regência' },
-  { value: 'secretaria_1', label: '1ª Secretária', group: 'Secretaria', panel: 'Secretaria' , form: 'f' },
-  { value: 'secretaria_2', label: '2ª Secretária', group: 'Secretaria', panel: 'Secretaria' , form: 'f' },
-  { value: 'secretario_1', label: '1º Secretário', group: 'Secretaria', panel: 'Secretaria' , form: 'm' },
-  { value: 'secretario_2', label: '2º Secretário', group: 'Secretaria', panel: 'Secretaria' , form: 'm' },
-  { value: 'tesoureira_1', label: '1ª Tesoureira', group: 'Tesouraria', panel: 'Tesouraria' , form: 'f' },
-  { value: 'tesoureira_2', label: '2ª Tesoureira', group: 'Tesouraria', panel: 'Tesouraria' , form: 'f' },
-  { value: 'tesoureiro_1', label: '1º Tesoureiro', group: 'Tesouraria', panel: 'Tesouraria' , form: 'm' },
-  { value: 'tesoureiro_2', label: '2º Tesoureiro', group: 'Tesouraria', panel: 'Tesouraria' , form: 'm' },
-  { value: 'regente_1', label: '1ª Regente', group: 'Regência', panel: 'Regência' , form: 'f' },
-  { value: 'regente_2', label: '2ª Regente', group: 'Regência', panel: 'Regência' , form: 'f' },
-  { value: 'regente_1m', label: '1º Regente', group: 'Regência', panel: 'Regência' , form: 'm' },
-  { value: 'regente_2m', label: '2º Regente', group: 'Regência', panel: 'Regência' , form: 'm' },
-  { value: 'vertice', label: 'Vértice · Conselho jovem', group: 'Vértice', panel: 'Vértice' },
-  { value: 'conselheiro', label: 'Conselheiro', group: 'Outros' , form: 'm' },
-  { value: 'conselheira', label: 'Conselheira', group: 'Outros', form: 'f' },
-  { value: 'pastor', label: 'Pastor', group: 'Outros' },
-  { value: 'ester_coord', label: 'Coordenadora do Projeto Ester', group: 'Projeto Ester', panel: 'Projeto Ester', form: 'f' },
-  { value: 'ester_aux', label: 'Auxiliar do Projeto Ester', group: 'Projeto Ester', panel: 'Projeto Ester', form: 'f' },
+  { value: 'lider', label: tr('1º Líder'), group: tr('Liderança') },
+  { value: 'vice_lider', label: tr('2º Líder (vice-líder)'), group: tr('Liderança'), panel: tr('Secretaria, Tesouraria e Regência') },
+  { value: 'secretaria_1', label: tr('1ª Secretária'), group: 'Secretaria', panel: tr('Secretaria') , form: 'f' },
+  { value: 'secretaria_2', label: tr('2ª Secretária'), group: 'Secretaria', panel: tr('Secretaria') , form: 'f' },
+  { value: 'secretario_1', label: tr('1º Secretário'), group: 'Secretaria', panel: tr('Secretaria') , form: 'm' },
+  { value: 'secretario_2', label: tr('2º Secretário'), group: 'Secretaria', panel: tr('Secretaria') , form: 'm' },
+  { value: 'tesoureira_1', label: tr('1ª Tesoureira'), group: 'Tesouraria', panel: tr('Tesouraria') , form: 'f' },
+  { value: 'tesoureira_2', label: tr('2ª Tesoureira'), group: 'Tesouraria', panel: tr('Tesouraria') , form: 'f' },
+  { value: 'tesoureiro_1', label: tr('1º Tesoureiro'), group: 'Tesouraria', panel: tr('Tesouraria') , form: 'm' },
+  { value: 'tesoureiro_2', label: tr('2º Tesoureiro'), group: 'Tesouraria', panel: tr('Tesouraria') , form: 'm' },
+  { value: 'regente_1', label: tr('1ª Regente'), group: tr('Regência'), panel: tr('Regência') , form: 'f' },
+  { value: 'regente_2', label: tr('2ª Regente'), group: tr('Regência'), panel: tr('Regência') , form: 'f' },
+  { value: 'regente_1m', label: tr('1º Regente'), group: tr('Regência'), panel: tr('Regência') , form: 'm' },
+  { value: 'regente_2m', label: tr('2º Regente'), group: tr('Regência'), panel: tr('Regência') , form: 'm' },
+  { value: 'vertice', label: tr('Vértice · Conselho jovem'), group: tr('Vértice'), panel: tr('Vértice') },
+  { value: 'conselheiro', label: tr('Conselheiro'), group: 'Outros' , form: 'm' },
+  { value: 'conselheira', label: tr('Conselheira'), group: 'Outros', form: 'f' },
+  { value: 'pastor', label: tr('Pastor'), group: 'Outros' },
+  { value: 'ester_coord', label: tr('Coordenadora do Projeto Ester'), group: tr('Projeto Ester'), panel: tr('Projeto Ester'), form: 'f' },
+  { value: 'ester_aux', label: tr('Auxiliar do Projeto Ester'), group: tr('Projeto Ester'), panel: tr('Projeto Ester'), form: 'f' },
 ];
 
 export const CARGO_GROUPS = [...new Set(CARGO_TITLES.map(t => t.group))];

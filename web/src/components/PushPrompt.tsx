@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import UIkit from 'uikit';
 import Icon from './Icon';
 import { enablePush, isIOS, isStandalone, pushSupported, savePush } from '../lib/push';
+import { tr, trx } from '../lib/i18n';
 
 const DISMISS_KEY = 'push_prompt_dismissed_at';
 
@@ -45,13 +46,13 @@ const PushPrompt: React.FC = () => {
     try {
       const ok = await enablePush();
       UIkit.notification({
-        message: ok ? 'Notificações ativadas neste celular' : 'Sem permissão. Dá para ativar depois nos ajustes do celular.',
+        message: ok ? tr('Notificações ativadas neste celular') : tr('Sem permissão. Dá para ativar depois nos ajustes do celular.'),
         status: ok ? 'success' : 'warning',
         pos: 'top-right',
       });
       setMode('hidden');
     } catch {
-      UIkit.notification({ message: 'Não foi possível ativar agora. Tente de novo.', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: tr('Não foi possível ativar agora. Tente de novo.'), status: 'danger', pos: 'top-right' });
     } finally {
       setBusy(false);
     }
@@ -63,23 +64,23 @@ const PushPrompt: React.FC = () => {
       <div className="push-body">
         {mode === 'ios' ? (
           <>
-            <h2 id="push-title">Receba os avisos no iPhone</h2>
+            <h2 id="push-title">{tr('Receba os avisos no iPhone')}</h2>
             <ol className="push-steps">
-              <li>Toque em <strong>Compartilhar</strong> <span className="push-share" aria-hidden="true"><ShareGlyph /></span> no navegador</li>
-              <li>Escolha <strong>Adicionar à Tela de Início</strong></li>
-              <li>Abra a Fourux pelo ícone e toque em <strong>Ativar</strong></li>
+              <li>{trx('Toque em {0}', <strong>{tr('Compartilhar')}</strong>)} <span className="push-share" aria-hidden="true"><ShareGlyph /></span> {tr('no navegador')}</li>
+              <li>{trx('Escolha {0}', <strong>{tr('Adicionar à Tela de Início')}</strong>)}</li>
+              <li>{trx('Abra a Fourux pelo ícone e toque em {0}', <strong>{tr('Ativar')}</strong>)}</li>
             </ol>
             <div className="push-actions">
-              <button type="button" className="link-btn" onClick={later}>Agora não</button>
+              <button type="button" className="link-btn" onClick={later}>{tr('Agora não')}</button>
             </div>
           </>
         ) : (
           <>
-            <h2 id="push-title">Ative as notificações</h2>
-            <p>Saiba na hora quando a live começar, quando a liderança postar e quando chegar mensagem no seu PV.</p>
+            <h2 id="push-title">{tr('Ative as notificações')}</h2>
+            <p>{tr('Saiba na hora quando a live começar, quando a liderança postar e quando chegar mensagem no seu PV.')}</p>
             <div className="push-actions">
-              <button type="button" className="uk-button uk-button-primary" disabled={busy} onClick={enable}>{busy ? 'Ativando…' : 'Ativar'}</button>
-              <button type="button" className="link-btn" onClick={later}>Agora não</button>
+              <button type="button" className="uk-button uk-button-primary" disabled={busy} onClick={enable}>{busy ? tr('Ativando…') : tr('Ativar')}</button>
+              <button type="button" className="link-btn" onClick={later}>{tr('Agora não')}</button>
             </div>
           </>
         )}

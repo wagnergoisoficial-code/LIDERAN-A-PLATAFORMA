@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { canOpen } from '../lib/cargos';
 import { announcePoints } from './Scoreboard';
 import Icon from './Icon';
+import { tr, trx } from '../lib/i18n';
 
 /* ─── Pergunta do dia ───────────────────────────────────────── */
 export interface DailyQuestion {
@@ -42,7 +43,7 @@ export const DailyQuestionCard = () => {
       // Chama Viva: a pergunta é metade da missão do dia
       window.dispatchEvent(new Event('fourux:flame'));
     } catch (err: any) {
-      setError(err.message || 'Não foi possível responder');
+      setError(err.message || tr('Não foi possível responder'));
     } finally {
       setSending(null);
     }
@@ -55,9 +56,9 @@ export const DailyQuestionCard = () => {
   return (
     <section className="card dq-card" aria-labelledby="dq-title">
       <div className="dq-head">
-        <span className="dq-badge"><Icon name="poll" size={16} /> Pergunta do dia</span>
-        {!answered && <span className="dq-points">+3 pontos</span>}
-        {answered && canOpen(user, 'vertice') && <Link className="dq-manage" to="/painel/vertice/pergunta">Agendar perguntas</Link>}
+        <span className="dq-badge"><Icon name="poll" size={16} /> {tr('Pergunta do dia')}</span>
+        {!answered && <span className="dq-points">{tr('+3 pontos')}</span>}
+        {answered && canOpen(user, 'vertice') && <Link className="dq-manage" to="/painel/vertice/pergunta">{tr('Agendar perguntas')}</Link>}
       </div>
       <h2 id="dq-title" className="dq-question">{q.question}</h2>
 
@@ -65,16 +66,16 @@ export const DailyQuestionCard = () => {
         <div className="dq-options">
           {q.options.map((option, i) => (
             <button key={i} type="button" className="dq-option" disabled={sending !== null} onClick={() => answer(i)}>
-              {sending === i ? 'Enviando…' : option}
+              {sending === i ? tr('Enviando…') : option}
             </button>
           ))}
-          <p className="dq-note">{q.isQuiz ? 'Pergunta de Bíblia: a resposta aparece depois.' : 'Responda com um toque e veja o que o grupo pensa.'}</p>
+          <p className="dq-note">{q.isQuiz ? tr('Pergunta de Bíblia: a resposta aparece depois.') : tr('Responda com um toque e veja o que o grupo pensa.')}</p>
         </div>
       ) : (
         <>
           {q.isQuiz && (
             <p className={`dq-verdict${right ? ' is-right' : ''}`}>
-              {right ? '🎉 Você acertou!' : <>A resposta certa é <strong>{q.options[q.correctIndex!]}</strong></>}
+              {right ? tr('🎉 Você acertou!') : <>{trx('A resposta certa é {0}', <strong>{q.options[q.correctIndex!]}</strong>)}</>}
             </p>
           )}
           <ul className="dq-results">
@@ -86,7 +87,7 @@ export const DailyQuestionCard = () => {
                   <span className="dq-bar" style={{ width: `${pct}%` }} aria-hidden="true" />
                   <span className="dq-result-text">
                     {correct && <Icon name="check" size={16} />} {option}
-                    {q.myAnswer === i && <span className="dq-you">você</span>}
+                    {q.myAnswer === i && <span className="dq-you">{tr('você')}</span>}
                   </span>
                   <span className="dq-pct">{pct}%</span>
                 </li>
@@ -97,7 +98,7 @@ export const DailyQuestionCard = () => {
             <blockquote className="dq-verse">“{q.verse.text}” <strong>{q.verse.label}</strong></blockquote>
           )}
           <p className="dq-footer">
-            {plural(total, 'jovem respondeu', 'jovens responderam')}
+            {plural(total, tr('jovem respondeu'), tr('jovens responderam'))}
             {leaders.length > 0 && <> · {leaders.map(c => `${shortName(c.name)} ${c.count}`).join(' · ')}</>}
           </p>
         </>
@@ -144,7 +145,7 @@ export const LiveCodeCard = () => {
       setWon(res.data?.points || 0);
       if (res.data?.points) announcePoints();
     } catch (err: any) {
-      setError(err.message || 'Não foi possível enviar');
+      setError(err.message || tr('Não foi possível enviar'));
     } finally {
       setSending(false);
     }
@@ -155,20 +156,20 @@ export const LiveCodeCard = () => {
     <section className="card live-card" aria-labelledby="live-title">
       <div className="live-head">
         <span className="live-dot" aria-hidden="true" />
-        <h2 id="live-title">Ao vivo{live.title ? `: ${live.title}` : ''}</h2>
+        <h2 id="live-title">{tr('Ao vivo{0}', live.title ? `: ${live.title}` : '')}</h2>
       </div>
       {live.claimed ? (
         <p className="live-done">
-          <Icon name="check" size={18} /> {won ? `+${won} pontos para você e para a sua igreja!` : 'Você já pegou os pontos desta live.'}
+          <Icon name="check" size={18} /> {won ? tr('+{0} pontos para você e para a sua igreja!', won) : tr('Você já pegou os pontos desta live.')}
         </p>
       ) : (
         <>
-          <p className="live-text">Assistiu? Digite a palavra-código dita na live e ganhe <strong>+{live.points} pontos</strong> para a sua igreja.</p>
+          <p className="live-text">{trx('Assistiu? Digite a palavra-código dita na live e ganhe {0} para a sua igreja.', <strong>{tr('+{0} pontos', live.points)}</strong>)}</p>
           <form className="live-form" onSubmit={send}>
-            <label className="visually-hidden" htmlFor="live-word">Palavra-código</label>
+            <label className="visually-hidden" htmlFor="live-word">{tr('Palavra-código')}</label>
             <input id="live-word" className="form-input" maxLength={40} autoComplete="off" autoCapitalize="characters"
-              placeholder="Palavra-código" value={word} onChange={e => setWord(e.target.value)} />
-            <button type="submit" className="uk-button uk-button-primary" disabled={sending || !word.trim()}>{sending ? '…' : 'Enviar'}</button>
+              placeholder={tr('Palavra-código')} value={word} onChange={e => setWord(e.target.value)} />
+            <button type="submit" className="uk-button uk-button-primary" disabled={sending || !word.trim()}>{sending ? '…' : tr('Enviar')}</button>
           </form>
           {error && <p className="form-error" role="alert">{error}</p>}
         </>
@@ -176,13 +177,13 @@ export const LiveCodeCard = () => {
       <div className="live-foot">
         {live.link && (
           <a className="live-link" href={live.link} target="_blank" rel="noopener noreferrer">
-            <Icon name="play-circle" size={18} /> Abrir a live no YouTube
+            <Icon name="play-circle" size={18} /> {tr('Abrir a live no YouTube')}
           </a>
         )}
         {manager && (
           <span className="live-manager">
-            Palavra: <strong>{live.code}</strong> · {plural(live.claims || 0, 'pessoa digitou', 'pessoas digitaram')}
-            {canOpen(user, 'vertice') && <> · <Link to="/painel/vertice/live">Gerenciar</Link></>}
+            {trx('Palavra: {0} · {1}', <strong>{live.code}</strong>, plural(live.claims || 0, tr('pessoa digitou'), tr('pessoas digitaram')))}
+            {canOpen(user, 'vertice') && <> · <Link to="/painel/vertice/live">{tr('Gerenciar')}</Link></>}
           </span>
         )}
       </div>

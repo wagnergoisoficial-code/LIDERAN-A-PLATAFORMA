@@ -5,6 +5,7 @@ import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
 import { MENTION, encodeMentions, fold } from '../lib/mentions';
+import { tr, trx } from '../lib/i18n';
 
 // Marcar pessoas (publicação, vídeo, story) e @menções nos comentários. Só gente da comunidade.
 export interface TagPerson { id: string; name: string; profileImage?: string | null; congregation?: string | null }
@@ -100,7 +101,7 @@ export const MentionInput: React.FC<InputProps & {
         onKeyUp={check} onClick={check}
         onBlur={e => { rest.onBlur?.(e); window.setTimeout(() => setAt(null), 200); }} />
       {show && (
-        <ul className="mention-list" role="listbox" aria-label="Marcar alguém">
+        <ul className="mention-list" role="listbox" aria-label={tr('Marcar alguém')}>
           {list.map(p => (
             <li key={p.id}>
               <button type="button" role="option" aria-selected={false} onMouseDown={e => e.preventDefault()} onClick={() => pick(p)}>
@@ -126,22 +127,22 @@ export const TagPicker: React.FC<{ value: TagPerson[]; onChange: (v: TagPerson[]
   const list = people ? filterPeople(people, q) : null;
 
   return (
-    <Modal title="Marcar pessoas" onClose={onClose} width={440}
+    <Modal title={tr('Marcar pessoas')} onClose={onClose} width={440}
       footer={<button type="button" className="uk-button uk-button-primary" onClick={() => { onChange(chosen); onClose(); }}>
-        {chosen.length ? `Pronto · ${chosen.length} ${chosen.length === 1 ? 'pessoa' : 'pessoas'}` : 'Pronto'}
+        {chosen.length ? tr('Pronto · {0} {1}', chosen.length, chosen.length === 1 ? tr('pessoa') : tr('pessoas')) : tr('Pronto')}
       </button>}>
-      <label className="visually-hidden" htmlFor="tag-search">Procurar pessoa</label>
-      <input id="tag-search" className="uk-input tag-search" placeholder="Procurar pelo nome…" value={q} onChange={e => setQ(e.target.value)} data-autofocus />
+      <label className="visually-hidden" htmlFor="tag-search">{tr('Procurar pessoa')}</label>
+      <input id="tag-search" className="uk-input tag-search" placeholder={tr('Procurar pelo nome…')} value={q} onChange={e => setQ(e.target.value)} data-autofocus />
       {chosen.length > 0 && (
         <div className="tag-chips">
           {chosen.map(p => (
-            <button key={p.id} type="button" className="tag-chip" onClick={() => toggle(p)} aria-label={`Tirar ${p.name}`}>{p.name} <Icon name="close" size={14} /></button>
+            <button key={p.id} type="button" className="tag-chip" onClick={() => toggle(p)} aria-label={tr('Tirar {0}', p.name)}>{p.name} <Icon name="close" size={14} /></button>
           ))}
         </div>
       )}
-      {full && <p className="form-hint">Dá para marcar até {MAX_TAGS} pessoas.</p>}
+      {full && <p className="form-hint">{trx('Dá para marcar até {0} pessoas.', MAX_TAGS)}</p>}
       {list === null ? <div className="loading-block"><span uk-spinner="ratio: 0.7"></span></div> : list.length === 0 ? (
-        <p className="muted">Ninguém com esse nome na comunidade.</p>
+        <p className="muted">{tr('Ninguém com esse nome na comunidade.')}</p>
       ) : (
         <ul className="tag-people">
           {list.map(p => {
@@ -168,10 +169,10 @@ export const TagField: React.FC<{ value: TagPerson[]; onChange: (v: TagPerson[])
   return (
     <div className={`tag-field${dark ? ' is-dark' : ''}`}>
       <button type="button" className="tag-field-btn" onClick={() => setOpen(true)}>
-        <Icon name="user-plus" size={18} /> {value.length ? 'Marcados' : 'Marcar pessoas'}
+        <Icon name="user-plus" size={18} /> {value.length ? tr('Marcados') : tr('Marcar pessoas')}
       </button>
       {value.map(p => (
-        <button key={p.id} type="button" className="tag-chip" onClick={() => onChange(value.filter(x => x.id !== p.id))} aria-label={`Tirar ${p.name}`}>
+        <button key={p.id} type="button" className="tag-chip" onClick={() => onChange(value.filter(x => x.id !== p.id))} aria-label={tr('Tirar {0}', p.name)}>
           {p.name} <Icon name="close" size={14} />
         </button>
       ))}
@@ -188,14 +189,14 @@ export const TagLine: React.FC<{ tags?: TagItem[]; className?: string; onOpen?: 
   const rest = tags.length - shown.length;
   return (
     <p className={`tag-line ${className}`}>
-      <Icon name="user-plus" size={15} /> com{' '}
+      <Icon name="user-plus" size={15} /> {tr('com')}{' '}
       {shown.map((t, i) => (
         <React.Fragment key={t.id}>
           {i > 0 && (i === shown.length - 1 && !rest ? ' e ' : ', ')}
           <Link to={`/profile/${t.userId}`} onClick={e => { e.stopPropagation(); onOpen?.(); }}>{t.name}</Link>
         </React.Fragment>
       ))}
-      {rest > 0 && <> e <button type="button" className="link-btn" onClick={e => { e.stopPropagation(); setAll(true); }}>mais {rest}</button></>}
+      {rest > 0 && <> e <button type="button" className="link-btn" onClick={e => { e.stopPropagation(); setAll(true); }}>{trx('mais {0}', rest)}</button></>}
     </p>
   );
 };
@@ -214,14 +215,14 @@ export const ProfileTags: React.FC<{ userId: string; own: boolean }> = ({ userId
   const href = (t: ProfileTag) => (t.kind === 'post' ? `/post/${t.refId}` : t.short ? `/reels?v=${encodeURIComponent(t.refId)}` : `/videos?v=${encodeURIComponent(t.refId)}`);
   return (
     <section className="section" aria-labelledby="tags-title">
-      <h2 id="tags-title" className="list-label">Marcações · {items.length}</h2>
+      <h2 id="tags-title" className="list-label">{tr('Marcações · {0}', items.length)}</h2>
       {items.length === 0 ? (
-        <div className="card"><p className="muted" style={{ margin: 0 }}>Quando alguém marcar você numa foto ou num vídeo, aparece aqui.</p></div>
+        <div className="card"><p className="muted" style={{ margin: 0 }}>{tr('Quando alguém marcar você numa foto ou num vídeo, aparece aqui.')}</p></div>
       ) : (
         <ul className="tag-grid">
           {items.map(t => (
             <li key={t.id}>
-              <Link to={href(t)} className="tag-tile" aria-label={t.kind === 'video' ? `Vídeo: ${t.text}` : t.text || 'Publicação'}>
+              <Link to={href(t)} className="tag-tile" aria-label={t.kind === 'video' ? tr('Vídeo: {0}', t.text) : t.text || tr('Publicação')}>
                 {t.imageUrl ? <img src={t.imageUrl} alt="" loading="lazy" decoding="async" /> : <span className="tag-tile-text">{t.text}</span>}
                 {t.kind === 'video' && <span className="tag-tile-badge"><Icon name="play" size={14} /></span>}
               </Link>

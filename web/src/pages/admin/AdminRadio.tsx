@@ -6,6 +6,7 @@ import { forWho } from '../../lib/radio';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
+import { tr } from '../../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
@@ -14,7 +15,7 @@ interface Req { id: string; kind: 'oracao' | 'louvor'; text: string; dedication?
 /** Administração: link da rádio (vale para todas as comunidades) e os pedidos para ler no ar. */
 const AdminRadio: React.FC = () => {
   const [url, setUrl] = useState('');
-  const [name, setName] = useState('Rádio Fourux');
+  const [name, setName] = useState(tr('Rádio Fourux'));
   const [live, setLive] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState<'off' | 'loading' | 'ok' | 'fail'>('off');
@@ -23,7 +24,7 @@ const AdminRadio: React.FC = () => {
   const test = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    api.getRadio().then(res => { setUrl(res.data?.streamUrl || ''); setName(res.data?.name || 'Rádio Fourux'); setLive(!!res.data?.live); }).catch(() => {});
+    api.getRadio().then(res => { setUrl(res.data?.streamUrl || ''); setName(res.data?.name || tr('Rádio Fourux')); setLive(!!res.data?.live); }).catch(() => {});
     return () => { test.current?.pause(); };
   }, []);
 
@@ -43,9 +44,9 @@ const AdminRadio: React.FC = () => {
     try {
       const res = await api.setRadioConfig({ streamUrl: url.trim(), name: name.trim() });
       setLive(!!res.data?.live);
-      notify(res.data?.live ? 'Rádio no ar para todas as comunidades' : 'Rádio desligada', 'success');
+      notify(res.data?.live ? tr('Rádio no ar para todas as comunidades') : tr('Rádio desligada'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível salvar');
+      notify(err.message || tr('Não foi possível salvar'));
     } finally {
       setSaving(false);
     }
@@ -68,38 +69,38 @@ const AdminRadio: React.FC = () => {
       await api.markRadioRequest(r.id, status);
       setList(prev => (prev || []).filter(x => x.id !== r.id));
     } catch (err: any) {
-      notify(err.message || 'Não foi possível marcar');
+      notify(err.message || tr('Não foi possível marcar'));
     }
   };
 
   return (
     <div>
-      <PageHeader title="Rádio" subtitle="Uma rádio só, para todas as comunidades. Os pedidos chegam só aqui." />
+      <PageHeader title={tr('Rádio')} subtitle={tr('Uma rádio só, para todas as comunidades. Os pedidos chegam só aqui.')} />
 
       <form className="card radio-admin" onSubmit={save}>
         <div>
-          <label className="form-label" htmlFor="radio-url">Link da transmissão</label>
-          <input id="radio-url" className="form-input" type="url" inputMode="url" placeholder="https://…" value={url} onChange={e => { setUrl(e.target.value); setTesting('off'); }} />
-          <p className="form-hint">O link do áudio ao vivo que o seu serviço de rádio fornece, começando com https://. Vazio desliga a rádio.</p>
+          <label className="form-label" htmlFor="radio-url">{tr('Link da transmissão')}</label>
+          <input id="radio-url" className="form-input" type="url" inputMode="url" placeholder={tr('https://…')} value={url} onChange={e => { setUrl(e.target.value); setTesting('off'); }} />
+          <p className="form-hint">{tr('O link do áudio ao vivo que o seu serviço de rádio fornece, começando com https://. Vazio desliga a rádio.')}</p>
         </div>
         <div>
-          <label className="form-label" htmlFor="radio-name-input">Nome da rádio</label>
+          <label className="form-label" htmlFor="radio-name-input">{tr('Nome da rádio')}</label>
           <input id="radio-name-input" className="form-input" maxLength={40} value={name} onChange={e => setName(e.target.value)} />
         </div>
         <div className="radio-admin-actions">
-          <span className={`radio-status${live ? ' is-read' : ''}`}>{live ? 'No ar' : 'Desligada'}</span>
+          <span className={`radio-status${live ? ' is-read' : ''}`}>{live ? tr('No ar') : tr('Desligada')}</span>
           {testing !== 'off' && (
-            <span className="form-hint" role="status">{testing === 'loading' ? 'Testando…' : testing === 'ok' ? 'O link tocou' : 'O link não tocou'}</span>
+            <span className="form-hint" role="status">{testing === 'loading' ? tr('Testando…') : testing === 'ok' ? tr('O link tocou') : tr('O link não tocou')}</span>
           )}
-          <button type="button" className="uk-button uk-button-default" disabled={!url.trim().startsWith('https://')} onClick={tryLink}>Testar</button>
-          <button type="submit" className="uk-button uk-button-primary" disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</button>
+          <button type="button" className="uk-button uk-button-default" disabled={!url.trim().startsWith('https://')} onClick={tryLink}>{tr('Testar')}</button>
+          <button type="submit" className="uk-button uk-button-primary" disabled={saving}>{saving ? tr('Salvando…') : tr('Salvar')}</button>
         </div>
       </form>
 
-      <div className="bible-segment radio-filter" role="tablist" aria-label="Pedidos">
+      <div className="bible-segment radio-filter" role="tablist" aria-label={tr('Pedidos')}>
         {(['new', 'read'] as const).map(f => (
           <button key={f} type="button" role="tab" aria-selected={filter === f} className={`bible-segment-btn${filter === f ? ' is-active' : ''}`} onClick={() => { setList(null); setFilter(f); }}>
-            {f === 'new' ? 'Para ler' : 'Já lidos'}
+            {f === 'new' ? tr('Para ler') : tr('Já lidos')}
           </button>
         ))}
       </div>
@@ -107,19 +108,19 @@ const AdminRadio: React.FC = () => {
       {list === null ? (
         <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>
       ) : list.length === 0 ? (
-        <div className="card"><EmptyState icon="radio" title={filter === 'new' ? 'Nenhum pedido para ler' : 'Nenhum pedido lido ainda'} /></div>
+        <div className="card"><EmptyState icon="radio" title={filter === 'new' ? tr('Nenhum pedido para ler') : tr('Nenhum pedido lido ainda')} /></div>
       ) : (
         <div className="card">
           {list.map(r => (
             <div key={r.id} className="radio-req">
-              <span className={`radio-req-kind is-${r.kind}`}><Icon name={r.kind === 'oracao' ? 'praying' : 'music'} size={16} /> {r.kind === 'oracao' ? 'Oração' : 'Louvor'}</span>
+              <span className={`radio-req-kind is-${r.kind}`}><Icon name={r.kind === 'oracao' ? 'praying' : 'music'} size={16} /> {r.kind === 'oracao' ? tr('Oração') : tr('Louvor')}</span>
               <p className="radio-req-text">{r.text}{r.dedication ? <span className="muted"> · {forWho(r.dedication)}</span> : null}</p>
               <p className="radio-req-meta">
-                {r.anonymous ? <><strong>Ler sem o nome</strong> ({r.name})</> : <strong>{r.name}</strong>}
+                {r.anonymous ? <><strong>{tr('Ler sem o nome')}</strong> ({r.name})</> : <strong>{r.name}</strong>}
                 {r.church ? ` · ${r.church}` : ''} · {timeAgo(r.createdAt)}
               </p>
               <button type="button" className="uk-button uk-button-default uk-button-small" onClick={() => mark(r, r.status === 'new' ? 'read' : 'new')}>
-                {r.status === 'new' ? <><Icon name="check" size={16} /> Lido no ar</> : 'Voltar para ler'}
+                {r.status === 'new' ? <><Icon name="check" size={16} /> {tr('Lido no ar')}</> : tr('Voltar para ler')}
               </button>
             </div>
           ))}

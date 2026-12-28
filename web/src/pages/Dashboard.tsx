@@ -15,6 +15,7 @@ import PageHeader from '../components/PageHeader';
 import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icon';
 import MoreMenu, { MenuAction } from '../components/MoreMenu';
+import { tr, trx } from '../lib/i18n';
 
 interface Church {
   id: string;
@@ -52,7 +53,7 @@ const Dashboard = () => {
         );
       }
     } catch (err: any) {
-      notify(err.message || 'Não foi possível carregar as comunidades');
+      notify(err.message || tr('Não foi possível carregar as comunidades'));
     } finally {
       setLoading(false);
     }
@@ -73,25 +74,25 @@ const Dashboard = () => {
     try {
       const res = await api.activateChurch(church.id);
       applySession(res.session);
-      notify(res.message || 'Comunidade ativada', 'success');
+      notify(res.message || tr('Comunidade ativada'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível ativar a comunidade');
+      notify(err.message || tr('Não foi possível ativar a comunidade'));
     } finally {
       setBusy(false);
     }
   };
 
   const handleDelete = async (church: Church) => {
-    if (!confirm(`Excluir a comunidade "${church.name}"? Publicações, eventos e mensagens dela também serão apagados.`)) return;
+    if (!confirm(tr('Excluir a comunidade "{0}"? Publicações, eventos e mensagens dela também serão apagados.', church.name))) return;
     setBusy(true);
     try {
       const res = await api.deleteChurch(church.id);
       applySession(res.session);
       setSelectedChurch(null);
       await loadChurches();
-      notify('Comunidade excluída', 'success');
+      notify(tr('Comunidade excluída'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível excluir a comunidade');
+      notify(err.message || tr('Não foi possível excluir a comunidade'));
     } finally {
       setBusy(false);
     }
@@ -103,27 +104,27 @@ const Dashboard = () => {
   if (unverified && !user?.churchId) {
     return (
       <div className="page is-medium">
-        <PageHeader title="Painel do líder" subtitle="Antes de criar a comunidade, confirmamos que você é líder de uma igreja." />
+        <PageHeader title={tr('Painel do líder')} subtitle={tr('Antes de criar a comunidade, confirmamos que você é líder de uma igreja.')} />
         <LeaderVerificationCard />
       </div>
     );
   }
 
   const churchActions: MenuAction[] = selectedChurch ? [
-    { label: 'Editar dados', icon: 'pencil', onSelect: () => { setEditing(true); setShowCreateForm(false); } },
-    ...((selectedChurch.isOwner || user?.role === 'admin') ? [{ label: 'Excluir comunidade', icon: 'trash' as const, danger: true, disabled: busy, onSelect: () => handleDelete(selectedChurch) }] : []),
+    { label: tr('Editar dados'), icon: 'pencil', onSelect: () => { setEditing(true); setShowCreateForm(false); } },
+    ...((selectedChurch.isOwner || user?.role === 'admin') ? [{ label: tr('Excluir comunidade'), icon: 'trash' as const, danger: true, disabled: busy, onSelect: () => handleDelete(selectedChurch) }] : []),
   ] : [];
 
   return (
     <div>
       <PageHeader
-        title="Painel do líder"
-        subtitle="Suas comunidades: convites, denúncias, conversas e membros."
+        title={tr('Painel do líder')}
+        subtitle={tr('Suas comunidades: convites, denúncias, conversas e membros.')}
         actions={!unverified && (
           <button type="button" className={`uk-button ${showCreateForm ? 'uk-button-default' : 'uk-button-primary'}`}
             onClick={() => { setShowCreateForm(!showCreateForm); setEditing(false); }}>
             <Icon name={showCreateForm ? 'close' : 'plus'} size={18} />
-            {showCreateForm ? 'Cancelar' : 'Nova comunidade'}
+            {showCreateForm ? tr('Cancelar') : tr('Nova comunidade')}
           </button>
         )}
       />
@@ -132,12 +133,12 @@ const Dashboard = () => {
 
       <div className="dash-layout">
         <aside aria-labelledby="churches-title">
-          <h2 id="churches-title" className="list-label">Comunidades{!loading && churches.length ? ` · ${churches.length}` : ''}</h2>
+          <h2 id="churches-title" className="list-label">{tr('Comunidades{0}', !loading && churches.length ? ` · ${churches.length}` : '')}</h2>
           <div className="card">
             {loading ? (
               <div className="loading-block" style={{ padding: '24px' }}><span uk-spinner="ratio: 0.7"></span></div>
             ) : churches.length === 0 ? (
-              <p className="list-empty">Você ainda não criou nenhuma comunidade.</p>
+              <p className="list-empty">{tr('Você ainda não criou nenhuma comunidade.')}</p>
             ) : churches.map(church => {
               const active = selectedChurch?.id === church.id;
               return (
@@ -145,9 +146,9 @@ const Dashboard = () => {
                   onClick={() => { setSelectedChurch(church); setShowCreateForm(false); setEditing(false); }}>
                   <span className="church-pick-name">
                     <span className="truncate">{church.name}</span>
-                    {church.isActive && <span className="tag">Ativa</span>}
+                    {church.isActive && <span className="tag">{tr('Ativa')}</span>}
                   </span>
-                  <span className="church-pick-meta" style={{ display: 'block' }}>{plural(church.memberCount ?? church.users?.length ?? 0, 'membro', 'membros')}</span>
+                  <span className="church-pick-meta" style={{ display: 'block' }}>{plural(church.memberCount ?? church.users?.length ?? 0, tr('membro'), tr('membros'))}</span>
                 </button>
               );
             })}
@@ -174,24 +175,24 @@ const Dashboard = () => {
                   </div>
                   <div className="community-actions" style={{ alignItems: 'center' }}>
                     {selectedChurch.isActive ? (
-                      <span className="tag">Comunidade ativa</span>
+                      <span className="tag">{tr('Comunidade ativa')}</span>
                     ) : (
                       <button type="button" className="uk-button uk-button-primary uk-button-small" disabled={busy} onClick={() => handleActivate(selectedChurch)}>
-                        <Icon name="check" size={16} /> Tornar ativa
+                        <Icon name="check" size={16} /> {tr('Tornar ativa')}
                       </button>
                     )}
-                    <MoreMenu actions={churchActions} label={`Opções de ${selectedChurch.name}`} />
+                    <MoreMenu actions={churchActions} label={tr('Opções de {0}', selectedChurch.name)} />
                   </div>
                 </div>
                 <div className="community-facts">
-                  <span><Icon name="users" size={18} /> {plural(selectedChurch.memberCount ?? 0, 'membro', 'membros')}</span>
-                  {!!selectedChurch.cultosDias?.length && <span><Icon name="calendar" size={18} /> Cultos: {listDays(selectedChurch.cultosDias)}</span>}
+                  <span><Icon name="users" size={18} /> {plural(selectedChurch.memberCount ?? 0, tr('membro'), tr('membros'))}</span>
+                  {!!selectedChurch.cultosDias?.length && <span><Icon name="calendar" size={18} /> {trx('Cultos: {0}', listDays(selectedChurch.cultosDias))}</span>}
                 </div>
                 <p className="community-desc" style={{ color: selectedChurch.description ? undefined : 'var(--text-muted)' }}>
-                  {selectedChurch.description || 'Sem descrição. Use "Editar dados" no menu ⋯ para apresentar a comunidade.'}
+                  {selectedChurch.description || tr('Sem descrição. Use "Editar dados" no menu ⋯ para apresentar a comunidade.')}
                 </p>
                 {!selectedChurch.isActive && (
-                  <p className="form-hint">O feed, o chat, a agenda e as outras páginas mostram a comunidade ativa. Torne esta ativa para publicar nela.</p>
+                  <p className="form-hint">{tr('O feed, o chat, a agenda e as outras páginas mostram a comunidade ativa. Torne esta ativa para publicar nela.')}</p>
                 )}
               </section>
 
@@ -205,7 +206,7 @@ const Dashboard = () => {
             </div>
           ) : (
             <div className="card">
-              <EmptyState icon="users" title="Escolha uma comunidade ou crie uma nova" />
+              <EmptyState icon="users" title={tr('Escolha uma comunidade ou crie uma nova')} />
             </div>
           )}
         </div>

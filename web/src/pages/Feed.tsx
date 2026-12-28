@@ -29,6 +29,7 @@ import {
   Post, Prayer, Devotional, Video, Poll, EventItem, Person, PostReactions, EMPTY_REACTIONS, isPinnedPost, isPinnedVideo,
   PostCard, PrayerCard, DevotionalCard, VideoCard, PollCard, EventCard,
 } from '../components/FeedCards';
+import { tr } from '../lib/i18n';
 
 interface Member extends Person { title?: string | null; role?: string }
 interface MemberStat { userId: string; name: string; profileImage?: string; posts: number; comments: number; total: number }
@@ -114,9 +115,9 @@ const BirthDateAsk = () => {
     try {
       await api.updateUserProfile({ birthDate: value });
       await refreshUser();
-      notify('Data de nascimento guardada', 'success');
+      notify(tr('Data de nascimento guardada'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível guardar');
+      notify(err.message || tr('Não foi possível guardar'));
       setSaving(false);
     }
   };
@@ -125,13 +126,13 @@ const BirthDateAsk = () => {
     <form className="card birthday-ask" onSubmit={save}>
       <span className="group-avatar"><Icon name="cake" /></span>
       <label htmlFor="ask-birth" style={{ flex: '1 1 220px', minWidth: 0 }}>
-        <span className="list-row-title"><span>Quando é o seu aniversário?</span></span>
-        <span className="list-row-meta" style={{ display: 'block' }}>A comunidade recebe um aviso na véspera para dar os parabéns.</span>
+        <span className="list-row-title"><span>{tr('Quando é o seu aniversário?')}</span></span>
+        <span className="list-row-meta" style={{ display: 'block' }}>{tr('A comunidade recebe um aviso na véspera para dar os parabéns.')}</span>
       </label>
       <span style={{ display: 'flex', gap: '8px' }}>
         <input id="ask-birth" className="form-input" type="date" required max={new Date().toLocaleDateString('en-CA')}
           value={value} onChange={e => setValue(e.target.value)} style={{ width: 'auto' }} />
-        <button type="submit" className="uk-button uk-button-primary" disabled={saving || !value}>Guardar</button>
+        <button type="submit" className="uk-button uk-button-primary" disabled={saving || !value}>{tr('Guardar')}</button>
       </span>
     </form>
   );
@@ -147,15 +148,15 @@ const ChurchAsk = () => {
   }, []);
   if (!list.length) return null;
   const choose = async (c: { id: string; name: string }) => {
-    if (!window.confirm(`A sua igreja é a ${c.name}? Depois só a secretaria pode mudar.`)) return;
+    if (!window.confirm(tr('A sua igreja é a {0}? Depois só a secretaria pode mudar.', c.name))) return;
     setSaving(true);
     try {
       await api.chooseMyCongregation(c.id);
       await refreshUser();
       announcePoints();
-      notify(`Você agora soma pontos para a ${c.name}!`, 'success');
+      notify(tr('Você agora soma pontos para a {0}!', c.name), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível escolher a igreja');
+      notify(err.message || tr('Não foi possível escolher a igreja'));
       setSaving(false);
     }
   };
@@ -163,8 +164,8 @@ const ChurchAsk = () => {
     <section className="card birthday-ask church-ask" aria-labelledby="ask-church">
       <span className="group-avatar"><Icon name="home" /></span>
       <span style={{ flex: '1 1 200px', minWidth: 0 }}>
-        <span className="list-row-title" id="ask-church"><span>De qual igreja você é?</span></span>
-        <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>Escolha para os seus pontos contarem para a sua igreja. Os pontos deste mês vão junto.</span>
+        <span className="list-row-title" id="ask-church"><span>{tr('De qual igreja você é?')}</span></span>
+        <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>{tr('Escolha para os seus pontos contarem para a sua igreja. Os pontos deste mês vão junto.')}</span>
       </span>
       <span className="church-ask-options">
         {list.map(c => (
@@ -185,7 +186,7 @@ const GenderAsk = () => {
       await api.updateUserProfile({ gender });
       await refreshUser();
     } catch (err: any) {
-      notify(err.message || 'Não foi possível guardar');
+      notify(err.message || tr('Não foi possível guardar'));
       setSaving(false);
     }
   };
@@ -193,12 +194,12 @@ const GenderAsk = () => {
     <section className="card birthday-ask" aria-labelledby="ask-gender">
       <span className="group-avatar"><Icon name="user" /></span>
       <span style={{ flex: '1 1 200px', minWidth: 0 }}>
-        <span className="list-row-title" id="ask-gender"><span>Você é:</span></span>
-        <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>Para mostrar os cargos certos para você.</span>
+        <span className="list-row-title" id="ask-gender"><span>{tr('Você é:')}</span></span>
+        <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>{tr('Para mostrar os cargos certos para você.')}</span>
       </span>
       <span style={{ display: 'flex', gap: '8px' }}>
-        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => save('masculino')}>Masculino</button>
-        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => save('feminino')}>Feminino</button>
+        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => save('masculino')}>{tr('Masculino')}</button>
+        <button type="button" className="uk-button uk-button-default" disabled={saving} onClick={() => save('feminino')}>{tr('Feminino')}</button>
       </span>
     </section>
   );
@@ -216,9 +217,9 @@ const CargoAsk: React.FC = () => {
     try {
       await api.requestCargoTitle(value);
       await refreshUser();
-      notify(value === NO_TITLE ? 'Resposta guardada' : 'Pedido enviado. A liderança vai confirmar o seu cargo.', 'success');
+      notify(value === NO_TITLE ? tr('Resposta guardada') : tr('Pedido enviado. A liderança vai confirmar o seu cargo.'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível guardar');
+      notify(err.message || tr('Não foi possível guardar'));
       setSaving(false);
     }
   };
@@ -227,14 +228,14 @@ const CargoAsk: React.FC = () => {
     <form className="card birthday-ask" onSubmit={save}>
       <span className="group-avatar"><Icon name="badge" /></span>
       <label htmlFor="ask-cargo" style={{ flex: '1 1 220px', minWidth: 0 }}>
-        <span className="list-row-title"><span>Qual é o seu cargo na comunidade?</span></span>
-        <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>A liderança confirma antes de aparecer no seu perfil.</span>
+        <span className="list-row-title"><span>{tr('Qual é o seu cargo na comunidade?')}</span></span>
+        <span className="list-row-meta" style={{ display: 'block', whiteSpace: 'normal' }}>{tr('A liderança confirma antes de aparecer no seu perfil.')}</span>
       </label>
       <span style={{ display: 'flex', gap: '8px', flex: '1 1 240px' }}>
         <select id="ask-cargo" className="form-input" value={value} onChange={e => setValue(e.target.value)} style={{ flex: 1, minWidth: 0 }}>
           <CargoTitleOptions gender={user?.gender} />
         </select>
-        <button type="submit" className="uk-button uk-button-primary" disabled={saving}>Enviar</button>
+        <button type="submit" className="uk-button uk-button-primary" disabled={saving}>{tr('Enviar')}</button>
       </span>
     </form>
   );
@@ -399,7 +400,7 @@ const Feed = () => {
         setNextCursor(res.nextCursor || null);
       }
     } catch (err: any) {
-      notify(err.message || 'Não foi possível carregar mais publicações');
+      notify(err.message || tr('Não foi possível carregar mais publicações'));
     } finally {
       loadingMoreRef.current = false;
       setLoadingMore(false);
@@ -502,7 +503,7 @@ const Feed = () => {
     const next = saved.includes(postId) ? saved.filter(id => id !== postId) : [postId, ...saved].slice(0, 200);
     setSaved(next);
     localStorage.setItem(savedKey, JSON.stringify(next));
-    notify(next.includes(postId) ? 'Publicação guardada' : 'Publicação removida das guardadas', 'success');
+    notify(next.includes(postId) ? tr('Publicação guardada') : tr('Publicação removida das guardadas'), 'success');
   };
 
   shownUntil.current = Math.max(0, ...stream.map(item => item.at));
@@ -538,7 +539,7 @@ const Feed = () => {
       else { await api.reactToPost(postId, type); announcePoints(); }
     } catch (err: any) {
       patchPost(postId, p => apply(p, hasReacted));
-      notify(err.message || 'Não foi possível reagir');
+      notify(err.message || tr('Não foi possível reagir'));
     }
   };
 
@@ -546,9 +547,9 @@ const Feed = () => {
     try {
       await api.pinPost(postId, !isPinned);
       patchPost(postId, p => ({ ...p, isPinned: !isPinned }));
-      notify(isPinned ? 'Publicação desafixada' : 'Publicação fixada no topo', 'success');
+      notify(isPinned ? tr('Publicação desafixada') : tr('Publicação fixada no topo'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível concluir');
+      notify(err.message || tr('Não foi possível concluir'));
     }
   };
 
@@ -558,20 +559,20 @@ const Feed = () => {
       if (result.success) patchPost(postId, p => ({ ...p, comments: [...p.comments, result.data] }));
       return true;
     } catch (err: any) {
-      notify(err.message || 'Não foi possível comentar');
+      notify(err.message || tr('Não foi possível comentar'));
       return false;
     }
   };
 
   const handleDeletePost = async (postId: string) => {
-    if (!confirm('Excluir esta publicação?')) return;
+    if (!confirm(tr('Excluir esta publicação?'))) return;
     try {
       await api.deletePost(postId);
       setPosts(prev => prev.filter(p => p.id !== postId));
       setSavedPosts(prev => prev && prev.filter(p => p.id !== postId));
-      notify('Publicação excluída', 'success');
+      notify(tr('Publicação excluída'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível excluir');
+      notify(err.message || tr('Não foi possível excluir'));
     }
   };
 
@@ -581,17 +582,17 @@ const Feed = () => {
       patchPost(postId, p => ({ ...p, donatedAt: res.data.donatedAt }));
       notify(res.message, 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível concluir');
+      notify(err.message || tr('Não foi possível concluir'));
     }
   };
 
   const handleDeleteComment = async (postId: string, commentId: string) => {
-    if (!confirm('Excluir este comentário?')) return;
+    if (!confirm(tr('Excluir este comentário?'))) return;
     try {
       await api.deleteComment(postId, commentId);
       patchPost(postId, p => ({ ...p, comments: p.comments.filter(c => c.id !== commentId) }));
     } catch (err: any) {
-      notify(err.message || 'Não foi possível excluir o comentário');
+      notify(err.message || tr('Não foi possível excluir o comentário'));
     }
   };
 
@@ -600,7 +601,7 @@ const Feed = () => {
       const res = hasPrayed ? await api.unprayForRequest(id) : await api.prayForRequest(id);
       if (res.data) patchList('prayers', id, () => res.data);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível concluir');
+      notify(err.message || tr('Não foi possível concluir'));
     }
   };
 
@@ -609,19 +610,19 @@ const Feed = () => {
       const res = await api.markPrayerAnswered(id);
       celebrate(origin, ['--success', '--accent', '--success-dark']);
       if (res.data) patchList('prayers', id, () => res.data);
-      notify('Oração respondida. Glória a Deus!', 'success');
+      notify(tr('Oração respondida. Glória a Deus!'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível concluir');
+      notify(err.message || tr('Não foi possível concluir'));
     }
   };
 
   const handleDeletePrayer = async (id: string) => {
-    if (!confirm('Excluir este pedido de oração?')) return;
+    if (!confirm(tr('Excluir este pedido de oração?'))) return;
     try {
       await api.deletePrayerRequest(id);
       patchList('prayers', id, () => null);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível excluir');
+      notify(err.message || tr('Não foi possível excluir'));
     }
   };
 
@@ -630,34 +631,34 @@ const Feed = () => {
       const res = await api.likeDevotional(id);
       if (res.success) patchList('devotionals', id, d => ({ ...d, hasLiked: res.data.liked, likeCount: res.data.likeCount }));
     } catch (err: any) {
-      notify(err.message || 'Não foi possível registrar o Amém');
+      notify(err.message || tr('Não foi possível registrar o Amém'));
     }
   };
 
   const handleRetireDevotional = async (id: string) => {
-    if (!confirm('Retirar este devocional do feed? Você pode publicar de novo no Painel do líder.')) return;
+    if (!confirm(tr('Retirar este devocional do feed? Você pode publicar de novo no Painel do líder.'))) return;
     try {
       await api.markDevotionalInactive(id);
       patchList('devotionals', id, () => null);
-      notify('Devocional retirado do feed', 'success');
+      notify(tr('Devocional retirado do feed'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível retirar');
+      notify(err.message || tr('Não foi possível retirar'));
     }
   };
 
   const handleReviewVideo = async (video: Video, status: 'approved' | 'rejected') => {
     let reason: string | undefined;
     if (status === 'rejected') {
-      const answer = prompt(`Recusar "${video.title}"? Escreva o motivo para o autor (opcional):`);
+      const answer = prompt(tr('Recusar "{0}"? Escreva o motivo para o autor (opcional):', video.title));
       if (answer === null) return;
       reason = answer;
     }
     try {
       await api.reviewVideo(video.id, status, reason);
-      notify(status === 'approved' ? 'Vídeo aprovado: já aparece para todas as comunidades' : 'Vídeo recusado', 'success');
+      notify(status === 'approved' ? tr('Vídeo aprovado: já aparece para todas as comunidades') : tr('Vídeo recusado'), 'success');
       loadExtras('video');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível concluir');
+      notify(err.message || tr('Não foi possível concluir'));
     }
   };
 
@@ -666,21 +667,21 @@ const Feed = () => {
       const res = await api.pinVideo(video.id, pinned);
       const pinnedAt = res.data?.pinnedAt ?? (pinned ? new Date().toISOString() : null);
       setExtras(prev => ({ ...prev, videos: prev.videos.map(v => (v.id === video.id ? { ...v, pinnedAt } : v)) }));
-      notify(pinned ? 'Vídeo fixado no topo' : 'Vídeo desafixado', 'success');
+      notify(pinned ? tr('Vídeo fixado no topo') : tr('Vídeo desafixado'), 'success');
       if (pinned) window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
-      notify(err.message || 'Não foi possível concluir');
+      notify(err.message || tr('Não foi possível concluir'));
     }
   };
 
   const handleDeleteVideo = async (video: Video) => {
-    if (!confirm(`Apagar o vídeo "${video.title}"?`)) return;
+    if (!confirm(tr('Apagar o vídeo "{0}"?', video.title))) return;
     try {
       await api.deleteVideo(video.id);
       setExtras(prev => ({ ...prev, videos: prev.videos.filter(v => v.id !== video.id), waiting: prev.waiting.filter(v => v.id !== video.id) }));
-      notify('Vídeo apagado', 'success');
+      notify(tr('Vídeo apagado'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível apagar');
+      notify(err.message || tr('Não foi possível apagar'));
     }
   };
 
@@ -689,17 +690,17 @@ const Feed = () => {
       const res = await api.votePoll(pollId, optionId);
       if (res.success && res.data) patchList('polls', pollId, () => res.data);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível votar');
+      notify(err.message || tr('Não foi possível votar'));
     }
   };
 
   const handleDeletePoll = async (pollId: string) => {
-    if (!confirm('Excluir esta enquete?')) return;
+    if (!confirm(tr('Excluir esta enquete?'))) return;
     try {
       await api.deletePoll(pollId);
       patchList('polls', pollId, () => null);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível excluir a enquete');
+      notify(err.message || tr('Não foi possível excluir a enquete'));
     }
   };
 
@@ -708,18 +709,18 @@ const Feed = () => {
       const res = await api.rsvpEvent(eventId, status);
       if (res.success && res.data) patchList('events', eventId, () => res.data);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível responder');
+      notify(err.message || tr('Não foi possível responder'));
     }
   };
 
   const handleDeleteEvent = async (eventId: string) => {
-    if (!confirm('Excluir este encontro?')) return;
+    if (!confirm(tr('Excluir este encontro?'))) return;
     try {
       await api.deleteEvent(eventId);
       patchList('events', eventId, () => null);
-      notify('Encontro excluído', 'success');
+      notify(tr('Encontro excluído'), 'success');
     } catch (err: any) {
-      notify(err.message || 'Não foi possível excluir');
+      notify(err.message || tr('Não foi possível excluir'));
     }
   };
 
@@ -728,20 +729,20 @@ const Feed = () => {
       const res = await api.startConversation(userId);
       navigate(`/messages?c=${res.data.id}`);
     } catch (err: any) {
-      notify(err.message || 'Não foi possível abrir a conversa');
+      notify(err.message || tr('Não foi possível abrir a conversa'));
     }
   };
 
   if (!user?.churchId) {
     return (
       <div className="page is-narrow">
-        <h1 className="visually-hidden">Feed</h1>
+        <h1 className="visually-hidden">{tr('Feed')}</h1>
         <div className="card">
           <EmptyState
             icon="users"
-            title="Você ainda não participa de uma comunidade"
-            text={isLeader ? 'Crie sua comunidade no Painel do líder para começar.' : 'Peça ao líder da sua comunidade o link de convite.'}
-            action={isLeader && <Link className="uk-button uk-button-primary" to="/painel/lideranca">Abrir o Painel do líder</Link>}
+            title={tr('Você ainda não participa de uma comunidade')}
+            text={isLeader ? tr('Crie sua comunidade no Painel do líder para começar.') : tr('Peça ao líder da sua comunidade o link de convite.')}
+            action={isLeader && <Link className="uk-button uk-button-primary" to="/painel/lideranca">{tr('Abrir o Painel do líder')}</Link>}
           />
         </div>
       </div>
@@ -779,7 +780,7 @@ const Feed = () => {
 
   return (
     <div className="feed-layout">
-      <h1 className="visually-hidden">Feed</h1>
+      <h1 className="visually-hidden">{tr('Feed')}</h1>
 
       <div className="feed-main">
         {/* Placar das igrejas, fixo no topo do feed */}
@@ -812,8 +813,8 @@ const Feed = () => {
         {people.length > 0 && (
           <section className="card people-card" aria-labelledby="people-title">
             <div className="card-head">
-              <h2 id="people-title">Pessoas da comunidade</h2>
-              <Link className="section-link" to="/users">Ver todas</Link>
+              <h2 id="people-title">{tr('Pessoas da comunidade')}</h2>
+              <Link className="section-link" to="/users">{tr('Ver todas')}</Link>
             </div>
             <div className="people-strip">
               {people.slice(0, 7).map(m => (
@@ -829,19 +830,19 @@ const Feed = () => {
         {/* Vértice: o post especial no topo e as ideias por votar */}
         <HighlightTop />
 
-        <section className="card composer-entry" aria-label="Publicar">
+        <section className="card composer-entry" aria-label={tr('Publicar')}>
           <div className="composer-entry-row">
             <Avatar name={user.name} profileImage={user.profileImage} size={54} />
             <button type="button" className="composer-trigger" onClick={() => openComposer()}>
-              O que você quer compartilhar, {firstName(user.name)}?
+              {tr('O que você quer compartilhar, {0}?', firstName(user.name))}
             </button>
-            <button type="button" className="uk-button uk-button-primary composer-publish" onClick={() => openComposer()}>Publicar</button>
+            <button type="button" className="uk-button uk-button-primary composer-publish" onClick={() => openComposer()}>{tr('Publicar')}</button>
           </div>
           <div className="composer-chips">
-            <button type="button" className="ghost-btn" onClick={() => openComposer('photo')}><Icon name="image" size={22} /> Foto</button>
-            <button type="button" className="ghost-btn" onClick={() => openComposer('video')}><Icon name="videos" size={22} /> Vídeo</button>
-            <button type="button" className="ghost-btn" onClick={() => openComposer('prayer')}><Icon name="praying" size={22} /> Oração</button>
-            <button type="button" className="ghost-btn" onClick={() => openComposer('donation')}><Icon name="gift" size={22} /> Doação</button>
+            <button type="button" className="ghost-btn" onClick={() => openComposer('photo')}><Icon name="image" size={22} /> {tr('Foto')}</button>
+            <button type="button" className="ghost-btn" onClick={() => openComposer('video')}><Icon name="videos" size={22} /> {tr('Vídeo')}</button>
+            <button type="button" className="ghost-btn" onClick={() => openComposer('prayer')}><Icon name="praying" size={22} /> {tr('Oração')}</button>
+            <button type="button" className="ghost-btn" onClick={() => openComposer('donation')}><Icon name="gift" size={22} /> {tr('Doação')}</button>
           </div>
         </section>
 
@@ -856,36 +857,36 @@ const Feed = () => {
 
         <section aria-labelledby="posts-title">
           <div className="feed-heading">
-            <h2 id="posts-title">Publicações</h2>
+            <h2 id="posts-title">{tr('Publicações')}</h2>
             <label className="feed-sort">
-              <span className="visually-hidden">Ordenar as publicações</span>
+              <span className="visually-hidden">{tr('Ordenar as publicações')}</span>
               <select value={order} onChange={e => setOrder(e.target.value as FeedOrder)}>
-                <option value="recent">Mais recentes</option>
-                <option value="relevant">Mais relevantes</option>
-                <option value="saved">Guardadas</option>
+                <option value="recent">{tr('Mais recentes')}</option>
+                <option value="relevant">{tr('Mais relevantes')}</option>
+                <option value="saved">{tr('Guardadas')}</option>
               </select>
               <Icon name="chevron-down" size={18} />
             </label>
           </div>
 
           {loading ? (
-            <div aria-busy="true" aria-label="Carregando o feed"><PostSkeleton /><PostSkeleton /></div>
+            <div aria-busy="true" aria-label={tr('Carregando o feed')}><PostSkeleton /><PostSkeleton /></div>
           ) : loadError && empty ? (
             <div className="card">
-              <EmptyState icon="warning" title="Não foi possível carregar o feed" text="Verifique a conexão com a internet e tente de novo."
+              <EmptyState icon="warning" title={tr('Não foi possível carregar o feed')} text={tr('Verifique a conexão com a internet e tente de novo.')}
                 action={<button type="button" className="uk-button uk-button-default" onClick={() => {
                   setLoading(true);
                   Promise.allSettled([loadPosts('replace'), loadExtras()]).then(([r]) => { setLoadError(r.status === 'rejected'); setLoading(false); });
-                }}>Tentar de novo</button>} />
+                }}>{tr('Tentar de novo')}</button>} />
             </div>
           ) : empty && order === 'saved' ? (
             <div className="card">
-              <EmptyState icon="bookmark" title="Nenhuma publicação guardada" text="Toque no marcador de uma publicação para a encontrar aqui." />
+              <EmptyState icon="bookmark" title={tr('Nenhuma publicação guardada')} text={tr('Toque no marcador de uma publicação para a encontrar aqui.')} />
             </div>
           ) : empty ? (
             <div className="card">
-              <EmptyState icon="pencil" title="Ainda não há nada no feed" text="Comece a conversa: compartilhe uma foto, um vídeo, um versículo ou um pedido de oração."
-                action={<button type="button" className="uk-button uk-button-primary" onClick={() => openComposer()}><Icon name="plus" size={18} /> Publicar</button>} />
+              <EmptyState icon="pencil" title={tr('Ainda não há nada no feed')} text={tr('Comece a conversa: compartilhe uma foto, um vídeo, um versículo ou um pedido de oração.')}
+                action={<button type="button" className="uk-button uk-button-primary" onClick={() => openComposer()}><Icon name="plus" size={18} /> {tr('Publicar')}</button>} />
             </div>
           ) : (
             <>
@@ -895,23 +896,23 @@ const Feed = () => {
               {order === 'saved' ? null : nextCursor ? (
                 <div className="feed-end">
                   <button type="button" className="uk-button uk-button-default" onClick={loadMore} disabled={loadingMore}>
-                    {loadingMore ? <><span uk-spinner="ratio: 0.5"></span> Carregando…</> : 'Carregar mais'}
+                    {loadingMore ? <><span uk-spinner="ratio: 0.5"></span> {tr('Carregando…')}</> : tr('Carregar mais')}
                   </button>
                 </div>
               ) : (
-                <p className="feed-end">Você chegou ao fim do feed.</p>
+                <p className="feed-end">{tr('Você chegou ao fim do feed.')}</p>
               )}
             </>
           )}
         </section>
       </div>
 
-      <aside className="feed-rail" aria-label="Na sua comunidade">
+      <aside className="feed-rail" aria-label={tr('Na sua comunidade')}>
         {community && (
           <div className="rail-section">
             <h2 className="rail-community-name">{community.name}</h2>
             <div className="rail-community-meta">
-              {plural(community.memberCount || members.length, 'membro', 'membros')} · <Link to="/comunidade">Ver comunidade</Link>
+              {plural(community.memberCount || members.length, tr('membro'), tr('membros'))} · <Link to="/comunidade">{tr('Ver comunidade')}</Link>
             </div>
             {members.length > 0 && (
               <div className="rail-avatars" aria-hidden="true">
@@ -924,12 +925,12 @@ const Feed = () => {
 
         <section className="rail-section" aria-labelledby="chat-peek-title">
           <div className="rail-head">
-            <h2 id="chat-peek-title">Chat da comunidade</h2>
+            <h2 id="chat-peek-title">{tr('Chat da comunidade')}</h2>
           </div>
           {chat.messages === null ? (
-            <p className="rail-item-meta">Carregando…</p>
+            <p className="rail-item-meta">{tr('Carregando…')}</p>
           ) : chat.messages.length === 0 ? (
-            <p className="rail-item-meta" style={{ whiteSpace: 'normal', marginBottom: '12px' }}>Ainda sem mensagens. Comece a conversa!</p>
+            <p className="rail-item-meta" style={{ whiteSpace: 'normal', marginBottom: '12px' }}>{tr('Ainda sem mensagens. Comece a conversa!')}</p>
           ) : (
             <div className="chat-peek-list" aria-live="polite">
               {chat.messages.map(m => (
@@ -937,7 +938,7 @@ const Feed = () => {
                   <Avatar name={m.user.name} profileImage={m.user.profileImage} size={42} />
                   <div className="chat-peek-body">
                     <div className="chat-peek-who">
-                      <strong>{m.user.id === user.id ? 'Você' : m.user.name}</strong>
+                      <strong>{m.user.id === user.id ? tr('Você') : m.user.name}</strong>
                       <span aria-hidden="true">·</span>
                       <time dateTime={m.createdAt}>{timeAgo(m.createdAt)}</time>
                     </div>
@@ -948,17 +949,17 @@ const Feed = () => {
             </div>
           )}
           <Link to="/chat" className="uk-button uk-button-primary rail-chat-btn">
-            <Icon name="chat" size={20} /> Abrir o chat <Icon name="arrow-right" size={20} />
+            <Icon name="chat" size={20} /> {tr('Abrir o chat')} <Icon name="arrow-right" size={20} />
           </Link>
         </section>
 
         <div className="rail-section">
           <div className="rail-head">
-            <h2>Próximos encontros</h2>
-            <Link className="section-link" to="/events">Agenda</Link>
+            <h2>{tr('Próximos encontros')}</h2>
+            <Link className="section-link" to="/events">{tr('Agenda')}</Link>
           </div>
           {upcoming.length === 0 ? (
-            <p className="rail-item-meta" style={{ whiteSpace: 'normal' }}>Nenhum encontro marcado.</p>
+            <p className="rail-item-meta" style={{ whiteSpace: 'normal' }}>{tr('Nenhum encontro marcado.')}</p>
           ) : upcoming.map(e => (
             <Link key={e.id} to="/events" className="rail-item rail-event">
               <DateChip date={e.startDate} />
@@ -973,16 +974,16 @@ const Feed = () => {
         {active.length > 0 && (
           <div className="rail-section">
             <div className="rail-head">
-              <h2>Pessoas da comunidade</h2>
+              <h2>{tr('Pessoas da comunidade')}</h2>
             </div>
             {active.map(m => (
               <div key={m.userId} className="rail-item rail-person">
                 <Link to={`/profile/${m.userId}`} aria-hidden="true" tabIndex={-1}><Avatar name={m.name} profileImage={m.profileImage} size={52} /></Link>
                 <span className="rail-item-body">
                   <Link to={`/profile/${m.userId}`} className="rail-item-title" style={{ display: 'block', color: 'var(--text)' }}>{m.name}</Link>
-                  <span className="rail-item-meta" style={{ display: 'block' }}>{plural(m.posts, 'publicação', 'publicações')} · {plural(m.comments, 'comentário', 'comentários')}</span>
+                  <span className="rail-item-meta" style={{ display: 'block' }}>{plural(m.posts, tr('publicação'), tr('publicações'))} · {plural(m.comments, tr('comentário'), tr('comentários'))}</span>
                 </span>
-                <button type="button" className="action-btn" aria-label={`Enviar mensagem para ${m.name}`} title="Enviar mensagem" onClick={() => startConversation(m.userId)}>
+                <button type="button" className="action-btn" aria-label={tr('Enviar mensagem para {0}', m.name)} title={tr('Enviar mensagem')} onClick={() => startConversation(m.userId)}>
                   <Icon name="messages" size={24} />
                 </button>
               </div>
@@ -994,12 +995,12 @@ const Feed = () => {
       {pending > 0 && (
         <button type="button" className="new-posts-pill" onClick={showPending}>
           <Icon name="arrow-up" size={16} strokeWidth={2} />
-          {pending === 1 ? '1 novidade' : `${pending} novidades`}
+          {pending === 1 ? '1 novidade' : tr('{0} novidades', pending)}
         </button>
       )}
 
       {viewer && (
-        <Modal title="Imagem da publicação" hideTitle variant="media" onClose={() => setViewer(null)}>
+        <Modal title={tr('Imagem da publicação')} hideTitle variant="media" onClose={() => setViewer(null)}>
           <img src={viewer} alt="" className="media-full" />
         </Modal>
       )}

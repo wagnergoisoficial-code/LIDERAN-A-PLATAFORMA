@@ -8,6 +8,7 @@ import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
 import EmptyState from '../components/EmptyState';
 import ReportButton from '../components/ReportButton';
+import { tr, trx } from '../lib/i18n';
 
 interface ChildConversation {
   id: string;
@@ -43,7 +44,7 @@ const GuardianHome = () => {
       const res = await api.getGuardianChildren();
       if (res.success) setChildren(res.data);
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível carregar', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível carregar'), status: 'danger', pos: 'top-right' });
     } finally {
       setLoading(false);
     }
@@ -52,14 +53,14 @@ const GuardianHome = () => {
   useEffect(() => { load(); }, [load]);
 
   const authorize = async (child: Child) => {
-    if (!confirm(`Autorizar o cadastro de ${child.name} na comunidade?`)) return;
+    if (!confirm(tr('Autorizar o cadastro de {0} na comunidade?', child.name))) return;
     setAuthorizing(child.id);
     try {
       await api.authorizeChild(child.id);
-      UIkit.notification({ message: `Cadastro de ${child.name} autorizado`, status: 'success', pos: 'top-right' });
+      UIkit.notification({ message: tr('Cadastro de {0} autorizado', child.name), status: 'success', pos: 'top-right' });
       load();
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível autorizar', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível autorizar'), status: 'danger', pos: 'top-right' });
     } finally {
       setAuthorizing(null);
     }
@@ -70,19 +71,19 @@ const GuardianHome = () => {
       const res = await api.getChildConversation(child.id, conversationId);
       setOpen({ child, thread: res.data });
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível abrir a conversa', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível abrir a conversa'), status: 'danger', pos: 'top-right' });
     }
   };
 
   return (
     <div className="page is-medium">
-      <PageHeader title="Meus filhos" subtitle="As conversas privadas dos seus filhos na comunidade, só para leitura." />
+      <PageHeader title={tr('Meus filhos')} subtitle={tr('As conversas privadas dos seus filhos na comunidade, só para leitura.')} />
 
       {loading ? (
-        <div className="loading-block" role="status" aria-label="Carregando"><span uk-spinner="ratio: 1"></span></div>
+        <div className="loading-block" role="status" aria-label={tr('Carregando')}><span uk-spinner="ratio: 1"></span></div>
       ) : children.length === 0 ? (
         <div className="card">
-          <EmptyState icon="users" title="Nenhum filho vinculado a esta conta" text="O líder da comunidade vincula sua conta ao cadastro do seu filho." />
+          <EmptyState icon="users" title={tr('Nenhum filho vinculado a esta conta')} text={tr('O líder da comunidade vincula sua conta ao cadastro do seu filho.')} />
         </div>
       ) : (
         <div className="stagger" style={{ display: 'grid', gap: '16px' }}>
@@ -94,32 +95,32 @@ const GuardianHome = () => {
                   <span style={{ minWidth: 0 }}>
                     <h2 id={`child-${child.id}`} style={{ fontSize: '16px' }}>{child.name}</h2>
                     <span className="list-row-meta" style={{ display: 'block' }}>
-                      {child.pendingAuthorization ? 'Aguarda sua autorização' : plural(child.conversations.length, 'conversa privada', 'conversas privadas')}
+                      {child.pendingAuthorization ? tr('Aguarda sua autorização') : plural(child.conversations.length, tr('conversa privada'), tr('conversas privadas'))}
                     </span>
                   </span>
                 </span>
                 {child.pendingAuthorization && (
                   <button type="button" className="uk-button uk-button-success uk-button-small" onClick={() => authorize(child)} disabled={authorizing === child.id}>
-                    <Icon name="check" size={16} /> Autorizar cadastro
+                    <Icon name="check" size={16} /> {tr('Autorizar cadastro')}
                   </button>
                 )}
               </div>
 
               {child.pendingAuthorization ? (
-                <p className="list-empty">A conta de {child.name} só fica ativa depois da sua autorização.</p>
+                <p className="list-empty">{tr('A conta de {0} só fica ativa depois da sua autorização.', child.name)}</p>
               ) : child.conversations.length === 0 ? (
-                <p className="list-empty">{child.name} ainda não tem conversas privadas.</p>
+                <p className="list-empty">{tr('{0} ainda não tem conversas privadas.', child.name)}</p>
               ) : (
                 child.conversations.map(c => (
                   <button key={c.id} type="button" className="conversation-item" onClick={() => openConversation(child, c.id)}>
                     <Avatar name={c.with?.name || '?'} profileImage={c.with?.profileImage} size={40} />
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span className="conversation-name"><span className="truncate">Conversa com {c.with?.name || 'membro'}</span></span>
+                      <span className="conversation-name"><span className="truncate">{trx('Conversa com {0}', c.with?.name || tr('membro'))}</span></span>
                       <span className="conversation-preview" style={{ display: 'block' }}>
-                        {c.lastMessage ? `${c.lastMessage.fromChild ? `${child.name}: ` : ''}${c.lastMessage.content}` : 'Sem mensagens'}
+                        {c.lastMessage ? `${c.lastMessage.fromChild ? `${child.name}: ` : ''}${c.lastMessage.content}` : tr('Sem mensagens')}
                       </span>
                     </span>
-                    <span className="faint" style={{ fontSize: '12px', flexShrink: 0 }}>{plural(c.messageCount, 'mensagem', 'mensagens')}</span>
+                    <span className="faint" style={{ fontSize: '12px', flexShrink: 0 }}>{plural(c.messageCount, tr('mensagem'), tr('mensagens'))}</span>
                   </button>
                 ))
               )}
@@ -131,11 +132,11 @@ const GuardianHome = () => {
       {open && (
         <Modal title={open.thread.participants.map(p => p.name).join(' e ')} onClose={() => setOpen(null)} width={560}>
           <p className="protected-note" style={{ borderRadius: 'var(--radius)', marginBottom: '12px' }}>
-            <Icon name="lock" size={16} /> Só leitura. As mensagens desta conversa não podem ser apagadas.
+            <Icon name="lock" size={16} /> {tr('Só leitura. As mensagens desta conversa não podem ser apagadas.')}
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '55vh', overflowY: 'auto' }}>
             {open.thread.messages.length === 0 ? (
-              <p className="muted">Sem mensagens.</p>
+              <p className="muted">{tr('Sem mensagens.')}</p>
             ) : open.thread.messages.map(m => (
               <div key={m.id} className={`msg-row${m.fromChild ? ' is-own' : ''}`}>
                 <div className="msg-stack">
@@ -147,7 +148,7 @@ const GuardianHome = () => {
             ))}
           </div>
           <div className="protection-row" style={{ justifyContent: 'space-between', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)' }}>
-            <span className="muted" style={{ fontSize: '13px' }}>A denúncia envia esta conversa ao líder.</span>
+            <span className="muted" style={{ fontSize: '13px' }}>{tr('A denúncia envia esta conversa ao líder.')}</span>
             <ReportButton targetType="conversation" targetId={open.thread.id} />
           </div>
         </Modal>

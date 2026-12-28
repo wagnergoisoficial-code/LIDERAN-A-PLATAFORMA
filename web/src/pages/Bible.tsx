@@ -15,6 +15,7 @@ import MyBible from '../components/MyBible';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
 import Icon from '../components/Icon';
+import { tr, trx } from '../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right', timeout: 6000 });
 
@@ -44,21 +45,21 @@ const silence = () => {
 type AudioPart = { from: number; to: number };
 
 const AMBIENT_OPTIONS: { id: AmbientKind; label: string; short: string; icon: 'rain' | 'waves' | 'close' }[] = [
-  { id: 'chuva', label: 'Chuva', short: 'Chuva', icon: 'rain' },
-  { id: 'calma', label: 'Música calma', short: 'Calma', icon: 'waves' },
-  { id: 'off', label: 'Sem som', short: 'Sem som', icon: 'close' },
+  { id: 'chuva', label: tr('Chuva'), short: tr('Chuva'), icon: 'rain' },
+  { id: 'calma', label: tr('Música calma'), short: tr('Calma'), icon: 'waves' },
+  { id: 'off', label: tr('Sem som'), short: tr('Sem som'), icon: 'close' },
 ];
 
 /** Separadores "Ler" e "Minha Bíblia". */
 const BibleTabs: React.FC<{ mine: boolean; onRead: () => void }> = ({ mine, onRead }) => {
   const navigate = useNavigate();
   return (
-    <nav className="bible-tabs" aria-label="Bíblia">
+    <nav className="bible-tabs" aria-label={tr('Bíblia')}>
       <button type="button" className={`bible-tab${!mine ? ' is-active' : ''}`} aria-current={!mine ? 'page' : undefined} onClick={onRead}>
-        <Icon name="book" size={18} /> Ler
+        <Icon name="book" size={18} /> {tr('Ler')}
       </button>
       <button type="button" className={`bible-tab${mine ? ' is-active' : ''}`} aria-current={mine ? 'page' : undefined} onClick={() => navigate('/biblia/minha')}>
-        <Icon name="highlight" size={18} /> Minha Bíblia
+        <Icon name="highlight" size={18} /> {tr('Minha Bíblia')}
       </button>
     </nav>
   );
@@ -95,7 +96,7 @@ const Bible = () => {
     api.markBibleRead(bookId, chapterNumber).then(res => {
       if (!res.data?.points) return;
       announcePoints();
-      notify(`+${res.data.points} pontos${res.data.congregation ? ` para a ${res.data.congregation}` : ''} por ler a Bíblia`, 'success');
+      notify(tr('+{0} pontos{1} por ler a Bíblia', res.data.points, res.data.congregation ? tr(' para a {0}', res.data.congregation) : ''), 'success');
     }).catch(() => readSent.current.delete(key));
   }, []);
 
@@ -216,7 +217,7 @@ const Bible = () => {
 
     const { from: first, to: last } = plan[i];
     const inPart = list.filter(v => v.verse >= first && v.verse <= last);
-    const texts = [...(i === 0 ? [`${book.name}, capítulo ${chapter}.`] : []), ...inPart.map(v => v.text)];
+    const texts = [...(i === 0 ? [tr('{0}, capítulo {1}.', book.name, chapter)] : []), ...inPart.map(v => v.text)];
     const verseOf = (k: number) => (i === 0 ? (k === 0 ? null : inPart[k - 1].verse) : inPart[k].verse);
     const starts: number[] = [];
     let total = 0;
@@ -245,7 +246,7 @@ const Bible = () => {
         void playPart(list, plan, i + 1, plan[i + 1].from, id).then(ok => {
           if (ok || run.current !== id) return;
           stop();
-          notify('A voz parou. Toque em Ouvir para continuar.');
+          notify(tr('A voz parou. Toque em Ouvir para continuar.'));
         });
         return;
       }
@@ -278,7 +279,7 @@ const Bible = () => {
     // Controlos no ecrã bloqueado (para ouvir deitado, com o telemóvel desligado)
     if ('mediaSession' in navigator) {
       try {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: `${book.name} ${chapter}`, artist: 'Bíblia Livre', album: 'Fourux' });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: `${book.name} ${chapter}`, artist: tr('Bíblia Livre'), album: tr('Fourux') });
         navigator.mediaSession.setActionHandler('pause', () => { player.pause(); setVoiceState('paused'); });
         navigator.mediaSession.setActionHandler('play', () => { void player.play(); setVoiceState('playing'); });
         navigator.mediaSession.setActionHandler('nexttrack', () => { const n = nextRef.current; if (n) { keepReading.current = true; go(n.book, n.chapter); } });
@@ -306,7 +307,7 @@ const Bible = () => {
     if (await listenWithServer(list, from, id)) return;
     if (run.current !== id) return;
     stop();
-    notify('A voz não está disponível agora. Tente de novo daqui a pouco.');
+    notify(tr('A voz não está disponível agora. Tente de novo daqui a pouco.'));
   };
 
   const pauseOrResume = () => {
@@ -365,7 +366,7 @@ const Bible = () => {
         setVerses(list);
         if (continuing) void listen(list);
       })
-      .catch(err => { if (alive) setError(err.message || 'Não foi possível carregar o capítulo.'); });
+      .catch(err => { if (alive) setError(err.message || tr('Não foi possível carregar o capítulo.')); });
     api.getBibleMarks(book.id, chapter)
       .then(res => {
         if (alive) setMarks(Object.fromEntries((res.data.marks as BibleMark[]).map(m => [m.verse, m])));
@@ -427,7 +428,7 @@ const Bible = () => {
       applyMarks((await api.highlightBibleVerses(book.id, chapter, verses, color)).data.marks);
     } catch (err: any) {
       setMarks(before);
-      notify(err?.message || 'Não foi possível guardar o grifo.');
+      notify(err?.message || tr('Não foi possível guardar o grifo.'));
     }
   };
 
@@ -444,9 +445,9 @@ const Bible = () => {
       applyMarks((await api.annotateBibleVerse(book.id, chapter, noteFor, noteText)).data.marks);
       setNoteFor(null);
       setSelected([]);
-      notify(noteText.trim() ? 'Anotação guardada' : 'Anotação apagada', 'success');
+      notify(noteText.trim() ? tr('Anotação guardada') : tr('Anotação apagada'), 'success');
     } catch (err: any) {
-      notify(err?.message || 'Não foi possível guardar a anotação.');
+      notify(err?.message || tr('Não foi possível guardar a anotação.'));
     } finally {
       setSavingNote(false);
     }
@@ -455,9 +456,9 @@ const Bible = () => {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(quote);
-      notify('Versículo copiado', 'success');
+      notify(tr('Versículo copiado'), 'success');
     } catch {
-      notify('Não foi possível copiar');
+      notify(tr('Não foi possível copiar'));
     }
   };
 
@@ -472,7 +473,7 @@ const Bible = () => {
         url = URL.createObjectURL(blob);
         setStoryImage({ blob, url });
       })
-      .catch(() => notify('Não foi possível criar a imagem.'));
+      .catch(() => notify(tr('Não foi possível criar a imagem.')));
     return () => {
       alive = false;
       if (url) URL.revokeObjectURL(url);
@@ -487,7 +488,7 @@ const Bible = () => {
   const shareStory = async () => {
     if (!storyImage || !story) return;
     const result = await shareVerseStory(storyImage.blob, story.ref);
-    if (result === 'downloaded') notify('Imagem guardada. Agora é só publicar no story.', 'success');
+    if (result === 'downloaded') notify(tr('Imagem guardada. Agora é só publicar no story.'), 'success');
     if (result !== 'cancelled') closeStory();
   };
 
@@ -520,37 +521,37 @@ const Bible = () => {
 
       <header className="bible-hero">
         <button type="button" className="action-btn" disabled={!previous} onClick={() => previous && go(previous.book, previous.chapter)}
-          aria-label={previous ? `Capítulo anterior: ${label(previous)}` : 'Sem capítulo anterior'} title="Capítulo anterior">
+          aria-label={previous ? tr('Capítulo anterior: {0}', label(previous)) : tr('Sem capítulo anterior')} title={tr('Capítulo anterior')}>
           <Icon name="chevron-left" />
         </button>
-        <button type="button" className="bible-title-btn" onClick={() => setPicker(true)} aria-haspopup="dialog" aria-label={`${book.name} ${chapter}. Escolher outro livro ou capítulo`}>
+        <button type="button" className="bible-title-btn" onClick={() => setPicker(true)} aria-haspopup="dialog" aria-label={tr('{0} {1}. Escolher outro livro ou capítulo', book.name, chapter)}>
           <span className="bible-title-cat">{category.name}</span>
           <span className="bible-title">{book.name} {chapter} <Icon name="chevron-down" size={20} /></span>
         </button>
         <button type="button" className="action-btn" disabled={!next} onClick={() => next && go(next.book, next.chapter)}
-          aria-label={next ? `Próximo capítulo: ${label(next)}` : 'Sem próximo capítulo'} title="Próximo capítulo">
+          aria-label={next ? tr('Próximo capítulo: {0}', label(next)) : tr('Sem próximo capítulo')} title={tr('Próximo capítulo')}>
           <Icon name="chevron-right" />
         </button>
       </header>
 
-      <div className="bible-toolbar" role="toolbar" aria-label="Leitura">
+      <div className="bible-toolbar" role="toolbar" aria-label={tr('Leitura')}>
         {voiceState === 'idle' ? (
           <button type="button" className="bible-listen" disabled={!verses}
             onClick={() => verses && void listen(verses, selected.length ? Math.min(...selected) : 1)}>
-            <Icon name="headphones" size={20} /> Ouvir
+            <Icon name="headphones" size={20} /> {tr('Ouvir')}
           </button>
         ) : voiceState === 'preparing' ? (
           <button type="button" className="bible-listen is-busy" onClick={stop}>
-            <span uk-spinner="ratio: 0.6"></span> A preparar a voz…
+            <span uk-spinner="ratio: 0.6"></span> {tr('A preparar a voz…')}
           </button>
         ) : (
           <span className="bible-listen-group">
             <button type="button" className="bible-listen is-on" onClick={pauseOrResume}>
               <Icon name={voiceState === 'paused' ? 'play' : audioUrl.current ? 'pause' : 'stop'} size={20} />
-              {voiceState === 'paused' ? 'Continuar' : audioUrl.current ? 'Pausar' : 'Parar'}
+              {voiceState === 'paused' ? tr('Continuar') : audioUrl.current ? tr('Pausar') : tr('Parar')}
             </button>
             {audioUrl.current && (
-              <button type="button" className="action-btn" onClick={stop} aria-label="Parar a leitura" title="Parar">
+              <button type="button" className="action-btn" onClick={stop} aria-label={tr('Parar a leitura')} title={tr('Parar')}>
                 <Icon name="stop" size={18} />
               </button>
             )}
@@ -560,9 +561,9 @@ const Bible = () => {
         {ambientSupported && (
           <div className="bible-sound" ref={soundMenuRef}>
             <button type="button" className={`bible-tool${ambientOn !== 'off' ? ' is-on' : ''}`} aria-expanded={soundMenu}
-              onClick={() => setSoundMenu(open => !open)} title="Som de fundo">
+              onClick={() => setSoundMenu(open => !open)} title={tr('Som de fundo')}>
               <Icon name={ambientOn === 'calma' ? 'waves' : 'rain'} size={20} />
-              <span className={`bible-tool-label${ambientOn === 'off' ? ' is-optional' : ''}`}>{ambientOn !== 'off' ? ambientLabel : 'Som de fundo'}</span>
+              <span className={`bible-tool-label${ambientOn === 'off' ? ' is-optional' : ''}`}>{ambientOn !== 'off' ? ambientLabel : tr('Som de fundo')}</span>
             </button>
             {soundMenu && (
               <div className="bible-sound-menu" role="menu">
@@ -575,20 +576,20 @@ const Bible = () => {
                   </button>
                 ))}
                 <label className="bible-sound-volume">
-                  <span>Volume</span>
+                  <span>{tr('Volume')}</span>
                   <input type="range" min={0.05} max={1} step={0.05} value={ambientPrefs.volume}
-                    onChange={e => changeVolume(Number(e.target.value))} aria-label="Volume do som de fundo" />
+                    onChange={e => changeVolume(Number(e.target.value))} aria-label={tr('Volume do som de fundo')} />
                 </label>
               </div>
             )}
           </div>
         )}
 
-        <span className="bible-size" role="group" aria-label="Tamanho da letra">
-          <button type="button" className="action-btn" onClick={() => changeSize(-1)} disabled={textSize === TEXT_SIZES[0]} aria-label="Letra menor" title="Letra menor">
+        <span className="bible-size" role="group" aria-label={tr('Tamanho da letra')}>
+          <button type="button" className="action-btn" onClick={() => changeSize(-1)} disabled={textSize === TEXT_SIZES[0]} aria-label={tr('Letra menor')} title={tr('Letra menor')}>
             <Icon name="text-smaller" size={20} />
           </button>
-          <button type="button" className="action-btn" onClick={() => changeSize(1)} disabled={textSize === TEXT_SIZES[TEXT_SIZES.length - 1]} aria-label="Letra maior" title="Letra maior">
+          <button type="button" className="action-btn" onClick={() => changeSize(1)} disabled={textSize === TEXT_SIZES[TEXT_SIZES.length - 1]} aria-label={tr('Letra maior')} title={tr('Letra maior')}>
             <Icon name="text-bigger" size={20} />
           </button>
         </span>
@@ -597,10 +598,10 @@ const Bible = () => {
       <article className="bible-text" aria-labelledby="bible-heading" aria-busy={!verses && !error}>
         <h2 id="bible-heading" className="visually-hidden">{book.name} {chapter}</h2>
         {error ? (
-          <EmptyState icon="warning" title={error} text="Verifique a conexão com a internet."
-            action={<button type="button" className="uk-button uk-button-default" onClick={() => setAttempt(a => a + 1)}>Tentar de novo</button>} />
+          <EmptyState icon="warning" title={error} text={tr('Verifique a conexão com a internet.')}
+            action={<button type="button" className="uk-button uk-button-default" onClick={() => setAttempt(a => a + 1)}>{tr('Tentar de novo')}</button>} />
         ) : !verses ? (
-          <div className="loading-block" role="status" aria-label="Carregando o capítulo"><span uk-spinner="ratio: 1"></span></div>
+          <div className="loading-block" role="status" aria-label={tr('Carregando o capítulo')}><span uk-spinner="ratio: 1"></span></div>
         ) : (
           <>
             {chapter === 1 && <p className="bible-chapter-mark" aria-hidden="true">{book.name}</p>}
@@ -612,7 +613,7 @@ const Bible = () => {
                 return (
                   <React.Fragment key={v.verse}>
                     <span id={`v${v.verse}`} role="button" tabIndex={0} className={cls} aria-pressed={selected.includes(v.verse)}
-                      aria-label={`Versículo ${v.verse}${mark?.color ? `, grifado a ${mark.color}` : ''}${mark?.note ? ', com anotação' : ''}: ${v.text}`}
+                      aria-label={tr('Versículo {0}{1}{2}: {3}', v.verse, mark?.color ? `, grifado a ${mark.color}` : '', mark?.note ? tr(', com anotação') : '', v.text)}
                       onClick={() => toggle(v.verse)}
                       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(v.verse); } }}>
                       <sup className="bible-num" aria-hidden="true">{v.verse}</sup>
@@ -620,7 +621,7 @@ const Bible = () => {
                     </span>
                     {mark?.note && (
                       <button type="button" className="bible-note-dot" onClick={() => openNote(v.verse)}
-                        aria-label={`Ver a anotação do versículo ${v.verse}`} title={mark.note}>
+                        aria-label={tr('Ver a anotação do versículo {0}', v.verse)} title={mark.note}>
                         <Icon name="note" size={14} />
                       </button>
                     )}{' '}
@@ -631,7 +632,7 @@ const Bible = () => {
           </>
         )}
 
-        <nav className="bible-pager" aria-label="Capítulos">
+        <nav className="bible-pager" aria-label={tr('Capítulos')}>
           {previous ? (
             <button type="button" className="uk-button uk-button-default" onClick={() => go(previous.book, previous.chapter)}>
               <Icon name="chevron-left" size={18} /> {label(previous)}
@@ -645,41 +646,39 @@ const Bible = () => {
         </nav>
       </article>
       <p className="bible-note">
-        <a href="https://sites.google.com/site/biblialivre" target="_blank" rel="noreferrer">Bíblia Livre</a>, licença{' '}
-        <a href="https://creativecommons.org/licenses/by/3.0/br/" target="_blank" rel="noreferrer">Creative Commons Atribuição 3.0 Brasil</a>.
-        {' '}Grifos e anotações são só seus.
+        <a href="https://sites.google.com/site/biblialivre" target="_blank" rel="noreferrer">{tr('Bíblia Livre')}</a>{trx(', licença {0}. Grifos e anotações são só seus.', <a href="https://creativecommons.org/licenses/by/3.0/br/" target="_blank" rel="noreferrer">{tr('Creative Commons Atribuição 3.0 Brasil')}</a>)}
       </p>
 
       {selected.length > 0 && !noteFor && !story && (
-        <div className="bible-sheet" role="region" aria-label="Versículos escolhidos">
+        <div className="bible-sheet" role="region" aria-label={tr('Versículos escolhidos')}>
           <div className="bible-sheet-row">
             <span className="bible-actions-ref">{ref}</span>
-            <button type="button" className="action-btn" aria-label="Desmarcar versículos" onClick={() => setSelected([])}>
+            <button type="button" className="action-btn" aria-label={tr('Desmarcar versículos')} onClick={() => setSelected([])}>
               <Icon name="close" size={18} />
             </button>
           </div>
-          <div className="bible-sheet-row bible-colors" role="group" aria-label="Grifar">
+          <div className="bible-sheet-row bible-colors" role="group" aria-label={tr('Grifar')}>
             {HIGHLIGHTS.map(h => (
               <button key={h.id} type="button" className={`hl-swatch hl-${h.id}${selectedColor === h.id ? ' is-active' : ''}`}
-                aria-label={`Grifar a ${h.label.toLowerCase()}`} aria-pressed={selectedColor === h.id}
+                aria-label={tr('Grifar a {0}', h.label.toLowerCase())} aria-pressed={selectedColor === h.id}
                 onClick={() => void highlight(selectedColor === h.id ? null : h.id)} />
             ))}
             {selected.some(v => marks[v]?.color) && (
-              <button type="button" className="ghost-btn bible-unmark" onClick={() => void highlight(null)}>Tirar grifo</button>
+              <button type="button" className="ghost-btn bible-unmark" onClick={() => void highlight(null)}>{tr('Tirar grifo')}</button>
             )}
           </div>
           <div className="bible-sheet-row bible-sheet-actions">
             <button type="button" className="bible-sheet-btn" onClick={() => openNote(Math.min(...selected))}>
-              <Icon name="note" size={20} /> {marks[Math.min(...selected)]?.note ? 'Anotação' : 'Anotar'}
+              <Icon name="note" size={20} /> {marks[Math.min(...selected)]?.note ? tr('Anotação') : tr('Anotar')}
             </button>
             <button type="button" className="bible-sheet-btn is-story" onClick={() => setStory({ text: quoteText, ref })}>
-              <Icon name="sparkles" size={20} /> Story
+              <Icon name="sparkles" size={20} /> {tr('Story')}
             </button>
             <button type="button" className="bible-sheet-btn" onClick={() => { openComposer('post', quote); setSelected([]); }}>
-              <Icon name="send" size={20} /> No feed
+              <Icon name="send" size={20} /> {tr('No feed')}
             </button>
             <button type="button" className="bible-sheet-btn" onClick={() => void copy()}>
-              <Icon name="copy" size={20} /> Copiar
+              <Icon name="copy" size={20} /> {tr('Copiar')}
             </button>
           </div>
         </div>
@@ -691,38 +690,38 @@ const Bible = () => {
       )}
 
       {noteFor !== null && (
-        <Modal title={`Anotação · ${book.name} ${chapter}:${noteFor}`} onClose={() => setNoteFor(null)} onSubmit={saveNote}
+        <Modal title={tr('Anotação · {0} {1}:{2}', book.name, chapter, noteFor)} onClose={() => setNoteFor(null)} onSubmit={saveNote}
           footer={(
             <>
               {marks[noteFor]?.note && (
                 <button type="button" className="uk-button uk-button-default" disabled={savingNote}
-                  onClick={() => { setNoteText(''); }}>Limpar</button>
+                  onClick={() => { setNoteText(''); }}>{tr('Limpar')}</button>
               )}
               <button type="submit" className="uk-button uk-button-primary" disabled={savingNote}>
-                {savingNote ? 'A guardar…' : 'Guardar'}
+                {savingNote ? tr('A guardar…') : tr('Guardar')}
               </button>
             </>
           )}>
           <blockquote className="bible-note-verse">{verses?.find(v => v.verse === noteFor)?.text}</blockquote>
-          <label className="visually-hidden" htmlFor="bible-note-text">A sua anotação</label>
+          <label className="visually-hidden" htmlFor="bible-note-text">{tr('A sua anotação')}</label>
           <textarea id="bible-note-text" className="uk-textarea bible-note-input" rows={6} maxLength={2000} data-autofocus
-            placeholder="O que Deus falou com você neste versículo? Só você vê esta anotação."
+            placeholder={tr('O que Deus falou com você neste versículo? Só você vê esta anotação.')}
             value={noteText} onChange={e => setNoteText(e.target.value)} />
           <p className="bible-note-count">{noteText.length}/2000</p>
         </Modal>
       )}
 
       {story && (
-        <Modal title="Versículo para o story" onClose={closeStory} width={460}
+        <Modal title={tr('Versículo para o story')} onClose={closeStory} width={460}
           footer={(
             <button type="button" className="uk-button uk-button-primary" disabled={!storyImage} onClick={() => void shareStory()}>
-              <Icon name="share" size={18} /> Compartilhar
+              <Icon name="share" size={18} /> {tr('Compartilhar')}
             </button>
           )}>
           <div className="story-preview">
-            {storyImage ? <img src={storyImage.url} alt={`Imagem com ${story.ref}`} /> : <span uk-spinner="ratio: 1"></span>}
+            {storyImage ? <img src={storyImage.url} alt={tr('Imagem com {0}', story.ref)} /> : <span uk-spinner="ratio: 1"></span>}
           </div>
-          <div className="story-themes" role="radiogroup" aria-label="Fundo">
+          <div className="story-themes" role="radiogroup" aria-label={tr('Fundo')}>
             {STORY_THEMES.map(theme => (
               <button key={theme.id} type="button" role="radio" aria-checked={storyTheme.id === theme.id}
                 className={`story-theme${storyTheme.id === theme.id ? ' is-active' : ''}`}

@@ -7,6 +7,7 @@ import { PostCard, Post, PostReactions, EMPTY_REACTIONS } from '../components/Fe
 import { announcePoints } from '../components/Scoreboard';
 import Modal from '../components/Modal';
 import Icon from '../components/Icon';
+import { tr } from '../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
 
@@ -39,40 +40,40 @@ const PostPage = () => {
     try {
       if (hasReacted) await api.removeReaction(id, type);
       else { await api.reactToPost(id, type); announcePoints(); }
-    } catch (err: any) { patch(p => apply(p, hasReacted)); notify(err.message || 'Não foi possível reagir'); }
+    } catch (err: any) { patch(p => apply(p, hasReacted)); notify(err.message || tr('Não foi possível reagir')); }
   };
   const onComment = async (_: string, content: string) => {
     try {
       const res = await api.addComment(id, { content });
       if (res.success) patch(p => ({ ...p, comments: [...p.comments, res.data] }));
       return true;
-    } catch (err: any) { notify(err.message || 'Não foi possível comentar'); return false; }
+    } catch (err: any) { notify(err.message || tr('Não foi possível comentar')); return false; }
   };
   const onDeleteComment = async (_: string, commentId: string) => {
-    if (!confirm('Excluir este comentário?')) return;
+    if (!confirm(tr('Excluir este comentário?'))) return;
     try {
       await api.deleteComment(id, commentId);
       patch(p => ({ ...p, comments: p.comments.filter(c => c.id !== commentId) }));
-    } catch (err: any) { notify(err.message || 'Não foi possível excluir o comentário'); }
+    } catch (err: any) { notify(err.message || tr('Não foi possível excluir o comentário')); }
   };
   const onDelete = async () => {
-    if (!confirm('Excluir esta publicação?')) return;
-    try { await api.deletePost(id); notify('Publicação excluída', 'success'); navigate('/'); } catch (err: any) { notify(err.message || 'Não foi possível excluir'); }
+    if (!confirm(tr('Excluir esta publicação?'))) return;
+    try { await api.deletePost(id); notify(tr('Publicação excluída'), 'success'); navigate('/'); } catch (err: any) { notify(err.message || tr('Não foi possível excluir')); }
   };
   const onPin = async (_: string, isPinned: boolean) => {
-    try { await api.pinPost(id, !isPinned); patch(p => ({ ...p, isPinned: !isPinned })); } catch (err: any) { notify(err.message || 'Não foi possível concluir'); }
+    try { await api.pinPost(id, !isPinned); patch(p => ({ ...p, isPinned: !isPinned })); } catch (err: any) { notify(err.message || tr('Não foi possível concluir')); }
   };
   const onDonated = async (_: string, donated: boolean) => {
-    try { const res = await api.setDonated(id, donated); patch(p => ({ ...p, donatedAt: res.data.donatedAt })); } catch (err: any) { notify(err.message || 'Não foi possível concluir'); }
+    try { const res = await api.setDonated(id, donated); patch(p => ({ ...p, donatedAt: res.data.donatedAt })); } catch (err: any) { notify(err.message || tr('Não foi possível concluir')); }
   };
 
   return (
     <div className="page is-narrow">
       <button type="button" className="ghost-btn" style={{ paddingLeft: 0, marginBottom: '8px' }} onClick={() => navigate('/')}>
-        <Icon name="arrow-left" size={18} /> Voltar ao feed
+        <Icon name="arrow-left" size={18} /> {tr('Voltar ao feed')}
       </button>
       {missing ? (
-        <div className="card empty-state"><p>Esta publicação não existe mais.</p></div>
+        <div className="card empty-state"><p>{tr('Esta publicação não existe mais.')}</p></div>
       ) : !post ? (
         <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>
       ) : (
@@ -82,7 +83,7 @@ const PostPage = () => {
         </div>
       )}
       {viewer && (
-        <Modal title="Imagem da publicação" hideTitle variant="media" onClose={() => setViewer(null)}>
+        <Modal title={tr('Imagem da publicação')} hideTitle variant="media" onClose={() => setViewer(null)}>
           <img src={viewer} alt="" className="media-full" />
         </Modal>
       )}

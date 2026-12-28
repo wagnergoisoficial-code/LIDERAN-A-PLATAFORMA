@@ -8,6 +8,7 @@ import Icon from '../components/Icon';
 import { shake } from '../lib/motion';
 import { pendingCheckIn } from './CheckIn';
 import Modal from '../components/Modal';
+import { tr, trx } from '../lib/i18n';
 
 const Login = () => {
   const location = useLocation();
@@ -39,7 +40,7 @@ const Login = () => {
       const response = await api.login({ email, password });
       if (response.success) {
         login(response.data.user, response.data.token);
-        UIkit.notification({ message: 'Bem-vindo de volta!', status: 'success', pos: 'top-right' });
+        UIkit.notification({ message: tr('Bem-vindo de volta!'), status: 'success', pos: 'top-right' });
         // Veio do QR da chamada sem a conta aberta: volta para marcar a presença
         const pending = response.data.user.role === 'admin' ? null : pendingCheckIn();
         navigate(pending ? `/presenca/${pending.rollCallId}` : response.data.user.role === 'admin' ? '/admin' : '/');
@@ -47,7 +48,7 @@ const Login = () => {
     } catch (err: any) {
       shake(formRef.current);
       if (err.data?.code === 'ACCOUNT_RESTRICTED') setNotice(err.message);
-      else UIkit.notification({ message: err.message || 'Erro ao fazer login', status: 'danger', pos: 'top-right' });
+      else UIkit.notification({ message: err.message || tr('Erro ao fazer login'), status: 'danger', pos: 'top-right' });
     } finally {
       setLoading(false);
     }
@@ -55,9 +56,9 @@ const Login = () => {
 
   return (
     <AuthLayout
-      title="Entrar"
-      subtitle={<>Ainda não tem uma conta? <Link to="/register">Criar conta</Link></>}
-      cta={{ to: '/register', label: 'Criar sua comunidade' }}
+      title={tr('Entrar')}
+      subtitle={<>{trx('Ainda não tem uma conta? {0}', <Link to="/register">{tr('Criar conta')}</Link>)}</>}
+      cta={{ to: '/register', label: tr('Criar sua comunidade') }}
     >
       {notice && (
         <div className="error-note auth-notice" role="alert">
@@ -68,13 +69,13 @@ const Login = () => {
 
       <form onSubmit={handleLogin} ref={formRef}>
         <div className="auth-field">
-          <label className="auth-label" htmlFor="login-email">E-mail</label>
+          <label className="auth-label" htmlFor="login-email">{tr('E-mail')}</label>
           <input
             id="login-email"
             name="email"
             className="uk-input"
             type="email"
-            placeholder="Digite seu e-mail"
+            placeholder={tr('Digite seu e-mail')}
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -83,7 +84,7 @@ const Login = () => {
         </div>
 
         <div className="auth-field">
-          <label className="auth-label" htmlFor="login-password">Senha</label>
+          <label className="auth-label" htmlFor="login-password">{tr('Senha')}</label>
           <PasswordInput
             id="login-password"
             name="password"
@@ -91,23 +92,23 @@ const Login = () => {
             value={password}
             onChange={setPassword}
             visible={showPassword}
-            placeholder="Digite sua senha"
+            placeholder={tr('Digite sua senha')}
             onToggle={() => setShowPassword((visible) => !visible)}
           />
         </div>
 
-        <button type="button" className="auth-forgot" onClick={() => setForgot(true)}>Esqueci a senha</button>
+        <button type="button" className="auth-forgot" onClick={() => setForgot(true)}>{tr('Esqueci a senha')}</button>
 
         <button className="uk-button uk-button-primary auth-submit" type="submit" disabled={loading}>
-          {loading ? <><span uk-spinner="ratio: 0.5"></span> Entrando…</> : 'Entrar'}
+          {loading ? <><span uk-spinner="ratio: 0.5"></span> {tr('Entrando…')}</> : tr('Entrar')}
         </button>
       </form>
 
       {forgot && (
-        <Modal title="Esqueci a senha" onClose={() => setForgot(false)} width={420}>
-          <p style={{ marginTop: 0 }}>Peça ao seu líder (ou à secretaria da mocidade) um <strong>link para criar uma senha nova</strong>.</p>
-          <p>O líder gera o link no painel e manda no seu WhatsApp. Você abre, cria a senha nova e já pode entrar.</p>
-          <p className="muted" style={{ marginBottom: 0 }}>O link vale por 24 horas e só funciona uma vez.</p>
+        <Modal title={tr('Esqueci a senha')} onClose={() => setForgot(false)} width={420}>
+          <p style={{ marginTop: 0 }}>{trx('Peça ao seu líder (ou à secretaria da mocidade) um {0}.', <strong>{tr('link para criar uma senha nova')}</strong>)}</p>
+          <p>{tr('O líder gera o link no painel e manda no seu WhatsApp. Você abre, cria a senha nova e já pode entrar.')}</p>
+          <p className="muted" style={{ marginBottom: 0 }}>{tr('O link vale por 24 horas e só funciona uma vez.')}</p>
         </Modal>
       )}
     </AuthLayout>

@@ -4,8 +4,9 @@ import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../../components/Avatar';
 import EmptyState from '../../components/EmptyState';
+import { tr, trx } from '../../lib/i18n';
 
-const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const MONTHS = [tr('Janeiro'), tr('Fevereiro'), tr('Março'), tr('Abril'), tr('Maio'), tr('Junho'), tr('Julho'), tr('Agosto'), tr('Setembro'), tr('Outubro'), tr('Novembro'), tr('Dezembro')];
 const DAY = 24 * 60 * 60 * 1000;
 const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
@@ -38,11 +39,11 @@ const Birthdays = () => {
 
   return (
     <div>
-      <p className="form-hint" style={{ margin: '0 0 16px' }}>Na véspera de cada aniversário, o feed publica um aviso para a comunidade dar os parabéns.</p>
+      <p className="form-hint" style={{ margin: '0 0 16px' }}>{tr('Na véspera de cada aniversário, o feed publica um aviso para a comunidade dar os parabéns.')}</p>
       {members === null ? (
         <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>
       ) : people.length === 0 ? (
-        <div className="card"><EmptyState icon="cake" title="Ainda não há datas de nascimento" text="Complete os dados em Membros → Gerir → Editar dados." /></div>
+        <div className="card"><EmptyState icon="cake" title={tr('Ainda não há datas de nascimento')} text={tr('Complete os dados em Membros → Gerir → Editar dados.')} /></div>
       ) : months.map(key => {
         const group = people.filter(p => `${p.next.getFullYear()}-${p.next.getMonth()}` === key);
         return (
@@ -54,9 +55,9 @@ const Birthdays = () => {
                   <Avatar name={p.name} profileImage={p.profileImage} size={36} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span className="list-row-title"><span className="truncate">{p.name}</span></span>
-                    <span className="list-row-meta">Dia {p.next.getDate()} · faz {p.turns} anos</span>
+                    <span className="list-row-meta">{trx('Dia {0} · faz {1} anos', p.next.getDate(), p.turns)}</span>
                   </span>
-                  {p.days <= 1 && <span className="tag">{p.days === 0 ? 'Hoje' : 'Amanhã'}</span>}
+                  {p.days <= 1 && <span className="tag">{p.days === 0 ? tr('Hoje') : tr('Amanhã')}</span>}
                 </Link>
               ))}
             </div>
@@ -66,8 +67,8 @@ const Birthdays = () => {
 
       {missing.length > 0 && (
         <section className="section" aria-labelledby="sem-data">
-          <h2 id="sem-data" className="list-label">Sem data de nascimento · {missing.length}</h2>
-          <p className="form-hint" style={{ marginTop: 0 }}>Cada pessoa pode indicar a data no feed, ou a secretaria completa em Membros → Gerir → Editar dados.</p>
+          <h2 id="sem-data" className="list-label">{tr('Sem data de nascimento · {0}', missing.length)}</h2>
+          <p className="form-hint" style={{ marginTop: 0 }}>{tr('Cada pessoa pode indicar a data no feed, ou a secretaria completa em Membros → Gerir → Editar dados.')}</p>
           <div className="card">
             {missing.map(m => (
               <Link key={m.id} to={`/profile/${m.id}`} className="list-row">

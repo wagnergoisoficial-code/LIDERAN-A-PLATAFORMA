@@ -8,6 +8,7 @@ import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
 import { announcePoints } from './Scoreboard';
+import { tr, trx } from '../lib/i18n';
 
 interface Member { id: string; name: string; profileImage?: string | null; status?: string }
 
@@ -63,7 +64,7 @@ export const PropheticDialog: React.FC<{ onClose: () => void }> = ({ onClose }) 
       setSent({ conversationId: res.data.conversationId, name: to.name.split(' ')[0] });
       announcePoints();
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível enviar', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível enviar'), status: 'danger', pos: 'top-right' });
     } finally {
       setSending(false);
     }
@@ -71,14 +72,14 @@ export const PropheticDialog: React.FC<{ onClose: () => void }> = ({ onClose }) 
 
   if (sent) {
     return (
-      <Modal title="Palavra profética" onClose={onClose} width={480}>
+      <Modal title={tr('Palavra profética')} onClose={onClose} width={480}>
         <div className="prophetic-sent">
           <span className="prophetic-sent-icon" aria-hidden="true"><Icon name="sparkles" size={30} /></span>
-          <h3>Palavra enviada para {sent.name}!</h3>
-          <p className="muted">Chegou direto no PV dela, com um aviso no celular.</p>
+          <h3>{tr('Palavra enviada para {0}!', sent.name)}</h3>
+          <p className="muted">{tr('Chegou direto no PV dela, com um aviso no celular.')}</p>
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={onClose}>Fechar</button>
-            <button type="button" className="form-btn primary" onClick={() => { onClose(); navigate(`/messages?c=${sent.conversationId}`); }}>Abrir a conversa</button>
+            <button type="button" className="form-btn" onClick={onClose}>{tr('Fechar')}</button>
+            <button type="button" className="form-btn primary" onClick={() => { onClose(); navigate(`/messages?c=${sent.conversationId}`); }}>{tr('Abrir a conversa')}</button>
           </div>
         </div>
       </Modal>
@@ -86,13 +87,13 @@ export const PropheticDialog: React.FC<{ onClose: () => void }> = ({ onClose }) 
   }
 
   return (
-    <Modal title="Palavra profética" onClose={onClose} width={520} onSubmit={send}>
+    <Modal title={tr('Palavra profética')} onClose={onClose} width={520} onSubmit={send}>
       {!to ? (
         <>
-          <label className="form-label" htmlFor="pro-search">Para quem é a palavra?</label>
-          <input id="pro-search" className="form-input" placeholder="Procurar pelo nome" value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" />
-          <div className="prophetic-people" role="listbox" aria-label="Pessoas da comunidade">
-            {members === null ? <span uk-spinner="ratio: 0.7"></span> : shown.length === 0 ? <p className="muted">Ninguém com esse nome.</p> : shown.map(m => (
+          <label className="form-label" htmlFor="pro-search">{tr('Para quem é a palavra?')}</label>
+          <input id="pro-search" className="form-input" placeholder={tr('Procurar pelo nome')} value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" />
+          <div className="prophetic-people" role="listbox" aria-label={tr('Pessoas da comunidade')}>
+            {members === null ? <span uk-spinner="ratio: 0.7"></span> : shown.length === 0 ? <p className="muted">{tr('Ninguém com esse nome.')}</p> : shown.map(m => (
               <button key={m.id} type="button" role="option" aria-selected={false} className="prophetic-person" onClick={() => setTo(m)}>
                 <Avatar name={m.name} profileImage={m.profileImage} size={36} /> <span className="truncate">{m.name}</span>
               </button>
@@ -103,35 +104,35 @@ export const PropheticDialog: React.FC<{ onClose: () => void }> = ({ onClose }) 
         <>
           <div className="prophetic-to">
             <Avatar name={to.name} profileImage={to.profileImage} size={40} />
-            <span><span className="muted" style={{ fontSize: '13px' }}>Para</span><strong>{to.name}</strong></span>
-            <button type="button" className="link-btn" onClick={() => setTo(null)}>Trocar</button>
+            <span><span className="muted" style={{ fontSize: '13px' }}>{tr('Para')}</span><strong>{to.name}</strong></span>
+            <button type="button" className="link-btn" onClick={() => setTo(null)}>{tr('Trocar')}</button>
           </div>
-          <label className="form-label" htmlFor="pro-text">A palavra que você sentiu no coração</label>
+          <label className="form-label" htmlFor="pro-text">{tr('A palavra que você sentiu no coração')}</label>
           <textarea id="pro-text" className="form-input" rows={5} maxLength={1000} required value={content} onChange={e => setContent(e.target.value)}
-            placeholder="Escreva com carinho e respeito." />
+            placeholder={tr('Escreva com carinho e respeito.')} />
           <label className="prophetic-verse-toggle">
-            <input type="checkbox" checked={withVerse} onChange={e => setWithVerse(e.target.checked)} /> Juntar um versículo
+            <input type="checkbox" checked={withVerse} onChange={e => setWithVerse(e.target.checked)} /> {tr('Juntar um versículo')}
           </label>
           {withVerse && (
             <div className="prophetic-verse">
-              <select className="form-input" aria-label="Livro" value={book} onChange={e => { setBook(e.target.value); setChapter(1); setVerse(1); }}>
+              <select className="form-input" aria-label={tr('Livro')} value={book} onChange={e => { setBook(e.target.value); setChapter(1); setVerse(1); }}>
                 {BIBLE_BOOKS.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
               {/* Listas em vez de caixas de número: no celular a caixa voltava para 1 e somava os dígitos (1 → 13 → 5). */}
-              <select className="form-input" aria-label="Capítulo" value={chapter} onChange={e => { setChapter(Number(e.target.value)); setVerse(1); }}>
-                {Array.from({ length: bookInfo.chapters }, (_, i) => <option key={i + 1} value={i + 1}>Cap. {i + 1}</option>)}
+              <select className="form-input" aria-label={tr('Capítulo')} value={chapter} onChange={e => { setChapter(Number(e.target.value)); setVerse(1); }}>
+                {Array.from({ length: bookInfo.chapters }, (_, i) => <option key={i + 1} value={i + 1}>{tr('Cap. {0}', i + 1)}</option>)}
               </select>
-              <select className="form-input" aria-label="Versículo" value={verse} disabled={!verses?.length} onChange={e => setVerse(Number(e.target.value))}>
-                {(verses?.length ? verses.map(v => v.verse) : [verse]).map(n => <option key={n} value={n}>Vers. {n}</option>)}
+              <select className="form-input" aria-label={tr('Versículo')} value={verse} disabled={!verses?.length} onChange={e => setVerse(Number(e.target.value))}>
+                {(verses?.length ? verses.map(v => v.verse) : [verse]).map(n => <option key={n} value={n}>{trx('Vers. {0}', n)}</option>)}
               </select>
-              <p className="prophetic-verse-text">{verses === null ? 'Carregando…' : verseText ? <>“{verseText}” <strong>{bookInfo.name} {chapter}:{verse}</strong></> : 'Versículo não encontrado.'}</p>
+              <p className="prophetic-verse-text">{verses === null ? tr('Carregando…') : verseText ? <>“{verseText}” <strong>{bookInfo.name} {chapter}:{verse}</strong></> : tr('Versículo não encontrado.')}</p>
             </div>
           )}
-          <p className="form-hint">Vai direto no PV. Conversas com menores ficam guardadas e a liderança pode vê-las.</p>
+          <p className="form-hint">{tr('Vai direto no PV. Conversas com menores ficam guardadas e a liderança pode vê-las.')}</p>
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={onClose}>Cancelar</button>
+            <button type="button" className="form-btn" onClick={onClose}>{tr('Cancelar')}</button>
             <button type="submit" className="form-btn primary" disabled={sending || content.trim().length < 3 || (withVerse && !verseText)}>
-              {sending ? 'Enviando…' : 'Enviar a palavra'}
+              {sending ? tr('Enviando…') : tr('Enviar a palavra')}
             </button>
           </div>
         </>
@@ -148,8 +149,8 @@ export const PropheticButton: React.FC = () => {
       <button type="button" className="prophetic-btn" onClick={() => setOpen(true)}>
         <span className="prophetic-btn-icon" aria-hidden="true"><Icon name="sparkles" size={24} /></span>
         <span className="prophetic-btn-text">
-          <strong>Palavra profética</strong>
-          <span>Sentiu no coração? Envie uma palavra para alguém</span>
+          <strong>{tr('Palavra profética')}</strong>
+          <span>{tr('Sentiu no coração? Envie uma palavra para alguém')}</span>
         </span>
         <Icon name="send" size={20} />
       </button>
@@ -161,7 +162,7 @@ export const PropheticButton: React.FC = () => {
 /** No PV: a mensagem da palavra profética com o visual especial. */
 export const PropheticBubble: React.FC<{ content: string; verseRef?: string | null; verseText?: string | null; from: string; mine: boolean }> = ({ content, verseRef, verseText, from, mine }) => (
   <div className={`prophetic-bubble${mine ? ' is-mine' : ''}`}>
-    <span className="prophetic-bubble-tag"><Icon name="sparkles" size={14} /> Palavra profética{mine ? '' : ` de ${from.split(' ')[0]}`}</span>
+    <span className="prophetic-bubble-tag"><Icon name="sparkles" size={14} /> {tr('Palavra profética{0}', mine ? '' : tr(' de {0}', from.split(' ')[0]))}</span>
     <p className="prophetic-bubble-text">{content}</p>
     {verseRef && (
       <p className="prophetic-bubble-verse">“{verseText}” <strong>{verseRef}</strong></p>

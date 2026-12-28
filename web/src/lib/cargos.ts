@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 export type Cargo = 'secretario' | 'tesoureiro' | 'regente' | 'auxiliar' | 'vice_lider' | 'vertice' | 'ester';
 export type Area = 'lideranca' | Exclude<Cargo, 'vice_lider'>;
 
@@ -7,17 +8,17 @@ interface PanelUser { role?: string; cargo?: Cargo | null; cargos?: string[] | n
 export const panelsOf = (user?: PanelUser | null): string[] => (user?.cargos?.length ? user.cargos : user?.cargo ? [user.cargo] : []);
 
 export const CARGOS: { value: Cargo; label: string; area: string }[] = [
-  { value: 'secretario', label: 'Secretário(a)', area: 'Secretaria' },
-  { value: 'tesoureiro', label: 'Tesoureiro(a)', area: 'Tesouraria' },
-  { value: 'regente', label: 'Regente', area: 'Regência' },
+  { value: 'secretario', label: tr('Secretário(a)'), area: tr('Secretaria') },
+  { value: 'tesoureiro', label: 'Tesoureiro(a)', area: tr('Tesouraria') },
+  { value: 'regente', label: tr('Regente'), area: tr('Regência') },
   // Faz a chamada só da sua igreja (precisa de ter a igreja escolhida)
-  { value: 'auxiliar', label: 'Auxiliar da secretaria', area: 'Secretaria' },
+  { value: 'auxiliar', label: tr('Auxiliar da secretaria'), area: tr('Secretaria') },
   // Entra na secretaria, tesouraria e regência; cargos e comunidade ficam com o líder
-  { value: 'vice_lider', label: 'Vice-líder', area: 'Vice-liderança' },
+  { value: 'vice_lider', label: tr('Vice-líder'), area: tr('Vice-liderança') },
   // Conselho jovem: ideias, devocionais e o post especial do feed
-  { value: 'vertice', label: 'Vértice', area: 'Vértice' },
+  { value: 'vertice', label: tr('Vértice'), area: tr('Vértice') },
   // Projeto das meninas: posta no feed em nome do projeto
-  { value: 'ester', label: 'Projeto Ester', area: 'Projeto Ester' },
+  { value: 'ester', label: tr('Projeto Ester'), area: tr('Projeto Ester') },
 ];
 
 // Vice-líder: os painéis dos setores, menos a liderança
@@ -38,11 +39,11 @@ export const canOpen = (user: PanelUser | null | undefined, area: Area) => {
 
 export const hasPanel = (user?: PanelUser | null) => isLeader(user) || !!(panelsOf(user).length && user?.churchId);
 
-const ONE_PANEL: Record<string, string> = { vice_lider: 'Painel do vice-líder', vertice: 'Painel do Vértice', ester: 'Painel do Projeto Ester' };
+const ONE_PANEL: Record<string, string> = { vice_lider: tr('Painel do vice-líder'), vertice: tr('Painel do Vértice'), ester: tr('Painel do Projeto Ester') };
 export const panelLabel = (user?: PanelUser | null) => {
-  if (isLeader(user)) return 'Painel do líder';
+  if (isLeader(user)) return tr('Painel do líder');
   const mine = panelsOf(user);
-  if (mine.length > 1) return 'Meus painéis';
+  if (mine.length > 1) return tr('Meus painéis');
   const one = mine[0];
-  return ONE_PANEL[one] || `Painel da ${(CARGOS.find(c => c.value === one)?.area || '').toLowerCase()}`;
+  return ONE_PANEL[one] || tr('Painel da {0}', (CARGOS.find(c => c.value === one)?.area || '').toLowerCase());
 };

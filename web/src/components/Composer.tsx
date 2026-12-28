@@ -18,19 +18,20 @@ import Chips from './Chips';
 import { versesOfTheDay, quoteVerse, Verse } from '../lib/verses';
 import { SECTORS, Sector } from '../lib/sectors';
 import { LocalVideo, MAX_VIDEO_BYTES, formatDuration, putFile, readLocalVideo, videoTypeOf } from '../lib/videoUpload';
+import { tr, trx } from '../lib/i18n';
 
 // Tudo o que se publica vai para o feed
 type Kind = 'post' | 'video' | 'prayer' | 'donation' | 'devotional' | 'event' | 'poll';
 export type ComposerStart = Kind | 'photo';
 
 const KINDS: { value: Kind; label: string; leader?: boolean }[] = [
-  { value: 'post', label: 'Publicação' },
-  { value: 'video', label: 'Vídeo' },
-  { value: 'prayer', label: 'Oração' },
-  { value: 'donation', label: 'Doação' },
-  { value: 'devotional', label: 'Devocional', leader: true },
-  { value: 'event', label: 'Encontro', leader: true },
-  { value: 'poll', label: 'Enquete', leader: true },
+  { value: 'post', label: tr('Publicação') },
+  { value: 'video', label: tr('Vídeo') },
+  { value: 'prayer', label: tr('Oração') },
+  { value: 'donation', label: tr('Doação') },
+  { value: 'devotional', label: tr('Devocional'), leader: true },
+  { value: 'event', label: tr('Encontro'), leader: true },
+  { value: 'poll', label: tr('Enquete'), leader: true },
 ];
 
 interface Draft {
@@ -86,16 +87,16 @@ const writeDraft = (userId: string, draft: Draft) => {
   } catch { /* sem armazenamento: o rascunho dura até fechar */ }
 };
 
-const Optional = () => <span className="faint" style={{ fontWeight: 400 }}> (opcional)</span>;
+const Optional = () => <span className="faint" style={{ fontWeight: 400 }}> {tr('(opcional)')}</span>;
 
 // Círculos de cor (como no estado do WhatsApp); "Sem cor" deixa o texto normal
 const Swatches: React.FC<{ value: BackgroundKey; onChange: (key: BackgroundKey) => void }> = ({ value, onChange }) => (
-  <div className="swatches" role="group" aria-label="Cor de fundo">
-    <span className="swatches-label" aria-hidden="true">Cor</span>
-    <button type="button" aria-pressed={value === 'none'} aria-label="Sem cor" title="Sem cor"
+  <div className="swatches" role="group" aria-label={tr('Cor de fundo')}>
+    <span className="swatches-label" aria-hidden="true">{tr('Cor')}</span>
+    <button type="button" aria-pressed={value === 'none'} aria-label={tr('Sem cor')} title={tr('Sem cor')}
       className="swatch is-none" onClick={() => onChange('none')} />
     {BACKGROUNDS.map(b => (
-      <button key={b.key} type="button" aria-pressed={value === b.key} aria-label={`Fundo ${b.label.toLowerCase()}`} title={b.label}
+      <button key={b.key} type="button" aria-pressed={value === b.key} aria-label={tr('Fundo {0}', b.label.toLowerCase())} title={b.label}
         className="swatch" style={{ background: b.color }} onClick={() => onChange(b.key)} />
     ))}
   </div>
@@ -180,8 +181,8 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     setError(null);
     if (!file) return;
     const contentType = videoTypeOf(file);
-    if (!contentType) { setError('Este arquivo não é um vídeo que a Fourux aceita (MP4, MOV ou WebM).'); return; }
-    if (file.size > MAX_VIDEO_BYTES) { setError('O vídeo passa de 200 MB. Corte o vídeo ou envie para o YouTube e cole o link.'); return; }
+    if (!contentType) { setError(tr('Este arquivo não é um vídeo que a Fourux aceita (MP4, MOV ou WebM).')); return; }
+    if (file.size > MAX_VIDEO_BYTES) { setError(tr('O vídeo passa de 200 MB. Corte o vídeo ou envie para o YouTube e cole o link.')); return; }
     setLocalVideo(await readLocalVideo(file, contentType));
   };
   const videoCategories = (Object.keys(VIDEO_CATEGORIES) as VideoCategory[]).filter(c => c !== 'anuncio' || rights.announce);
@@ -211,19 +212,19 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     const el = textarea.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    el.style.height = tr('{0}px', el.scrollHeight);
   }, [draft.content, draft.kind]);
 
   const pickImage = (file?: File | null) => {
     if (!file) return;
-    if (!IMAGE_TYPES.includes(file.type)) return setError('Escolha uma imagem JPEG, PNG, GIF ou WebP.');
-    if (file.size > MAX_IMAGE) return setError('A imagem é muito grande: o máximo é 5 MB.');
+    if (!IMAGE_TYPES.includes(file.type)) return setError(tr('Escolha uma imagem JPEG, PNG, GIF ou WebP.'));
+    if (file.size > MAX_IMAGE) return setError(tr('A imagem é muito grande: o máximo é 5 MB.'));
     setError(null);
     setImage(file);
   };
 
   const useMyLocation = () => {
-    if (!navigator.geolocation) return setError('Este navegador não informa a localização.');
+    if (!navigator.geolocation) return setError(tr('Este navegador não informa a localização.'));
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       pos => {
@@ -231,7 +232,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         setLocating(false);
       },
       () => {
-        setError('Não foi possível obter a localização. Autorize o acesso no navegador.');
+        setError(tr('Não foi possível obter a localização. Autorize o acesso no navegador.'));
         setLocating(false);
       },
       { enableHighAccuracy: true, timeout: 15000 },
@@ -287,7 +288,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
           : image;
         const res = await api.createPost(data, photo || undefined);
         announceFeedChange('post', res.data);
-        finish(kind === 'donation' ? 'Doação publicada para todas as comunidades' : sectorInfo ? `Publicado no feed como ${sectorInfo.label}` : 'Publicado no feed');
+        finish(kind === 'donation' ? tr('Doação publicada para todas as comunidades') : sectorInfo ? tr('Publicado no feed como {0}', sectorInfo.label) : tr('Publicado no feed'));
       } else if (kind === 'video') {
         const common = { title: draft.title.trim(), category: videoCategory, description: draft.content.trim(), pin: rights.pin && draft.pin, ...(tagged.length && { tags: tagged.map(p => p.id) }) };
         let upload: { key: string; thumbnailKey: string | null; portrait: boolean } | undefined;
@@ -304,20 +305,20 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         }
         const res = await api.createVideo(upload ? { ...common, upload } : { ...common, url: draft.url.trim() });
         announceFeedChange('video', res.data);
-        finish(res.data?.status !== 'approved' ? 'Vídeo enviado: aparece no feed depois da aprovação do líder'
-          : rights.announce ? 'Vídeo publicado. A mocidade recebe aviso no celular.' : 'Vídeo publicado');
+        finish(res.data?.status !== 'approved' ? tr('Vídeo enviado: aparece no feed depois da aprovação do líder')
+          : rights.announce ? tr('Vídeo publicado. A mocidade recebe aviso no celular.') : tr('Vídeo publicado'));
       } else if (kind === 'prayer') {
         const res = await api.createPrayerRequest({ title: draft.title.trim(), content: draft.content.trim(), background: draft.background, anonymous: !!draft.anonymous });
         announceFeedChange('prayer', res.data);
-        finish('Pedido de oração publicado');
+        finish(tr('Pedido de oração publicado'));
       } else if (kind === 'devotional') {
         await api.createDevotional({ title: draft.title.trim(), verse: draft.verse.trim(), content: draft.content.trim() });
         announceFeedChange('devotional');
-        finish('Devocional publicado');
+        finish(tr('Devocional publicado'));
       } else if (kind === 'event') {
         const res = await api.createEvent(eventPayload(draft.event));
         announceFeedChange('event', res.data);
-        finish('Encontro publicado');
+        finish(tr('Encontro publicado'));
       } else {
         const res = await api.createPoll({
           question: draft.question.trim(),
@@ -325,11 +326,11 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
           expiresAt: draft.expiresAt ? new Date(`${draft.expiresAt}T23:59:59`).toISOString() : null,
         });
         announceFeedChange('poll', res.data);
-        finish('Enquete publicada');
+        finish(tr('Enquete publicada'));
       }
     } catch (err: any) {
       // O rascunho fica como estava, para tentar de novo
-      setError(err.message || 'Não foi possível publicar. Tente de novo.');
+      setError(err.message || tr('Não foi possível publicar. Tente de novo.'));
     } finally {
       setSaving(false);
       setUploadPct(null);
@@ -338,10 +339,10 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
 
   const everyone = kind === 'donation' || kind === 'video';
   const visibility = kind === 'video' && rights.direct
-    ? (rights.announce ? 'Todas as comunidades veem. A mocidade recebe aviso no celular.' : 'Todas as comunidades veem, na hora.')
+    ? (rights.announce ? tr('Todas as comunidades veem. A mocidade recebe aviso no celular.') : tr('Todas as comunidades veem, na hora.'))
     : kind === 'video'
-    ? 'Depois da aprovação do líder, todas as comunidades veem'
-    : everyone ? 'Todas as comunidades veem' : `Visível para ${community?.name || 'sua comunidade'}`;
+    ? tr('Depois da aprovação do líder, todas as comunidades veem')
+    : everyone ? tr('Todas as comunidades veem') : tr('Visível para {0}', community?.name || tr('sua comunidade'));
 
   const textField = (label: string, placeholder: string, color: string | null = null) => (
     <>
@@ -369,16 +370,16 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     <form className="composer" onSubmit={submit} noValidate>
       <div className="composer-camera">
         <input ref={cameraPhoto} type="file" accept="image/*" capture="environment" hidden onChange={e => { shotPhoto(e.target.files?.[0]); e.target.value = ''; }} />
-        <button type="button" className="composer-camera-btn" onClick={() => cameraPhoto.current?.click()}><Icon name="camera" size={20} /> Tirar foto</button>
+        <button type="button" className="composer-camera-btn" onClick={() => cameraPhoto.current?.click()}><Icon name="camera" size={20} /> {tr('Tirar foto')}</button>
         {canVideo && (
           <>
             <input ref={cameraVideo} type="file" accept="video/*" capture="environment" hidden onChange={e => { shotVideo(e.target.files?.[0]); e.target.value = ''; }} />
-            <button type="button" className="composer-camera-btn" onClick={() => cameraVideo.current?.click()}><Icon name="videos" size={20} /> Gravar vídeo</button>
+            <button type="button" className="composer-camera-btn" onClick={() => cameraVideo.current?.click()}><Icon name="videos" size={20} /> {tr('Gravar vídeo')}</button>
           </>
         )}
       </div>
       {!sector && (
-        <div className="guardian-mode" role="radiogroup" aria-label="O que quer publicar">
+        <div className="guardian-mode" role="radiogroup" aria-label={tr('O que quer publicar')}>
           {kinds.map(k => (
             <label key={k.value} className={kind === k.value ? 'is-selected' : ''}>
               <input type="radio" name="composer-kind" value={k.value} checked={kind === k.value} onChange={() => set({ kind: k.value })} />
@@ -394,18 +395,18 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         ) : <Avatar name={user?.name || ''} profileImage={user?.profileImage} size={40} />}
         <span>
           {sectorInfo ? sectorInfo.label : user?.name}
-          <span className="composer-author-note" style={{ display: 'block' }}>{sectorInfo ? `Postado por ${user?.name} · ${visibility}` : visibility}</span>
+          <span className="composer-author-note" style={{ display: 'block' }}>{sectorInfo ? tr('Postado por {0} · {1}', user?.name, visibility) : visibility}</span>
         </span>
       </div>
 
       {kind === 'post' && (
         <>
-          {textField('Texto da publicação', 'O que você quer compartilhar?', postColor)}
+          {textField(tr('Texto da publicação'), tr('O que você quer compartilhar?'), postColor)}
           {verses.length > 0 && (
             <div className="composer-verses">
-              <p className="composer-verses-title">Versículos de hoje</p>
+              <p className="composer-verses-title">{tr('Versículos de hoje')}</p>
               <Chips
-                label="Versículos de hoje: toque para colar na publicação"
+                label={tr('Versículos de hoje: toque para colar na publicação')}
                 items={verses.map(v => ({
                   key: v[0],
                   title: v[1],
@@ -420,47 +421,47 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
             </div>
           )}
           {!image && <Swatches value={draft.background} onChange={background => set({ background })} />}
-          {tooLongForColor && <p className="form-hint" style={{ margin: 0 }}>Textos com mais de {MAX_COLORED} caracteres aparecem sem cor.</p>}
+          {tooLongForColor && <p className="form-hint" style={{ margin: 0 }}>{trx('Textos com mais de {0} caracteres aparecem sem cor.', MAX_COLORED)}</p>}
         </>
       )}
 
-      {kind === 'donation' && textField('O que está doando', 'O que você está doando? Ex.: sofá de 3 lugares em bom estado.')}
+      {kind === 'donation' && textField(tr('O que está doando'), tr('O que você está doando? Ex.: sofá de 3 lugares em bom estado.'))}
 
       {kind === 'prayer' && (
         <>
           <div>
-            <label className={prayerColor ? 'visually-hidden' : 'form-label'} htmlFor="composer-title">Pedido de oração</label>
+            <label className={prayerColor ? 'visually-hidden' : 'form-label'} htmlFor="composer-title">{tr('Pedido de oração')}</label>
             {prayerColor ? (
               <textarea id="composer-title" className="composer-title-colored" maxLength={120} rows={3} aria-required="true"
-                placeholder="Pelo que você quer oração?" data-autofocus style={{ background: prayerColor }}
+                placeholder={tr('Pelo que você quer oração?')} data-autofocus style={{ background: prayerColor }}
                 value={draft.title} onChange={e => set({ title: e.target.value.replace(/\n/g, ' ') })} />
             ) : (
-              <input id="composer-title" className="form-input" maxLength={120} placeholder="Ex.: Entrevista de emprego" aria-required="true"
+              <input id="composer-title" className="form-input" maxLength={120} placeholder={tr('Ex.: Entrevista de emprego')} aria-required="true"
                 data-autofocus value={draft.title} onChange={e => set({ title: e.target.value })} />
             )}
           </div>
           <Swatches value={draft.background} onChange={background => set({ background })} />
           <div>
-            <label className="form-label" htmlFor="composer-text">Conte um pouco mais</label>
+            <label className="form-label" htmlFor="composer-text">{tr('Conte um pouco mais')}</label>
             <textarea id="composer-text" className="form-input" rows={4} maxLength={2000} aria-required="true"
-              placeholder="A comunidade vai orar por você" value={draft.content} onChange={e => set({ content: e.target.value })} />
+              placeholder={tr('A comunidade vai orar por você')} value={draft.content} onChange={e => set({ content: e.target.value })} />
           </div>
           <label className="anon-toggle">
             <input type="checkbox" checked={!!draft.anonymous} onChange={e => set({ anonymous: e.target.checked })} />
             <span>
-              <strong>Pedir sem mostrar meu nome</strong>
-              <span className="form-hint">{draft.anonymous ? 'A comunidade ora sem saber quem pediu. Só a liderança vê o seu nome.' : 'Seu nome aparece no pedido.'}</span>
+              <strong>{tr('Pedir sem mostrar meu nome')}</strong>
+              <span className="form-hint">{draft.anonymous ? tr('A comunidade ora sem saber quem pediu. Só a liderança vê o seu nome.') : tr('Seu nome aparece no pedido.')}</span>
             </span>
           </label>
         </>
       )}
 
       {kind === 'video' && rights.upload && (
-        <div className="video-source" role="tablist" aria-label="De onde vem o vídeo">
+        <div className="video-source" role="tablist" aria-label={tr('De onde vem o vídeo')}>
           <button type="button" role="tab" aria-selected={videoSource === 'phone'} className={videoSource === 'phone' ? 'is-active' : ''}
-            onClick={() => { setVideoSource('phone'); setError(null); }}><Icon name="camera" size={16} /> Do celular</button>
+            onClick={() => { setVideoSource('phone'); setError(null); }}><Icon name="camera" size={16} /> {tr('Do celular')}</button>
           <button type="button" role="tab" aria-selected={videoSource === 'link'} className={videoSource === 'link' ? 'is-active' : ''}
-            onClick={() => { setVideoSource('link'); setError(null); }}><Icon name="link" size={16} /> Link do YouTube</button>
+            onClick={() => { setVideoSource('link'); setError(null); }}><Icon name="link" size={16} /> {tr('Link do YouTube')}</button>
         </div>
       )}
 
@@ -468,24 +469,24 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         localVideo ? (
           <div>
             <div className={`video-local${localVideo.portrait ? ' is-portrait' : ''}`}>
-              <video src={localVideo.url} controls playsInline preload="metadata" aria-label="Vídeo escolhido" />
+              <video src={localVideo.url} controls playsInline preload="metadata" aria-label={tr('Vídeo escolhido')} />
             </div>
             <div className="video-local-bar">
-              <span>{(localVideo.file.size / 1024 / 1024).toFixed(1)} MB{localVideo.duration ? ` · ${formatDuration(localVideo.duration)}` : ''}</span>
-              {uploadPct === null && <button type="button" className="link-btn" onClick={() => setLocalVideo(null)}>Trocar vídeo</button>}
+              <span>{tr('{0} MB{1}', (localVideo.file.size / 1024 / 1024).toFixed(1), localVideo.duration ? ` · ${formatDuration(localVideo.duration)}` : '')}</span>
+              {uploadPct === null && <button type="button" className="link-btn" onClick={() => setLocalVideo(null)}>{tr('Trocar vídeo')}</button>}
             </div>
             {uploadPct !== null && (
-              <div role="progressbar" aria-label="Envio do vídeo" aria-valuenow={uploadPct} aria-valuemin={0} aria-valuemax={100}>
+              <div role="progressbar" aria-label={tr('Envio do vídeo')} aria-valuenow={uploadPct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="video-progress"><span style={{ width: `${uploadPct}%` }} /></div>
-                <p className="form-hint">{uploadPct < 100 ? `Enviando o vídeo… ${uploadPct}%. Não feche esta tela.` : 'Vídeo enviado. Publicando…'}</p>
+                <p className="form-hint">{uploadPct < 100 ? tr('Enviando o vídeo… {0}%. Não feche esta tela.', uploadPct) : tr('Vídeo enviado. Publicando…')}</p>
               </div>
             )}
           </div>
         ) : (
           <label className="video-pick">
             <input type="file" accept="video/*" onChange={e => { pickVideo(e.target.files?.[0]); e.target.value = ''; }} />
-            <Icon name="upload" size={20} /> Escolher vídeo da galeria
-            <span className="visually-hidden">Até 200 MB</span>
+            <Icon name="upload" size={20} /> {tr('Escolher vídeo da galeria')}
+            <span className="visually-hidden">{tr('Até 200 MB')}</span>
           </label>
         )
       )}
@@ -493,24 +494,24 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
       {kind === 'video' && (
         <>
           {!fromPhone && <div>
-            <label className="form-label" htmlFor="composer-url">Link do YouTube</label>
-            <input id="composer-url" className="form-input" type="url" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" aria-required="true"
+            <label className="form-label" htmlFor="composer-url">{tr('Link do YouTube')}</label>
+            <input id="composer-url" className="form-input" type="url" inputMode="url" placeholder={tr('https://www.youtube.com/watch?v=…')} aria-required="true"
               data-autofocus value={draft.url} onChange={e => set({ url: e.target.value })} />
             <p className="form-hint">
-              {draft.url && !videoId ? 'Este link não é de um vídeo do YouTube.'
-                : rights.direct ? 'Cole o link de um vídeo ou Shorts do YouTube. Ele toca dentro da Fourux.'
-                : 'Filmou um culto ou um louvor? Envie para o YouTube e cole aqui o link.'}
+              {draft.url && !videoId ? tr('Este link não é de um vídeo do YouTube.')
+                : rights.direct ? tr('Cole o link de um vídeo ou Shorts do YouTube. Ele toca dentro da Fourux.')
+                : tr('Filmou um culto ou um louvor? Envie para o YouTube e cole aqui o link.')}
             </p>
           </div>}
-          {videoId && <span className="video-thumb"><img src={youtubeThumbnail(videoId)} alt="Capa do vídeo" /></span>}
+          {videoId && <span className="video-thumb"><img src={youtubeThumbnail(videoId)} alt={tr('Capa do vídeo')} /></span>}
           <div className="form-grid">
             <div>
-              <label className="form-label" htmlFor="composer-title">Título</label>
-              <input id="composer-title" className="form-input" maxLength={120} placeholder={rights.direct ? 'Ex.: Aviso do retiro' : 'Ex.: Culto de domingo'} aria-required="true"
+              <label className="form-label" htmlFor="composer-title">{tr('Título')}</label>
+              <input id="composer-title" className="form-input" maxLength={120} placeholder={rights.direct ? tr('Ex.: Aviso do retiro') : tr('Ex.: Culto de domingo')} aria-required="true"
                 value={draft.title} onChange={e => set({ title: e.target.value })} />
             </div>
             <div>
-              <label className="form-label" htmlFor="composer-category">Categoria</label>
+              <label className="form-label" htmlFor="composer-category">{tr('Categoria')}</label>
               <select id="composer-category" className="uk-select" value={videoCategory} onChange={e => set({ category: e.target.value as VideoCategory })}>
                 {videoCategories.map(c => <option key={c} value={c}>{VIDEO_CATEGORIES[c]}</option>)}
               </select>
@@ -520,13 +521,13 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
             <label className="anon-toggle">
               <input type="checkbox" checked={!!draft.pin} onChange={e => set({ pin: e.target.checked })} />
               <span>
-                <strong>Fixar no topo do feed</strong>
-                <span className="form-hint">{draft.pin ? 'Fica no topo da sua comunidade até a liderança tirar.' : 'Para anúncio importante.'}</span>
+                <strong>{tr('Fixar no topo do feed')}</strong>
+                <span className="form-hint">{draft.pin ? tr('Fica no topo da sua comunidade até a liderança tirar.') : tr('Para anúncio importante.')}</span>
               </span>
             </label>
           )}
           <div>
-            <label className="form-label" htmlFor="composer-text">Descrição<Optional /></label>
+            <label className="form-label" htmlFor="composer-text">{tr('Descrição')}<Optional /></label>
             <textarea id="composer-text" className="form-input" rows={2} maxLength={1000} value={draft.content} onChange={e => set({ content: e.target.value })} />
           </div>
         </>
@@ -536,21 +537,21 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         <>
           <div className="form-grid">
             <div>
-              <label className="form-label" htmlFor="composer-title">Título</label>
-              <input id="composer-title" className="form-input" maxLength={120} placeholder="Ex.: Fé em ação" aria-required="true"
+              <label className="form-label" htmlFor="composer-title">{tr('Título')}</label>
+              <input id="composer-title" className="form-input" maxLength={120} placeholder={tr('Ex.: Fé em ação')} aria-required="true"
                 data-autofocus value={draft.title} onChange={e => set({ title: e.target.value })} />
             </div>
             <div>
-              <label className="form-label" htmlFor="composer-verse">Versículo</label>
-              <input id="composer-verse" className="form-input" maxLength={200} placeholder="Ex.: João 3:16" aria-required="true"
+              <label className="form-label" htmlFor="composer-verse">{tr('Versículo')}</label>
+              <input id="composer-verse" className="form-input" maxLength={200} placeholder={tr('Ex.: João 3:16')} aria-required="true"
                 value={draft.verse} onChange={e => set({ verse: e.target.value })} />
             </div>
           </div>
           <div>
-            <label className="form-label" htmlFor="composer-text">Reflexão</label>
+            <label className="form-label" htmlFor="composer-text">{tr('Reflexão')}</label>
             <textarea id="composer-text" className="form-input" rows={6} maxLength={MAX_CONTENT} aria-required="true"
-              placeholder="Escreva a reflexão de hoje…" value={draft.content} onChange={e => set({ content: e.target.value })} />
-            <p className="form-hint">Fica no topo do feed durante 24 horas.</p>
+              placeholder={tr('Escreva a reflexão de hoje…')} value={draft.content} onChange={e => set({ content: e.target.value })} />
+            <p className="form-hint">{tr('Fica no topo do feed durante 24 horas.')}</p>
           </div>
         </>
       )}
@@ -562,19 +563,19 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
       {kind === 'poll' && (
         <div className="form-stack">
           <div>
-            <label className="form-label" htmlFor="poll-question">Pergunta</label>
-            <input id="poll-question" className="form-input" data-autofocus aria-required="true" maxLength={200} placeholder="Ex.: Qual o melhor dia para o ensaio?"
+            <label className="form-label" htmlFor="poll-question">{tr('Pergunta')}</label>
+            <input id="poll-question" className="form-input" data-autofocus aria-required="true" maxLength={200} placeholder={tr('Ex.: Qual o melhor dia para o ensaio?')}
               value={draft.question} onChange={e => set({ question: e.target.value })} />
           </div>
           <fieldset style={{ margin: 0, padding: 0, border: 0 }}>
-            <legend className="form-label">Opções</legend>
+            <legend className="form-label">{tr('Opções')}</legend>
             <div className="composer-poll-options">
               {draft.options.map((option, i) => (
                 <div key={i} className="composer-poll-option">
-                  <input className="form-input" maxLength={100} placeholder={`Opção ${i + 1}`} aria-label={`Opção ${i + 1}`}
+                  <input className="form-input" maxLength={100} placeholder={tr('Opção {0}', i + 1)} aria-label={tr('Opção {0}', i + 1)}
                     value={option} onChange={e => set({ options: draft.options.map((o, idx) => (idx === i ? e.target.value : o)) })} />
                   {draft.options.length > 2 && (
-                    <button type="button" className="action-btn" aria-label={`Remover opção ${i + 1}`}
+                    <button type="button" className="action-btn" aria-label={tr('Remover opção {0}', i + 1)}
                       onClick={() => set({ options: draft.options.filter((_, idx) => idx !== i) })}>
                       <Icon name="close" size={18} />
                     </button>
@@ -584,12 +585,12 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
             </div>
             {draft.options.length < 6 && (
               <button type="button" className="ghost-btn" style={{ marginTop: '6px', paddingLeft: 0 }} onClick={() => set({ options: [...draft.options, ''] })}>
-                <Icon name="plus" size={18} /> Adicionar opção
+                <Icon name="plus" size={18} /> {tr('Adicionar opção')}
               </button>
             )}
           </fieldset>
           <div>
-            <label className="form-label" htmlFor="poll-expires">Encerra em<Optional /></label>
+            <label className="form-label" htmlFor="poll-expires">{tr('Encerra em')}<Optional /></label>
             <input id="poll-expires" className="form-input" type="date" style={{ maxWidth: '220px' }} min={new Date().toISOString().slice(0, 10)}
               value={draft.expiresAt} onChange={e => set({ expiresAt: e.target.value })} />
           </div>
@@ -598,8 +599,8 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
 
       {withPhoto && preview && (
         <div className="composer-preview">
-          <img src={filtered || preview} alt="Imagem escolhida" />
-          <button type="button" className="action-btn" aria-label="Remover imagem" onClick={() => setImage(null)}>
+          <img src={filtered || preview} alt={tr('Imagem escolhida')} />
+          <button type="button" className="action-btn" aria-label={tr('Remover imagem')} onClick={() => setImage(null)}>
             <Icon name="close" size={18} />
           </button>
         </div>
@@ -608,23 +609,23 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
 
       {kind === 'donation' && (
         <div>
-          <label className="form-label" htmlFor="donation-place">Onde buscar</label>
+          <label className="form-label" htmlFor="donation-place">{tr('Onde buscar')}</label>
           <input id="donation-place" className="form-input" type="text" aria-required="true" maxLength={200}
-            placeholder="Bairro, cidade ou ponto de referência" value={draft.place} onChange={e => set({ place: e.target.value })} />
+            placeholder={tr('Bairro, cidade ou ponto de referência')} value={draft.place} onChange={e => set({ place: e.target.value })} />
           <div className="protection-row" style={{ marginTop: '8px' }}>
             {draft.coords ? (
               <>
-                <span className="composer-visibility"><Icon name="location" size={16} /> Localização GPS salva</span>
-                <a href={`https://www.google.com/maps/search/?api=1&query=${draft.coords.latitude},${draft.coords.longitude}`} target="_blank" rel="noreferrer" style={{ fontSize: '14px', fontWeight: 600 }}>Ver no mapa</a>
-                <button type="button" className="link-btn" onClick={() => set({ coords: null })}>Remover</button>
+                <span className="composer-visibility"><Icon name="location" size={16} /> {tr('Localização GPS salva')}</span>
+                <a href={`https://www.google.com/maps/search/?api=1&query=${draft.coords.latitude},${draft.coords.longitude}`} target="_blank" rel="noreferrer" style={{ fontSize: '14px', fontWeight: 600 }}>{tr('Ver no mapa')}</a>
+                <button type="button" className="link-btn" onClick={() => set({ coords: null })}>{tr('Remover')}</button>
               </>
             ) : (
               <button type="button" className="uk-button uk-button-default uk-button-small" onClick={useMyLocation} disabled={locating}>
-                <Icon name="location" size={16} /> {locating ? 'Obtendo a localização…' : 'Usar minha localização'}
+                <Icon name="location" size={16} /> {locating ? tr('Obtendo a localização…') : tr('Usar minha localização')}
               </button>
             )}
           </div>
-          <p className="form-hint">A doação e o local ficam visíveis para todas as comunidades. Compartilhe só o que se sentir confortável.</p>
+          <p className="form-hint">{tr('A doação e o local ficam visíveis para todas as comunidades. Compartilhe só o que se sentir confortável.')}</p>
         </div>
       )}
 
@@ -642,12 +643,12 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
           <>
             <input ref={fileInput} type="file" accept={IMAGE_TYPES.join(',')} hidden onChange={e => { pickImage(e.target.files?.[0]); e.target.value = ''; }} />
             <button type="button" className="ghost-btn" onClick={() => fileInput.current?.click()}>
-              <Icon name="image" size={20} /> {image ? 'Trocar foto' : 'Foto'}
+              <Icon name="image" size={20} /> {image ? tr('Trocar foto') : tr('Foto')}
             </button>
           </>
         ) : <span />}
         <button ref={submitRef} type="submit" className="uk-button uk-button-primary" disabled={!canSubmit || saving}>
-          {saving ? <><span uk-spinner="ratio: 0.5"></span> Publicando…</> : 'Publicar'}
+          {saving ? <><span uk-spinner="ratio: 0.5"></span> {tr('Publicando…')}</> : tr('Publicar')}
         </button>
       </div>
     </form>
@@ -666,7 +667,7 @@ export const ComposerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     <ComposerContext.Provider value={{ openComposer: (start, initialContent) => setOpen({ start, initialContent }) }}>
       {children}
       {open && (
-        <Modal title="Publicar" onClose={() => setOpen(null)} width={600}>
+        <Modal title={tr('Publicar')} onClose={() => setOpen(null)} width={600}>
           <Composer start={open.start} initialContent={open.initialContent} onPublished={() => setOpen(null)} />
         </Modal>
       )}

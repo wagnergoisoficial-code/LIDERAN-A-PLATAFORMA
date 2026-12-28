@@ -1,14 +1,15 @@
+import { tr } from './i18n';
 // Cores de fundo dos textos curtos no feed (como os estados do WhatsApp).
 // A mesma lista existe no backend (src/shared/utils/background.util.js). Todas com texto
 // branco legível (contraste de 5:1 ou mais), sem amarelo.
 export const BACKGROUNDS = [
-  { key: 'azul', label: 'Azul', color: '#2f64e6' },
-  { key: 'agua', label: 'Verde-água', color: '#0f766e' },
-  { key: 'verde', label: 'Verde', color: '#15803d' },
-  { key: 'vinho', label: 'Vinho', color: '#9f1239' },
-  { key: 'terracota', label: 'Terracota', color: '#c2410c' },
-  { key: 'rosa', label: 'Rosa', color: '#be185d' },
-  { key: 'grafite', label: 'Grafite', color: '#1f2937' },
+  { key: 'azul', label: tr('Azul'), color: '#2f64e6' },
+  { key: 'agua', label: tr('Verde-água'), color: '#0f766e' },
+  { key: 'verde', label: tr('Verde'), color: '#15803d' },
+  { key: 'vinho', label: tr('Vinho'), color: '#9f1239' },
+  { key: 'terracota', label: tr('Terracota'), color: '#c2410c' },
+  { key: 'rosa', label: tr('Rosa'), color: '#be185d' },
+  { key: 'grafite', label: tr('Grafite'), color: '#1f2937' },
 ] as const;
 
 export type BackgroundKey = typeof BACKGROUNDS[number]['key'] | 'none';

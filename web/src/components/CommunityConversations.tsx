@@ -3,6 +3,7 @@ import UIkit from 'uikit';
 import { api } from '../services/api';
 import Icon from './Icon';
 import Modal from './Modal';
+import { tr, LOCALE } from '../lib/i18n';
 
 interface Person { id: string; name: string; isMinor?: boolean }
 interface ConversationSummary {
@@ -20,7 +21,7 @@ interface Thread {
 }
 
 const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  new Date(value).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const names = (people: Person[]) => people.map(p => `${p.name}${p.isMinor ? ' (menor)' : ''}`).join(' e ');
 
 // Painel do líder: as conversas privadas da comunidade, só para ler
@@ -42,18 +43,18 @@ const CommunityConversations: React.FC<{ churchId: string }> = ({ churchId }) =>
       const res = await api.getChurchConversation(churchId, id);
       setOpen(res.data);
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível abrir a conversa', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível abrir a conversa'), status: 'danger', pos: 'top-right' });
     }
   };
 
   return (
     <section aria-labelledby="community-conversations">
-      <h2 id="community-conversations" className="list-label">Conversas privadas{list.length ? ` · ${list.length}` : ''}</h2>
+      <h2 id="community-conversations" className="list-label">{tr('Conversas privadas{0}', list.length ? ` · ${list.length}` : '')}</h2>
       <div className="card">
         {loading ? (
           <div className="loading-block" style={{ padding: '24px' }}><span uk-spinner="ratio: 0.7"></span></div>
         ) : list.length === 0 ? (
-          <p className="list-empty">Ainda não há conversas privadas nesta comunidade.</p>
+          <p className="list-empty">{tr('Ainda não há conversas privadas nesta comunidade.')}</p>
         ) : list.map(c => (
           <button key={c.id} type="button" className="conversation-item" onClick={() => read(c.id)}>
             <span className="group-avatar" style={{ width: 40, height: 40 }}><Icon name={c.protected ? 'lock' : 'messages'} size={18} /></span>
@@ -62,7 +63,7 @@ const CommunityConversations: React.FC<{ churchId: string }> = ({ churchId }) =>
               <span className="conversation-preview" style={{ display: 'block' }}>{c.lastMessage?.content}</span>
             </span>
             <span className="faint" style={{ fontSize: '12px', flexShrink: 0 }}>
-              {c.messageCount} {c.messageCount === 1 ? 'mensagem' : 'mensagens'}
+              {c.messageCount} {c.messageCount === 1 ? tr('mensagem') : tr('mensagens')}
             </span>
           </button>
         ))}
@@ -72,7 +73,7 @@ const CommunityConversations: React.FC<{ churchId: string }> = ({ churchId }) =>
         <Modal title={names(open.participants)} onClose={() => setOpen(null)} width={560}>
           <p className="protected-note" style={{ marginBottom: '12px', borderRadius: 'var(--radius)' }}>
             <Icon name="lock" size={16} />
-            {open.protected ? 'Só leitura. Conversa com menor de idade: nada pode ser apagado.' : 'Só leitura.'}
+            {open.protected ? tr('Só leitura. Conversa com menor de idade: nada pode ser apagado.') : tr('Só leitura.')}
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '60vh', overflowY: 'auto' }}>
             {open.messages.map(m => (

@@ -74,6 +74,7 @@ import Arvore from './pages/Arvore';
 import ChurchTree from './pages/panel/ChurchTree';
 import { hasPanel, panelLabel } from './lib/cargos';
 import { Badges, BadgeContext, NO_BADGES } from './lib/badges';
+import { tr, trx, LOCALE } from './lib/i18n';
 
 class ErrorBoundary extends Component<{ children: React.ReactNode }, { error: Error | null }> {
   constructor(props: any) {
@@ -89,14 +90,14 @@ class ErrorBoundary extends Component<{ children: React.ReactNode }, { error: Er
         <div className="app-main">
           <div className="page is-narrow">
             <div className="card" style={{ padding: '24px' }}>
-              <h1 className="page-title">Algo correu mal nesta página</h1>
-              <p className="page-subtitle">Copie a mensagem abaixo e envie ao suporte. Depois, recarregue a página.</p>
+              <h1 className="page-title">{tr('Algo correu mal nesta página')}</h1>
+              <p className="page-subtitle">{tr('Copie a mensagem abaixo e envie ao suporte. Depois, recarregue a página.')}</p>
               <pre style={{ margin: '16px 0 0', padding: '12px', borderRadius: 'var(--radius)', background: 'var(--bg-surface)', color: 'var(--text-muted)', fontSize: '12px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {this.state.error.message}
               </pre>
               <button className="uk-button uk-button-primary" style={{ marginTop: '16px' }}
                 onClick={() => { this.setState({ error: null }); window.location.reload(); }}>
-                Recarregar
+                {tr('Recarregar')}
               </button>
             </div>
           </div>
@@ -108,7 +109,7 @@ class ErrorBoundary extends Component<{ children: React.ReactNode }, { error: Er
 }
 
 const FullPageSpinner = () => (
-  <div className="loading-block" style={{ minHeight: '100vh' }} role="status" aria-label="Carregando">
+  <div className="loading-block" style={{ minHeight: '100vh' }} role="status" aria-label={tr('Carregando')}>
     <span uk-spinner="ratio: 1.4"></span>
   </div>
 );
@@ -254,8 +255,8 @@ const SearchBox: React.FC<{ open: boolean; setOpen: (open: boolean) => void; tog
             value={query}
             onChange={e => search(e.target.value)}
             onFocus={() => { if (results) setShowResults(true); }}
-            placeholder="Buscar na Fourux"
-            aria-label="Buscar pessoas, publicações e encontros"
+            placeholder={tr('Buscar na Fourux')}
+            aria-label={tr('Buscar pessoas, publicações e encontros')}
             aria-expanded={showResults}
             aria-controls="search-results"
             autoComplete="off"
@@ -264,12 +265,12 @@ const SearchBox: React.FC<{ open: boolean; setOpen: (open: boolean) => void; tog
           {showResults && results && (
             <div id="search-results" className="search-results" aria-live="polite">
               {total === 0 ? (
-                <p className="search-empty">Nada encontrado para “{query.trim()}”.</p>
+                <p className="search-empty">{trx('Nada encontrado para “{0}”.', query.trim())}</p>
               ) : (
                 <>
                   {results.members.length > 0 && (
                     <div>
-                      <div className="search-group-label">Pessoas</div>
+                      <div className="search-group-label">{tr('Pessoas')}</div>
                       {results.members.map((m: any) => (
                         <Link key={m.id} to={`/profile/${m.id}`} className="search-item">
                           <Avatar name={m.name} profileImage={m.profileImage} size={32} />
@@ -283,7 +284,7 @@ const SearchBox: React.FC<{ open: boolean; setOpen: (open: boolean) => void; tog
                   )}
                   {results.posts.length > 0 && (
                     <div>
-                      <div className="search-group-label">Publicações</div>
+                      <div className="search-group-label">{tr('Publicações')}</div>
                       {results.posts.map((p: any) => (
                         <Link key={p.id} to="/" className="search-item">
                           <span className="search-item-text">
@@ -296,12 +297,12 @@ const SearchBox: React.FC<{ open: boolean; setOpen: (open: boolean) => void; tog
                   )}
                   {results.events.length > 0 && (
                     <div>
-                      <div className="search-group-label">Agenda</div>
+                      <div className="search-group-label">{tr('Agenda')}</div>
                       {results.events.map((e: any) => (
                         <Link key={e.id} to="/events" className="search-item">
                           <span className="search-item-text">
                             <span className="search-item-title">{e.title}</span>
-                            <span className="search-item-meta">{new Date(e.startDate).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                            <span className="search-item-meta">{new Date(e.startDate).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                           </span>
                         </Link>
                       ))}
@@ -312,7 +313,7 @@ const SearchBox: React.FC<{ open: boolean; setOpen: (open: boolean) => void; tog
             </div>
           )}
         </div>
-      <button type="button" className="ghost-btn search-close" onClick={() => { setQuery(''); setResults(null); close(); }}>Cancelar</button>
+      <button type="button" className="ghost-btn search-close" onClick={() => { setQuery(''); setResults(null); close(); }}>{tr('Cancelar')}</button>
     </div>
   );
 };
@@ -389,25 +390,25 @@ export const Notifications: React.FC = () => {
     }
   };
 
-  const label = unreadCount > 0 ? `Notificações, ${unreadCount} não lidas` : 'Notificações';
+  const label = unreadCount > 0 ? tr('Notificações, {0} não lidas', unreadCount) : tr('Notificações');
 
   return (
     <div className="menu-wrap">
-      <button ref={button} type="button" className={`icon-btn${ringing ? ' is-ringing' : ''}`} aria-label={label} title="Notificações"
+      <button ref={button} type="button" className={`icon-btn${ringing ? ' is-ringing' : ''}`} aria-label={label} title={tr('Notificações')}
         aria-haspopup="dialog" aria-expanded={open} onClick={() => { if (!open) load(); setOpen(v => !v); }}>
         <Icon name="bell" size={22} />
         {unreadCount > 0 && <span key={unreadCount} className="icon-btn-badge" aria-hidden="true">{badgeText(unreadCount)}</span>}
       </button>
 
       {open && (
-        <div ref={panel} className="notif-panel scale-in" role="dialog" aria-label="Notificações">
+        <div ref={panel} className="notif-panel scale-in" role="dialog" aria-label={tr('Notificações')}>
           <div className="notif-head">
-            <h2>Notificações</h2>
-            {unreadCount > 0 && <button type="button" className="link-btn" onClick={markAllRead}>Marcar todas como lidas</button>}
+            <h2>{tr('Notificações')}</h2>
+            {unreadCount > 0 && <button type="button" className="link-btn" onClick={markAllRead}>{tr('Marcar todas como lidas')}</button>}
           </div>
           <div className="notif-list">
             {notifications.length === 0 ? (
-              <p className="notif-empty">Ainda não há notificações.</p>
+              <p className="notif-empty">{tr('Ainda não há notificações.')}</p>
             ) : notifications.map(n => (
               <button key={n.id} type="button" className={`notif-item${n.isRead ? '' : ' is-unread'}`} onClick={() => openNotification(n)}>
                 <div className="notif-title">{n.title}</div>
@@ -442,13 +443,13 @@ const AccountMenu: React.FC = () => {
 
   return (
     <div className="menu-wrap header-account">
-      <button ref={button} type="button" className="avatar-btn" aria-label={`Conta de ${user?.name}`} title="Sua conta"
+      <button ref={button} type="button" className="avatar-btn" aria-label={tr('Conta de {0}', user?.name)} title={tr('Sua conta')}
         aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(v => !v)}>
         <Avatar name={user?.name || ''} profileImage={user?.profileImage} size={44} />
       </button>
 
       {open && (
-        <div ref={menu} className="menu is-end scale-in" role="menu" aria-label="Sua conta" style={{ minWidth: '260px' }}
+        <div ref={menu} className="menu is-end scale-in" role="menu" aria-label={tr('Sua conta')} style={{ minWidth: '260px' }}
           onKeyDown={e => { moveFocus(e, menu.current); if (e.key === 'Tab') close(false); }}>
           <div className="menu-head">
             <Avatar name={user?.name || ''} profileImage={user?.profileImage} size={40} />
@@ -457,19 +458,19 @@ const AccountMenu: React.FC = () => {
               <div className="menu-head-role">{roleLabel(user?.role)}</div>
             </div>
           </div>
-          <Link to={`/profile/${user?.id}`} role="menuitem" className="menu-item"><Icon name="user" size={18} /> Meu perfil</Link>
+          <Link to={`/profile/${user?.id}`} role="menuitem" className="menu-item"><Icon name="user" size={18} /> {tr('Meu perfil')}</Link>
           {/* No telemóvel a Comunidade não está na barra: fica aqui (no computador está no menu de cima) */}
-          {user?.role !== 'guardian' && <Link to="/comunidade" role="menuitem" className="menu-item hide-wide"><Icon name="users" size={18} /> Comunidade</Link>}
+          {user?.role !== 'guardian' && <Link to="/comunidade" role="menuitem" className="menu-item hide-wide"><Icon name="users" size={18} /> {tr('Comunidade')}</Link>}
           {hasPanel(user) && (
             <Link to="/painel" role="menuitem" className="menu-item"><Icon name="dashboard" size={18} /> {panelLabel(user)}</Link>
           )}
           <div className="menu-divider" role="separator"></div>
           <button type="button" role="menuitemcheckbox" aria-checked={theme === 'dark'} className="menu-item" onClick={toggleTheme}>
-            <Icon name="moon" size={18} /> Tema escuro
+            <Icon name="moon" size={18} /> {tr('Tema escuro')}
             <span className={`switch${theme === 'dark' ? ' is-on' : ''}`} aria-hidden="true"></span>
           </button>
           <div className="menu-divider" role="separator"></div>
-          <button type="button" role="menuitem" className="menu-item is-danger" onClick={logout}><Icon name="logout" size={18} /> Sair</button>
+          <button type="button" role="menuitem" className="menu-item is-danger" onClick={logout}><Icon name="logout" size={18} /> {tr('Sair')}</button>
         </div>
       )}
     </div>
@@ -484,7 +485,7 @@ const AppsButton: React.FC = () => {
   const { user } = useAuth();
   const location = useLocation();
   const panel = hasPanel(user);
-  const label = panel ? panelLabel(user) : 'Comunidade';
+  const label = panel ? panelLabel(user) : tr('Comunidade');
   const active = panel ? isPanelPath(location.pathname) : isCommunityPath(location.pathname);
   return (
     <Link to={panel ? '/painel' : '/comunidade'} className={`icon-btn hide-wide${active ? ' is-active' : ''}`} aria-label={label} title={label}>
@@ -509,10 +510,10 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <Link to="/" className="brand" aria-label="Fourux, ir para o início"><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} /><span className="brand-name">fourux</span></Link>
+        <Link to="/" className="brand" aria-label={tr('Fourux, ir para o início')}><img className="brand-mark" src="/icons/logo-tile.webp" alt="" width={32} height={32} /><span className="brand-name">{tr('fourux')}</span></Link>
         {!guardian && <SearchBox open={search.open} setOpen={search.setOpen} toggle={search.opener} />}
 
-        <nav className="main-nav" aria-label="Principal">
+        <nav className="main-nav" aria-label={tr('Principal')}>
           {items.map(item => {
             const active = item.active(location.pathname);
             return (
@@ -520,7 +521,7 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
                 onClick={() => { if (active && item.to === '/') window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                 <Icon name={item.icon} size={22} />
                 {item.label}
-                {!!item.badge && <span className="nav-badge" aria-label={`${item.badge} não lidas`}>{badgeText(item.badge)}</span>}
+                {!!item.badge && <span className="nav-badge" aria-label={tr('{0} não lidas', item.badge)}>{badgeText(item.badge)}</span>}
               </Link>
             );
           })}
@@ -528,7 +529,7 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
 
         <div className="header-actions">
           {!guardian && (
-            <button type="button" className="icon-btn search-toggle" aria-label="Buscar" aria-expanded={search.open}
+            <button type="button" className="icon-btn search-toggle" aria-label={tr('Buscar')} aria-expanded={search.open}
               onClick={e => search.openFrom(e.currentTarget)}>
               <Icon name="search" />
             </button>
@@ -537,7 +538,7 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
           {!guardian && <CashPanels variant="header" />}
           {!guardian && (
             <button type="button" className="uk-button uk-button-primary header-publish" onClick={() => openComposer()}>
-              Publicar <Icon name="plus" size={18} strokeWidth={2.25} />
+              {tr('Publicar')} <Icon name="plus" size={18} strokeWidth={2.25} />
             </button>
           )}
           {hasPanel(user) && (
@@ -570,7 +571,7 @@ const BottomNav: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchC
       <Link key={item.to} to={item.to} className={`bottom-nav-link${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
         <span className="bottom-nav-icon"><Icon name={item.icon} size={24} strokeWidth={active ? 2 : 1.75} /></span>
         <span className="bottom-nav-label">{item.label}</span>
-        {!!item.badge && <span className="nav-badge" aria-label={`${item.badge} não lidas`}>{badgeText(item.badge)}</span>}
+        {!!item.badge && <span className="nav-badge" aria-label={tr('{0} não lidas', item.badge)}>{badgeText(item.badge)}</span>}
       </Link>
     );
   };
@@ -578,27 +579,27 @@ const BottomNav: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchC
   const profile = (
     <Link key="perfil" to={`/profile/${user?.id}`} className={`bottom-nav-link${profileActive ? ' is-active' : ''}`} aria-current={profileActive ? 'page' : undefined}>
       <span className="bottom-nav-icon"><Avatar name={user?.name || ''} profileImage={user?.profileImage} size={26} /></span>
-      <span className="bottom-nav-label">Perfil</span>
+      <span className="bottom-nav-label">{tr('Perfil')}</span>
     </Link>
   );
 
   if (guardian) {
-    return <nav className="bottom-nav" aria-label="Principal" style={{ '--nav-items': 2 } as React.CSSProperties}>{items.map(link)}{profile}</nav>;
+    return <nav className="bottom-nav" aria-label={tr('Principal')} style={{ '--nav-items': 2 } as React.CSSProperties}>{items.map(link)}{profile}</nav>;
   }
 
   // Feed, Buscar, Publicar, Bíblia, Mensagens (a comunidade está nos quadradinhos e o perfil no avatar, no cabeçalho)
   const [feed, , bible, messages] = items;
   return (
-    <nav className="bottom-nav" aria-label="Principal">
+    <nav className="bottom-nav" aria-label={tr('Principal')}>
       {link(feed)}
       <button type="button" className={`bottom-nav-link${search.open ? ' is-active' : ''}`} aria-expanded={search.open}
         onClick={e => search.openFrom(e.currentTarget)}>
         <span className="bottom-nav-icon"><Icon name="search" size={24} strokeWidth={search.open ? 2 : 1.75} /></span>
-        <span className="bottom-nav-label">Buscar</span>
+        <span className="bottom-nav-label">{tr('Buscar')}</span>
       </button>
       <button type="button" className="bottom-nav-link" onClick={() => openComposer()}>
         <span className="bottom-nav-icon"><span className="bottom-nav-publish"><Icon name="plus" size={22} strokeWidth={2.25} /></span></span>
-        <span className="bottom-nav-label">Publicar</span>
+        <span className="bottom-nav-label">{tr('Publicar')}</span>
       </button>
       {link(bible)}
       {link(messages)}
@@ -651,12 +652,12 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   };
 
   const items: NavItem[] = guardian
-    ? [{ to: '/', label: 'Meus filhos', icon: 'users', active: p => p === '/' }]
+    ? [{ to: '/', label: tr('Meus filhos'), icon: 'users', active: p => p === '/' }]
     : [
-        { to: '/', label: 'Feed', icon: 'home', active: p => p === '/' || p === '/posts', badge: badges.feed },
-        { to: '/comunidade', label: 'Comunidade', icon: 'users', active: isCommunityPath },
-        { to: '/biblia', label: 'Bíblia', icon: 'book', active: p => p.startsWith('/biblia') },
-        { to: '/messages', label: 'Mensagens', icon: 'messages', active: p => p === '/messages' || p === '/chat', badge: badges.messages + badges.chat },
+        { to: '/', label: tr('Feed'), icon: 'home', active: p => p === '/' || p === '/posts', badge: badges.feed },
+        { to: '/comunidade', label: tr('Comunidade'), icon: 'users', active: isCommunityPath },
+        { to: '/biblia', label: tr('Bíblia'), icon: 'book', active: p => p.startsWith('/biblia') },
+        { to: '/messages', label: tr('Mensagens'), icon: 'messages', active: p => p === '/messages' || p === '/chat', badge: badges.messages + badges.chat },
       ];
 
   // Conversa aberta no telemóvel: ocupa o ecrã todo
@@ -667,7 +668,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     <ComposerProvider>
     <RadioProvider enabled={!!user && !guardian}>
       <div className={`app${immersive ? ' is-immersive' : ''}${isPanelPath(location.pathname) ? ' is-wide' : ''}${!guardian && location.pathname === '/' ? ' is-feed' : ''}`}>
-        <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
+        <a className="skip-link" href="#conteudo">{tr('Pular para o conteúdo')}</a>
         <Header items={items} guardian={guardian} search={search} />
         <main id="conteudo" className="app-main" tabIndex={-1}>
           {/* Celular: o caixa e a meta numa faixa logo abaixo do cabeçalho, no feed e na comunidade */}

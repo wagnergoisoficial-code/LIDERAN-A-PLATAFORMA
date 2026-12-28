@@ -7,8 +7,9 @@ import { plural, timeOnly } from '../../lib/format';
 import Icon from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import { EventFormModal } from '../../components/EventForm';
+import { tr } from '../../lib/i18n';
 
-const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const MONTHS = [tr('Janeiro'), tr('Fevereiro'), tr('Março'), tr('Abril'), tr('Maio'), tr('Junho'), tr('Julho'), tr('Agosto'), tr('Setembro'), tr('Outubro'), tr('Novembro'), tr('Dezembro')];
 const time = (iso: string) => new Date(iso).getTime();
 
 /** Secretaria: as atividades do ano, mês a mês. São os encontros da agenda (e aparecem no feed). */
@@ -21,7 +22,7 @@ const AnnualCalendar = () => {
 
   const load = () => api.getEvents()
     .then(res => setEvents(res.data || []))
-    .catch(() => { setEvents([]); UIkit.notification({ message: 'Não foi possível carregar as atividades', status: 'danger', pos: 'top-right' }); });
+    .catch(() => { setEvents([]); UIkit.notification({ message: tr('Não foi possível carregar as atividades'), status: 'danger', pos: 'top-right' }); });
 
   useEffect(() => { load(); }, []);
 
@@ -29,14 +30,14 @@ const AnnualCalendar = () => {
 
   return (
     <div>
-      <PageHeader title="Calendário anual" subtitle="Organizar as atividades do ano. Cada atividade entra na agenda e no feed da comunidade."
-        actions={<button type="button" className="uk-button uk-button-primary" onClick={() => setForm({})}><Icon name="plus" size={18} /> Nova atividade</button>} />
+      <PageHeader title={tr('Calendário anual')} subtitle={tr('Organizar as atividades do ano. Cada atividade entra na agenda e no feed da comunidade.')}
+        actions={<button type="button" className="uk-button uk-button-primary" onClick={() => setForm({})}><Icon name="plus" size={18} /> {tr('Nova atividade')}</button>} />
 
       <div className="section-head">
-        <h2 className="list-label">{year} · {plural(ofYear.length, 'atividade', 'atividades')}</h2>
+        <h2 className="list-label">{year} · {plural(ofYear.length, tr('atividade'), tr('atividades'))}</h2>
         <span style={{ display: 'flex', gap: '4px' }}>
-          <button type="button" className="icon-btn" aria-label="Ano anterior" onClick={() => setYear(y => y - 1)}><Icon name="chevron-left" /></button>
-          <button type="button" className="icon-btn" aria-label="Ano seguinte" onClick={() => setYear(y => y + 1)}><Icon name="chevron-right" /></button>
+          <button type="button" className="icon-btn" aria-label={tr('Ano anterior')} onClick={() => setYear(y => y - 1)}><Icon name="chevron-left" /></button>
+          <button type="button" className="icon-btn" aria-label={tr('Ano seguinte')} onClick={() => setYear(y => y + 1)}><Icon name="chevron-right" /></button>
         </span>
       </div>
 
@@ -50,7 +51,7 @@ const AnnualCalendar = () => {
             return (
               <section key={name} className={`card year-month${current ? ' is-current' : ''}`} aria-labelledby={`mes-${month}`}>
                 <h3 id={`mes-${month}`} className="year-month-name">{name}</h3>
-                {list.length === 0 ? <p className="year-empty">Sem atividades</p> : list.map(e => {
+                {list.length === 0 ? <p className="year-empty">{tr('Sem atividades')}</p> : list.map(e => {
                   const content = (
                     <>
                       <span className="year-day">{new Date(e.startDate).getDate()}</span>
@@ -62,7 +63,7 @@ const AnnualCalendar = () => {
                   );
                   // Quem criou a atividade (ou a liderança) pode corrigi-la aqui
                   return isLeader(user) || e.createdBy === user?.id
-                    ? <button key={e.id} type="button" className="year-event" title="Editar a atividade" onClick={() => setForm({ event: e })}>{content}</button>
+                    ? <button key={e.id} type="button" className="year-event" title={tr('Editar a atividade')} onClick={() => setForm({ event: e })}>{content}</button>
                     : <div key={e.id} className="year-event">{content}</div>;
                 })}
               </section>

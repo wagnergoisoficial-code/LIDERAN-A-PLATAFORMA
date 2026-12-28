@@ -11,6 +11,7 @@ import GuardianFields, { EMPTY_GUARDIAN, GuardianDraft, guardianPayload, isMinor
 import { statusLabel } from './MemberProtection';
 import { useMemberAdmin } from './MemberAdmin';
 import { cargoLabel } from '../lib/cargos';
+import { tr, trx, LOCALE } from '../lib/i18n';
 
 interface ChurchMembersProps {
   churchId: string;
@@ -31,16 +32,16 @@ const bornLabel = (birthDate?: string | null) => {
   const now = new Date();
   const age = now.getFullYear() - birth.getUTCFullYear()
     - (now.getMonth() < birth.getUTCMonth() || (now.getMonth() === birth.getUTCMonth() && now.getDate() < birth.getUTCDate()) ? 1 : 0);
-  return `${birth.toLocaleDateString('pt-BR', { timeZone: 'UTC' })} · ${age} anos`;
+  return tr('{0} · {1} anos', birth.toLocaleDateString(LOCALE, { timeZone: 'UTC' }), age);
 };
 
 const ADD_FIELDS = [
-  { label: 'Nome', name: 'name', type: 'text', placeholder: 'Nome completo', required: true, autoComplete: 'off' },
+  { label: tr('Nome'), name: 'name', type: 'text', placeholder: tr('Nome completo'), required: true, autoComplete: 'off' },
   { label: 'E-mail', name: 'email', type: 'email', placeholder: 'email@exemplo.com', required: true, autoComplete: 'off' },
-  { label: 'Senha', name: 'password', type: 'password', placeholder: '8+ caracteres, maiúscula e número', required: true, autoComplete: 'new-password' },
-  { label: 'Confirmar senha', name: 'confirmPassword', type: 'password', placeholder: 'Repita a senha', required: true, autoComplete: 'new-password' },
-  { label: 'Data de nascimento', name: 'birthDate', type: 'date', placeholder: '', required: true, autoComplete: 'off' },
-  { label: 'Título ou função', name: 'title', type: 'text', placeholder: 'Ex.: Diácono', required: false, autoComplete: 'off' },
+  { label: tr('Senha'), name: 'password', type: 'password', placeholder: tr('8+ caracteres, maiúscula e número'), required: true, autoComplete: 'new-password' },
+  { label: tr('Confirmar senha'), name: 'confirmPassword', type: 'password', placeholder: tr('Repita a senha'), required: true, autoComplete: 'new-password' },
+  { label: tr('Data de nascimento'), name: 'birthDate', type: 'date', placeholder: '', required: true, autoComplete: 'off' },
+  { label: tr('Título ou função'), name: 'title', type: 'text', placeholder: tr('Ex.: Diácono'), required: false, autoComplete: 'off' },
 ];
 
 // Painel do líder: membros da comunidade, com cadastro, edição, proteção e remoção
@@ -58,7 +59,7 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
       const response = await api.getChurchMembers(churchId);
       if (response.success) setMembers(Array.isArray(response.data) ? response.data : response.data.users || []);
     } catch {
-      notify('Não foi possível carregar os membros');
+      notify(tr('Não foi possível carregar os membros'));
     } finally {
       setLoadingMembers(false);
     }
@@ -69,7 +70,7 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
 
   const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (addForm.password !== addForm.confirmPassword) return notify('As senhas não conferem');
+    if (addForm.password !== addForm.confirmPassword) return notify(tr('As senhas não conferem'));
     setAddLoading(true);
     try {
       const response = await api.registerMemberInChurch({
@@ -80,14 +81,14 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
         guardian: isMinorDate(addForm.birthDate) ? guardianPayload(guardian) : undefined,
       });
       if (response.success) {
-        notify(response.message || 'Membro cadastrado', 'success');
+        notify(response.message || tr('Membro cadastrado'), 'success');
         setAddForm({ ...emptyForm });
         setGuardian({ ...EMPTY_GUARDIAN });
         setShowAddModal(false);
         loadMembers();
       }
     } catch (err: any) {
-      notify(err.message || 'Não foi possível cadastrar o membro');
+      notify(err.message || tr('Não foi possível cadastrar o membro'));
     } finally {
       setAddLoading(false);
     }
@@ -100,33 +101,33 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
   return (
     <section aria-labelledby="members-title">
       <div className="section-head">
-        <h2 id="members-title" className="list-label">Membros{members.length ? ` · ${members.length}` : ''}</h2>
+        <h2 id="members-title" className="list-label">{tr('Membros{0}', members.length ? ` · ${members.length}` : '')}</h2>
         <button type="button" onClick={() => setShowAddModal(true)} className="uk-button uk-button-primary uk-button-small">
-          <Icon name="user-plus" size={16} /> Novo membro
+          <Icon name="user-plus" size={16} /> {tr('Novo membro')}
         </button>
       </div>
 
       {pendingCount > 0 && (
         <p className="protected-note" style={{ marginBottom: '10px', borderRadius: 'var(--radius)' }}>
           <Icon name="lock" size={16} />
-          {pendingCount === 1 ? '1 menor aguarda' : `${pendingCount} menores aguardam`} a autorização dos pais. {editOnly ? 'A liderança confirma em “Gerir” → “Autorizar cadastro”.' : 'Use “Gerir” → “Autorizar cadastro” para confirmar.'}
+          {tr('{0} a autorização dos pais. {1}', pendingCount === 1 ? '1 menor aguarda' : tr('{0} menores aguardam', pendingCount), editOnly ? tr('A liderança confirma em “Gerir” → “Autorizar cadastro”.') : tr('Use “Gerir” → “Autorizar cadastro” para confirmar.'))}
         </p>
       )}
 
       {loadingMembers ? (
         <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>
       ) : members.length === 0 ? (
-        <div className="card"><EmptyState icon="users" title="Ainda não há membros" text='Toque em "Novo membro" ou envie o link de convite.' /></div>
+        <div className="card"><EmptyState icon="users" title={tr('Ainda não há membros')} text={tr('Toque em "Novo membro" ou envie o link de convite.')} /></div>
       ) : (
         <div className="card table-scroll">
           <table className="data-table members-table">
             <thead>
               <tr>
-                <th scope="col">Nome</th>
-                <th scope="col">E-mail</th>
-                <th scope="col">Nascimento</th>
-                <th scope="col">Situação</th>
-                <th scope="col"><span className="visually-hidden">Ações</span></th>
+                <th scope="col">{tr('Nome')}</th>
+                <th scope="col">{tr('E-mail')}</th>
+                <th scope="col">{tr('Nascimento')}</th>
+                <th scope="col">{tr('Situação')}</th>
+                <th scope="col"><span className="visually-hidden">{tr('Ações')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -141,9 +142,9 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
                         {/* No celular, a situação vem aqui embaixo do nome (as outras colunas somem e o Gerir fica à vista) */}
                         <span className="members-mobile-meta">
                           {member.status && member.status !== 'active' ? <span className="tag">{statusLabel(member)}</span> : null}
-                          {member.role === 'leader' && <span className="tag">Líder</span>}
+                          {member.role === 'leader' && <span className="tag">{tr('Líder')}</span>}
                           {member.cargo && <span className="tag">{cargoLabel(member.cargo)}</span>}
-                          {member.isMinor && <span className="tag">Menor</span>}
+                          {member.isMinor && <span className="tag">{tr('Menor')}</span>}
                         </span>
                       </span>
                     </Link>
@@ -155,13 +156,13 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
                       {member.status && member.status !== 'active'
                         ? <span className="tag">{statusLabel(member)}</span>
                         : <span className="muted">{statusLabel(member)}</span>}
-                      {member.role === 'leader' && <span className="tag">Líder</span>}
+                      {member.role === 'leader' && <span className="tag">{tr('Líder')}</span>}
                       {member.cargo && <span className="tag">{cargoLabel(member.cargo)}</span>}
-                      {member.isMinor && <span className="tag">Menor</span>}
+                      {member.isMinor && <span className="tag">{tr('Menor')}</span>}
                     </div>
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <MoreMenu actions={admin.actionsFor(member)} buttonLabel="Gerir" heading={member.name} sheetOnMobile label={`Gerir ${member.name}`} />
+                    <MoreMenu actions={admin.actionsFor(member)} buttonLabel={tr('Gerir')} heading={member.name} sheetOnMobile label={tr('Gerir {0}', member.name)} />
                   </td>
                 </tr>
               ))}
@@ -171,11 +172,11 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
       )}
 
       {showAddModal && (
-        <Modal title="Novo membro" onClose={() => setShowAddModal(false)} width={600} onSubmit={handleAddSubmit}>
+        <Modal title={tr('Novo membro')} onClose={() => setShowAddModal(false)} width={600} onSubmit={handleAddSubmit}>
           <div className="form-grid">
             {ADD_FIELDS.map((f, i) => (
               <div key={f.name}>
-                <label className="form-label" htmlFor={`member-${f.name}`}>{f.label}{!f.required && <span className="faint" style={{ fontWeight: 400 }}> (opcional)</span>}</label>
+                <label className="form-label" htmlFor={`member-${f.name}`}>{f.label}{!f.required && <span className="faint" style={{ fontWeight: 400 }}> {tr('(opcional)')}</span>}</label>
                 <input id={`member-${f.name}`} className="form-input" type={f.type} name={f.name} placeholder={f.placeholder} autoComplete={f.autoComplete}
                   value={(addForm as any)[f.name]} onChange={e => setAddForm(prev => ({ ...prev, [f.name]: e.target.value }))}
                   minLength={f.type === 'password' ? 8 : undefined} max={f.type === 'date' ? todayInput() : undefined}
@@ -183,8 +184,8 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
               </div>
             ))}
             <div className="is-wide">
-              <label className="form-label" htmlFor="member-location">Localização <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
-              <input id="member-location" className="form-input" type="text" placeholder="Ex.: Matola" value={addForm.location}
+              <label className="form-label" htmlFor="member-location">{trx('Localização {0}', <span className="faint" style={{ fontWeight: 400 }}>{tr('(opcional)')}</span>)}</label>
+              <input id="member-location" className="form-input" type="text" placeholder={tr('Ex.: Matola')} value={addForm.location}
                 onChange={e => setAddForm(prev => ({ ...prev, location: e.target.value }))} />
             </div>
           </div>
@@ -194,9 +195,9 @@ const ChurchMembers: React.FC<ChurchMembersProps> = ({ churchId, canChangeRoles,
             </div>
           )}
           <div className="form-btn-row">
-            <button type="button" className="form-btn" onClick={() => setShowAddModal(false)}>Cancelar</button>
+            <button type="button" className="form-btn" onClick={() => setShowAddModal(false)}>{tr('Cancelar')}</button>
             <button type="submit" className="form-btn primary" disabled={addLoading}>
-              {addLoading ? <><span uk-spinner="ratio: 0.5"></span> Cadastrando…</> : 'Cadastrar membro'}
+              {addLoading ? <><span uk-spinner="ratio: 0.5"></span> {tr('Cadastrando…')}</> : tr('Cadastrar membro')}
             </button>
           </div>
         </Modal>

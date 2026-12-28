@@ -12,6 +12,7 @@ import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
 import ReportButton from '../components/ReportButton';
 import { PropheticBubble } from '../components/Prophetic';
+import { tr, trx } from '../lib/i18n';
 
 interface Person { id: string; name: string; profileImage?: string | null; role?: string; isMinor?: boolean; title?: string | null }
 interface ConversationItem {
@@ -78,7 +79,7 @@ const Messages = () => {
       })
       .catch((err: any) => {
         if (cancelled) return;
-        UIkit.notification({ message: err.message || 'Conversa não encontrada', status: 'danger', pos: 'top-right' });
+        UIkit.notification({ message: err.message || tr('Conversa não encontrada'), status: 'danger', pos: 'top-right' });
         setParams({});
       })
       .finally(() => { if (!cancelled) setLoadingThread(false); });
@@ -116,20 +117,20 @@ const Messages = () => {
       setText('');
       loadList();
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'A mensagem não foi enviada. Tente de novo.', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('A mensagem não foi enviada. Tente de novo.'), status: 'danger', pos: 'top-right' });
     } finally {
       setSending(false);
     }
   };
 
   const remove = async (messageId: string) => {
-    if (!activeId || !confirm('Apagar esta mensagem? A outra pessoa também deixa de a ver.')) return;
+    if (!activeId || !confirm(tr('Apagar esta mensagem? A outra pessoa também deixa de a ver.'))) return;
     try {
       await api.deleteDirectMessage(activeId, messageId);
       setMessages(prev => prev.filter(m => m.id !== messageId));
       loadList();
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível apagar', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível apagar'), status: 'danger', pos: 'top-right' });
     }
   };
 
@@ -152,21 +153,21 @@ const Messages = () => {
       setParams({ c: res.data.id });
       loadList();
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível abrir a conversa', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível abrir a conversa'), status: 'danger', pos: 'top-right' });
     }
   };
 
   const filteredMembers = (members || []).filter(m => m.name.toLowerCase().includes(query.trim().toLowerCase()));
-  const filteredConversations = conversations.filter(c => (c.with?.name || 'Membro').toLowerCase().includes(filter.trim().toLowerCase()));
+  const filteredConversations = conversations.filter(c => (c.with?.name || tr('Membro')).toLowerCase().includes(filter.trim().toLowerCase()));
 
   return (
     <div>
       <PageHeader
-        title="Mensagens"
-        subtitle="Conversas privadas com pessoas da sua comunidade. Os líderes da comunidade podem lê-las."
+        title={tr('Mensagens')}
+        subtitle={tr('Conversas privadas com pessoas da sua comunidade. Os líderes da comunidade podem lê-las.')}
         actions={(
           <button type="button" className="uk-button uk-button-primary" onClick={openPicker}>
-            <Icon name="plus" size={18} /> Nova conversa
+            <Icon name="plus" size={18} /> {tr('Nova conversa')}
           </button>
         )}
       />
@@ -175,8 +176,8 @@ const Messages = () => {
         {/* Lista de conversas */}
         <div className="messages-list">
           <div className="messages-list-head">
-            <label className="visually-hidden" htmlFor="conversation-filter">Buscar conversa</label>
-            <input id="conversation-filter" className="form-input" type="search" placeholder="Buscar conversa" value={filter} onChange={e => setFilter(e.target.value)}
+            <label className="visually-hidden" htmlFor="conversation-filter">{tr('Buscar conversa')}</label>
+            <input id="conversation-filter" className="form-input" type="search" placeholder={tr('Buscar conversa')} value={filter} onChange={e => setFilter(e.target.value)}
               style={{ height: '40px', borderRadius: '20px' }} />
           </div>
           <div className="messages-scroll">
@@ -184,19 +185,19 @@ const Messages = () => {
               <Link to="/chat" className="conversation-item">
                 <span className="group-avatar"><Icon name="users" /></span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span className="conversation-name"><span className="truncate">Chat da comunidade</span></span>
+                  <span className="conversation-name"><span className="truncate">{tr('Chat da comunidade')}</span></span>
                   <span className="conversation-preview" style={{ display: 'block' }}>
-                    {chatNew ? `${chatNew === 1 ? '1 mensagem nova' : `${chatNew > 9 ? '9+' : chatNew} mensagens novas`}` : `Grupo com todos de ${community.name}`}
+                    {chatNew ? `${chatNew === 1 ? '1 mensagem nova' : tr('{0} mensagens novas', chatNew > 9 ? '9+' : chatNew)}` : tr('Grupo com todos de {0}', community.name)}
                   </span>
                 </span>
                 {chatNew > 0 && <span className="nav-badge" aria-hidden="true">{chatNew > 9 ? '9+' : chatNew}</span>}
               </Link>
             )}
             {loadingList ? (
-              <div className="loading-block" role="status" aria-label="Carregando conversas"><span uk-spinner="ratio: 0.8"></span></div>
+              <div className="loading-block" role="status" aria-label={tr('Carregando conversas')}><span uk-spinner="ratio: 0.8"></span></div>
             ) : filteredConversations.length === 0 ? (
               <p className="list-empty">
-                {filter ? 'Nenhuma conversa com esse nome.' : 'Ainda não tem conversas privadas. Toque em “Nova conversa” para falar com alguém da comunidade.'}
+                {filter ? tr('Nenhuma conversa com esse nome.') : tr('Ainda não tem conversas privadas. Toque em “Nova conversa” para falar com alguém da comunidade.')}
               </p>
             ) : (
               filteredConversations.map(c => (
@@ -205,16 +206,16 @@ const Messages = () => {
                   <Avatar name={c.with?.name || '?'} profileImage={c.with?.profileImage} size={44} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span className="conversation-name">
-                      <span className="truncate">{c.with?.name || 'Membro'}</span>
+                      <span className="truncate">{c.with?.name || tr('Membro')}</span>
                       {c.protected && <Icon name="lock" size={14} className="faint" />}
                     </span>
                     <span className="conversation-preview" style={{ display: 'block', fontWeight: c.unread && c.id !== activeId ? 600 : undefined, color: c.unread && c.id !== activeId ? 'var(--text)' : undefined }}>
-                      {c.lastMessage ? `${c.lastMessage.fromMe ? 'Você: ' : ''}${c.lastMessage.kind === 'profetica' ? '✨ Palavra profética: ' : ''}${c.lastMessage.content}` : 'Sem mensagens'}
+                      {c.lastMessage ? `${c.lastMessage.fromMe ? tr('Você: ') : ''}${c.lastMessage.kind === 'profetica' ? tr('✨ Palavra profética: ') : ''}${c.lastMessage.content}` : tr('Sem mensagens')}
                     </span>
                   </span>
                   <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', flexShrink: 0 }}>
                     <span className="faint" style={{ fontSize: '12px' }}>{shortTime(c.lastMessageAt)}</span>
-                    {!!c.unread && c.id !== activeId && <span className="unread-badge" aria-label={`${c.unread} não lidas`}>{c.unread > 9 ? '9+' : c.unread}</span>}
+                    {!!c.unread && c.id !== activeId && <span className="unread-badge" aria-label={tr('{0} não lidas', c.unread)}>{c.unread > 9 ? '9+' : c.unread}</span>}
                   </span>
                 </button>
               ))
@@ -227,19 +228,19 @@ const Messages = () => {
           {!activeId ? (
             <div className="messages-empty">
               <Icon name="messages" size={36} strokeWidth={1.5} className="faint" />
-              <p>Escolha uma conversa ou comece uma nova.</p>
+              <p>{tr('Escolha uma conversa ou comece uma nova.')}</p>
             </div>
           ) : (
             <>
               <div className="thread-head">
-                <button type="button" className="action-btn messages-back" aria-label="Voltar às conversas" onClick={() => setParams({})}>
+                <button type="button" className="action-btn messages-back" aria-label={tr('Voltar às conversas')} onClick={() => setParams({})}>
                   <Icon name="arrow-left" />
                 </button>
                 {active?.with && <Avatar name={active.with.name} profileImage={active.with.profileImage} size={40} />}
                 <div className="thread-head-text">
                   {active?.with ? (
                     <Link to={`/profile/${active.with.id}`} className="thread-title">{active.with.name}</Link>
-                  ) : <span className="thread-title">{loadingThread ? 'Carregando…' : 'Conversa'}</span>}
+                  ) : <span className="thread-title">{loadingThread ? tr('Carregando…') : tr('Conversa')}</span>}
                   {active?.with?.title && <span className="thread-sub">{active.with.title}</span>}
                 </div>
                 <ReportButton targetType="conversation" targetId={activeId} compact />
@@ -248,7 +249,7 @@ const Messages = () => {
               {active?.protected && (
                 <div className="protected-note">
                   <Icon name="lock" size={16} />
-                  Conversa com menor de idade: as mensagens não podem ser apagadas e o responsável pode lê-las.
+                  {tr('Conversa com menor de idade: as mensagens não podem ser apagadas e o responsável pode lê-las.')}
                 </div>
               )}
 
@@ -256,7 +257,7 @@ const Messages = () => {
                 {loadingThread ? (
                   <div className="loading-block" style={{ flex: 1 }}><span uk-spinner="ratio: 1"></span></div>
                 ) : messages.length === 0 ? (
-                  <p style={{ margin: 'auto', color: 'var(--text-muted)', fontSize: '14px' }}>Diga olá para {active?.with?.name || 'este membro'}.</p>
+                  <p style={{ margin: 'auto', color: 'var(--text-muted)', fontSize: '14px' }}>{trx('Diga olá para {0}.', active?.with?.name || tr('este membro'))}</p>
                 ) : (
                   messages.map(m => (
                     <div key={m.id} className={`msg-row msg-in${m.fromMe ? ' is-own' : ''}`}>
@@ -267,7 +268,7 @@ const Messages = () => {
                         <time className="msg-time" dateTime={m.createdAt} title={fullDate(m.createdAt)}>{shortTime(m.createdAt)}</time>
                       </div>
                       {m.fromMe && !active?.protected && (
-                        <button type="button" className="action-btn msg-delete" aria-label="Apagar mensagem" title="Apagar mensagem" onClick={() => remove(m.id)}>
+                        <button type="button" className="action-btn msg-delete" aria-label={tr('Apagar mensagem')} title={tr('Apagar mensagem')} onClick={() => remove(m.id)}>
                           <Icon name="trash" size={16} />
                         </button>
                       )}
@@ -278,10 +279,10 @@ const Messages = () => {
               </div>
 
               <form className="thread-composer" onSubmit={send}>
-                <label className="visually-hidden" htmlFor="dm-text">Mensagem</label>
-                <input id="dm-text" type="text" placeholder="Escreva uma mensagem" value={text}
+                <label className="visually-hidden" htmlFor="dm-text">{tr('Mensagem')}</label>
+                <input id="dm-text" type="text" placeholder={tr('Escreva uma mensagem')} value={text}
                   onChange={e => setText(e.target.value)} maxLength={2000} autoComplete="off" />
-                <button type="submit" className="send-btn" aria-label="Enviar mensagem" disabled={sending || !text.trim()}>
+                <button type="submit" className="send-btn" aria-label={tr('Enviar mensagem')} disabled={sending || !text.trim()}>
                   {sending ? <span uk-spinner="ratio: 0.5"></span> : <Icon name="send" size={18} />}
                 </button>
               </form>
@@ -292,14 +293,14 @@ const Messages = () => {
 
       {/* Escolher com quem conversar */}
       {picker && (
-        <Modal title="Nova conversa" onClose={() => setPicker(false)} width={440}>
-          <label className="visually-hidden" htmlFor="picker-search">Buscar pessoa</label>
-          <input id="picker-search" className="form-input" type="search" placeholder="Buscar pessoa" value={query} onChange={e => setQuery(e.target.value)} data-autofocus />
+        <Modal title={tr('Nova conversa')} onClose={() => setPicker(false)} width={440}>
+          <label className="visually-hidden" htmlFor="picker-search">{tr('Buscar pessoa')}</label>
+          <input id="picker-search" className="form-input" type="search" placeholder={tr('Buscar pessoa')} value={query} onChange={e => setQuery(e.target.value)} data-autofocus />
           <div style={{ margin: '12px -24px 0', maxHeight: '50vh', overflowY: 'auto' }}>
             {members === null ? (
               <div className="loading-block"><span uk-spinner="ratio: 0.8"></span></div>
             ) : filteredMembers.length === 0 ? (
-              <p className="list-empty" style={{ textAlign: 'center' }}>Ninguém encontrado.</p>
+              <p className="list-empty" style={{ textAlign: 'center' }}>{tr('Ninguém encontrado.')}</p>
             ) : (
               filteredMembers.map(m => (
                 <button key={m.id} type="button" className="conversation-item" style={{ paddingLeft: '24px', paddingRight: '24px' }} onClick={() => startWith(m.id)}>

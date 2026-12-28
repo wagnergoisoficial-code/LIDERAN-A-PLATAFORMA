@@ -3,6 +3,7 @@ import UIkit from 'uikit';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { celebrate } from '../lib/motion';
+import { tr, trx } from '../lib/i18n';
 
 interface ChurchFormValues {
   id: string;
@@ -18,7 +19,7 @@ interface ChurchCreateProps {
   onCancel?: () => void;
 }
 
-const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const WEEKDAYS = ['domingo', 'segunda', tr('terça'), 'quarta', 'quinta', 'sexta', tr('sábado')];
 
 const ChurchCreate: React.FC<ChurchCreateProps> = ({ church, onChurchCreated, onCancel }) => {
   const { applySession } = useAuth();
@@ -47,7 +48,7 @@ const ChurchCreate: React.FC<ChurchCreateProps> = ({ church, onChurchCreated, on
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      UIkit.notification({ message: 'Dê um nome à comunidade', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: tr('Dê um nome à comunidade'), status: 'danger', pos: 'top-right' });
       return;
     }
     setLoading(true);
@@ -63,12 +64,12 @@ const ChurchCreate: React.FC<ChurchCreateProps> = ({ church, onChurchCreated, on
         // Ao criar, a nova comunidade passa a ser a ativa: a sessão é atualizada
         if (!isEditing) celebrate(submitRef.current);
         applySession(response.session);
-        UIkit.notification({ message: isEditing ? 'Comunidade atualizada' : 'Comunidade criada', status: 'success', pos: 'top-right' });
+        UIkit.notification({ message: isEditing ? tr('Comunidade atualizada') : tr('Comunidade criada'), status: 'success', pos: 'top-right' });
         if (!isEditing) setFormData({ name: '', title: '', description: '', cultosDias: [] });
         onChurchCreated?.(response.data);
       }
     } catch (err: any) {
-      UIkit.notification({ message: err.message || 'Não foi possível salvar a comunidade', status: 'danger', pos: 'top-right' });
+      UIkit.notification({ message: err.message || tr('Não foi possível salvar a comunidade'), status: 'danger', pos: 'top-right' });
     } finally {
       setLoading(false);
     }
@@ -77,23 +78,23 @@ const ChurchCreate: React.FC<ChurchCreateProps> = ({ church, onChurchCreated, on
   return (
     <form className="card" style={{ padding: '20px' }} onSubmit={handleSubmit} aria-labelledby="church-form-title">
       <h2 id="church-form-title" className="list-label" style={{ fontSize: '17px', marginBottom: '16px' }}>
-        {isEditing ? 'Editar comunidade' : 'Nova comunidade'}
+        {isEditing ? tr('Editar comunidade') : tr('Nova comunidade')}
       </h2>
       <div className="form-stack">
         <div>
-          <label className="form-label" htmlFor="church-name">Nome da comunidade</label>
-          <input id="church-name" className="form-input" type="text" name="name" placeholder="Ex.: Jovens Central" value={formData.name} onChange={handleInputChange} required />
+          <label className="form-label" htmlFor="church-name">{tr('Nome da comunidade')}</label>
+          <input id="church-name" className="form-input" type="text" name="name" placeholder={tr('Ex.: Jovens Central')} value={formData.name} onChange={handleInputChange} required />
         </div>
         <div>
-          <label className="form-label" htmlFor="church-title">Igreja <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
-          <input id="church-title" className="form-input" type="text" name="title" placeholder="Ex.: Igreja Evangélica da Matola" value={formData.title} onChange={handleInputChange} />
+          <label className="form-label" htmlFor="church-title">{trx('Igreja {0}', <span className="faint" style={{ fontWeight: 400 }}>{tr('(opcional)')}</span>)}</label>
+          <input id="church-title" className="form-input" type="text" name="title" placeholder={tr('Ex.: Igreja Evangélica da Matola')} value={formData.title} onChange={handleInputChange} />
         </div>
         <div>
-          <label className="form-label" htmlFor="church-description">Descrição <span className="faint" style={{ fontWeight: 400 }}>(opcional)</span></label>
-          <textarea id="church-description" className="form-input" name="description" placeholder="Quem são, a missão e o que fazem juntos" rows={3} value={formData.description} onChange={handleInputChange} />
+          <label className="form-label" htmlFor="church-description">{trx('Descrição {0}', <span className="faint" style={{ fontWeight: 400 }}>{tr('(opcional)')}</span>)}</label>
+          <textarea id="church-description" className="form-input" name="description" placeholder={tr('Quem são, a missão e o que fazem juntos')} rows={3} value={formData.description} onChange={handleInputChange} />
         </div>
         <fieldset style={{ margin: 0, padding: 0, border: 0 }}>
-          <legend className="form-label">Dias de culto</legend>
+          <legend className="form-label">{tr('Dias de culto')}</legend>
           <div className="segmented">
             {WEEKDAYS.map(dia => (
               <button key={dia} type="button" aria-pressed={formData.cultosDias.includes(dia)} onClick={() => toggleDay(dia)}
@@ -105,9 +106,9 @@ const ChurchCreate: React.FC<ChurchCreateProps> = ({ church, onChurchCreated, on
         </fieldset>
       </div>
       <div className="form-btn-row">
-        {onCancel && <button type="button" className="form-btn" onClick={onCancel}>Cancelar</button>}
+        {onCancel && <button type="button" className="form-btn" onClick={onCancel}>{tr('Cancelar')}</button>}
         <button ref={submitRef} className="form-btn primary" type="submit" disabled={loading}>
-          {loading ? <><span uk-spinner="ratio: 0.5"></span> Salvando…</> : isEditing ? 'Salvar' : 'Criar comunidade'}
+          {loading ? <><span uk-spinner="ratio: 0.5"></span> {tr('Salvando…')}</> : isEditing ? tr('Salvar') : tr('Criar comunidade')}
         </button>
       </div>
     </form>
