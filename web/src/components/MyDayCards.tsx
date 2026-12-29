@@ -78,7 +78,7 @@ const MyDayCards: React.FC<Props> = ({ userId, devotionals, seen, onAmen }) => {
           </div>
           <ul>
             {flameLeft && (
-              <Row icon="fire" kind="flame" title={tr('Chama Viva')} text={tr('Sua missão de hoje leva 1 minuto')} action={tr('Fazer')} onOpen={() => setOpen('flame')} />
+              <Row icon="fire" kind="flame" title={tr('Chama Viva')} text={tr('Missão de 1 minuto')} action={tr('Fazer')} onOpen={() => setOpen('flame')} />
             )}
             {question && (
               <Row icon="poll" kind="question" title={tr('Pergunta do dia')} text={question.question} action={tr('Responder')} onOpen={() => setOpen('question')} />

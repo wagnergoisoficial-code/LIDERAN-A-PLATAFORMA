@@ -4672,9 +4672,9 @@ button.year-event:hover { background: var(--bg-surface); }
 /* ─── Meu dia: o que ainda falta hoje, no topo do feed ──────── */
 .today-cards { padding: 14px 16px 16px; }
 .today-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-.today-head h2 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.today-head h2 { flex: none; margin: 0; font-size: 1.1rem; font-weight: 800; white-space: nowrap; }
 .today-left { flex: 1; min-width: 0; color: var(--text-muted); font-size: .9rem; }
-.today-cards ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.today-cards ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .today-card {
   --today: #f97316;
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 12px;
@@ -4687,10 +4687,10 @@ button.year-event:hover { background: var(--bg-surface); }
 .today-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--today); color: #fff; }
 .today-text { display: grid; flex: 1; min-width: 0; line-height: 1.3; }
 .today-text strong { font-size: .98rem; }
-.today-text > span { overflow: hidden; color: var(--text-muted); font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+.today-text > span { display: -webkit-box; overflow: hidden; color: var(--text-muted); font-size: .88rem; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .today-action { flex: none; padding: 7px 12px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: .85rem; font-weight: 700; }
 .today-question .dq-card { margin: 0; }
-.today-devotional { font-size: 1.02rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.today-devotional { margin-top: 12px; font-size: 1.02rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* ─── Pergunta do dia ───────────────────────────────────────── */
 .dq-card { margin: 0 0 16px; padding: 16px; border: 2px solid color-mix(in srgb, #0d9488 45%, transparent); }
