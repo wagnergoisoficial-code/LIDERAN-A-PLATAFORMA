@@ -4875,6 +4875,11 @@ button.year-event:hover { background: var(--bg-surface); }
 .flame-face.is-done .flame-face-avatar { border: 2px solid #f97316; }
 .flame-face-mark { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--bg-surface); color: var(--text-muted); font-size: 11px; font-weight: 800; border: 2px solid var(--bg); }
 .flame-face.is-done .flame-face-mark { background: #f97316; color: #fff; }
+.flame-face.is-in .flame-face-avatar { border: 2px solid var(--border-strong); }
+.flame-face-note { font-size: .7rem; color: var(--text-faint); }
+.flame-face-add { padding: 0; border: 0; background: none; font: inherit; font-size: .8rem; color: var(--text-muted); cursor: pointer; }
+.flame-face-plus { display: grid; place-items: center; border-radius: 50%; background: var(--bg-surface); color: #ea580c; font-size: 1.5rem; font-weight: 700; }
+[data-theme="dark"] .flame-face-plus { color: #fdba74; }
 .flame-face-name { max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .flame-page .list-label { margin-top: 20px; }
@@ -4892,7 +4897,12 @@ button.year-event:hover { background: var(--bg-surface); }
 .flame-hero-line { font-weight: 700; }
 .flame-hero-left { color: #c2410c; font-weight: 700; font-size: .9rem; }
 [data-theme="dark"] .flame-hero-left { color: #fdba74; }
+.flame-hero-risk { color: var(--danger); font-weight: 700; font-size: .9rem; }
 .flame-hero-actions { justify-content: center; margin-top: 6px; }
+.flame-away { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 12px 14px; }
+.flame-rules { margin-top: 12px; padding: 12px 14px; }
+.flame-rules summary { font-weight: 700; cursor: pointer; }
+.flame-rules p { margin: 10px 0 0; color: var(--text-muted); }
 
 .flame-cal-card { padding: 14px; }
 .flame-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }

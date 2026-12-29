@@ -867,8 +867,8 @@ const Feed = () => {
         {/* Rádio Fourux: "Ouvir agora" (só aparece com o link da rádio posto pela administração) */}
         {user.role !== 'guardian' && <RadioStrip />}
 
-        {/* Chama Viva: a dupla do dia, no topo do feed */}
-        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <FlameCard me={{ id: user.id, name: user.name, profileImage: user.profileImage }} />}
+        {/* Chama Viva: a dupla ou o grupo do dia, no topo do feed */}
+        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <FlameCard />}
         {/* Árvore da Mocidade: "Você trouxe…?" ou "Quem te trouxe?" (some depois de respondido) */}
         {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <TreeFeedCard />}
         {/* Live no ar: a palavra-código vale só enquanto dura */}

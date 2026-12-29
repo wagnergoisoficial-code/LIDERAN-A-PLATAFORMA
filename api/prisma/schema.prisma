@@ -173,6 +173,7 @@ model User {
   flameInvites       FlamePair[]        @relation("FlameInviter")
   flameInvited       FlamePair[]        @relation("FlameInvitee")
   flameMissions      FlameMission[]
+  flameMembers       FlameMember[]
   counselReceived    CounselRequest[]   @relation("CounselCounselor")
   treeRoots          TreeLink[]         @relation("TreeChild")
   treeFruits         TreeLink[]         @relation("TreeParent")
@@ -1286,7 +1287,7 @@ model AppSetting {
 // Os dias são do fuso da igreja (o mesmo do campeonato), nunca do telemóvel.
 model FlamePair {
   id             String    @id @default(cuid())
-  status         String    // pending | active | declined | canceled | ended
+  status         String    // pending | forming (grupo a montar-se, menos de 4) | active | declined | canceled | ended
   runStart       String?   // AAAA-MM-DD: primeiro dia da chama atual (ao aceitar ou ao reacender)
   evaluatedUntil String?   // último dia já fechado (aceso, folga ou apagou)
   count          Int       @default(0) // dias acesos da chama atual, até evaluatedUntil
@@ -1296,7 +1297,7 @@ model FlamePair {
   acceptedAt     DateTime?
   endedById      String?
   endedAt        DateTime?
-  cooldownDay    String?   // quem encerrou só forma outra dupla depois deste dia
+  cooldownDay    String?   // quem encerrou só entra noutra chama depois deste dia
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -1307,6 +1308,7 @@ model FlamePair {
   inviteeId      String
   invitee        User      @relation("FlameInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
   days           FlameDay[]
+  members        FlameMember[] // quem está (ou esteve) na chama; inviter e invitee são sempre dois dos que estão nela
 
   @@index([churchId, status])
   @@index([inviterId, status])
@@ -1314,12 +1316,39 @@ model FlamePair {
   @@map("flame_pairs")
 }
 
-// Um dia fechado da dupla: lit (os dois fizeram), grace (folga da semana) ou out (apagou)
+// Quem está numa chama: grupos de 4 (e as duplas de antes dos grupos). Também os convites para um grupo que já existe.
+model FlameMember {
+  id           String    @id @default(cuid())
+  status       String    // invited | active | left | declined | canceled
+  seat         Int?      // lugar de 1 a 4 enquanto está nela: dois não ocupam o mesmo, nunca passam de 4
+  activeUserId String?   @unique // = userId enquanto está nela: uma chama por pessoa
+  fromDay      String?   // AAAA-MM-DD: primeiro dia em que a missão dela conta (vazio: desde o início)
+  base         Int       @default(0) // quantos dias a chama tinha quando entrou (os marcos contam a partir daí)
+  record       Int       @default(0) // maior sequência desta pessoa nesta chama (fica no perfil)
+  cooldownDay  String?   // saiu do grupo: só entra noutra chama depois deste dia
+  invitedById  String?
+  joinedAt     DateTime?
+  leftAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  pairId       String
+  pair         FlamePair @relation(fields: [pairId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pairId, seat])
+  @@index([pairId, status])
+  @@index([userId, status])
+  @@map("flame_members")
+}
+
+// Um dia fechado da chama: lit (todos fizeram), grace (folga da semana) ou out (apagou)
 model FlameDay {
   id     String    @id @default(cuid())
   day    String
   state  String
   count  Int       // a chama depois deste dia
+  missed String?   // quem faltou (ids separados por vírgula): no grupo, cada um gasta a sua folga
   pairId String
   pair   FlamePair @relation(fields: [pairId], references: [id], onDelete: Cascade)
 

@@ -696,6 +696,7 @@ export const api = {
   getFlameCandidates: () => request('/flame/candidates'),
   getFlameRanking: () => request('/flame/ranking'),
   getFlameProfile: (userId: string) => request(`/flame/user/${userId}`),
+  flameRemove: (id: string, userId: string) => request(`/flame/${id}/remove`, { method: 'POST', body: JSON.stringify({ userId }) }),
   flameInvite: (userId: string) => request('/flame/invite', { method: 'POST', body: JSON.stringify({ userId }) }),
   flameAction: (id: string, action: 'accept' | 'decline' | 'cancel' | 'end' | 'relight' | 'nudge') => request(`/flame/${id}/${action}`, { method: 'POST' }),
   // Notificações no celular

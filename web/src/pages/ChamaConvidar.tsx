@@ -11,7 +11,7 @@ import { tr } from '../lib/i18n';
 interface Candidate { id: string; name: string; profileImage?: string | null; available: boolean; note: string | null }
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Convidar: os jovens da comunidade, com busca por nome. Quem já tem dupla aparece, mas não dá para chamar. */
+/** Convidar: os jovens da comunidade, com busca por nome. Quem já está numa chama aparece, mas não dá para chamar. */
 const ChamaConvidar = () => {
   const navigate = useNavigate();
   const [list, setList] = useState<Candidate[] | null>(null);

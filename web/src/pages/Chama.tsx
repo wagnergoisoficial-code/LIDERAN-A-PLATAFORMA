@@ -7,7 +7,8 @@ import Icon from '../components/Icon';
 import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
 import {
-  FlameBurst, FlameIcon, FlamePair, MissionDialog, PairFaces, Person, firstName, leftLabel, shortDate, todayLine,
+  FlameBurst, FlameIcon, FlameInvites, FlamePair, FlamePerson, FlameWaiting, MissionDialog, PairFaces, Person, calledText,
+  firstName, isGroup, leftLabel, missingOf, nameList, othersOf, relightText, riskLine, shortDate, todayLine,
   useFlame, useFlameActions, useFlameBurst,
 } from '../components/Flame';
 import { tr, trx, lang } from '../lib/i18n';
@@ -51,7 +52,7 @@ const FlameCalendar: React.FC<{ pair: FlamePair }> = ({ pair }) => {
 
 interface RankRow { id: string; count: number; record: number; people: Person[] }
 
-/** Tela da dupla: chama grande, recorde, calendário, Chamar, ranking e encerrar. */
+/** Tela da chama (grupo de 4 ou dupla antiga): chama grande, recorde, convites, calendário, Chamar, ranking e sair. */
 const Chama = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -59,6 +60,7 @@ const Chama = () => {
   const { busy, run } = useFlameActions(reload);
   const [mission, setMission] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState<FlamePerson | null>(null);
   const [ranking, setRanking] = useState<RankRow[] | null>(null);
   const { burst, clear } = useFlameBurst(state?.pair || null);
 
@@ -66,34 +68,38 @@ const Chama = () => {
 
   if (!state || !user) return <div className="card loading-block"><span uk-spinner="ratio: 0.8"></span></div>;
   const pair = state.pair;
-  const me: Person = { id: user.id, name: user.name, profileImage: user.profileImage };
+  const group = !!pair && isGroup(pair);
+  const missing = pair ? missingOf(pair) : [];
+  const risk = pair && riskLine(pair);
+  const canLeave = group || !!pair?.forming;
+  const canNudge = !!pair && !pair.forming && !pair.out && state.mission.done && missing.length > 0;
+  const goInvite = () => navigate('/chama/convidar');
 
   return (
     <div className="flame-page">
-      <PageHeader title={tr('Chama Viva')} subtitle={tr('Missão de 1 minuto por dia, os dois juntos. Se os dois fizerem, a chama sobe.')} />
+      <PageHeader title={tr('Chama Viva')} subtitle={tr('Missão de 1 minuto por dia, em grupo de {0}. Se todos fizerem, a chama sobe.', state.groupSize)} />
 
       {!pair ? (
         <section className="card flame-hero is-empty">
           <FlameIcon size={90} out />
-          <h2>{tr('Forme sua dupla e acenda a chama')}</h2>
-          <p className="muted">{tr('Chame um amigo da comunidade. Todo dia cada um faz a missão: o versículo do dia e a pergunta do dia.')}</p>
-          {state.invites.map(inv => (
-            <div key={inv.id} className="flame-invite">
-              <Avatar name={inv.from.name} profileImage={inv.from.profileImage} size={36} />
-              <span className="flame-invite-text"><strong>{firstName(inv.from.name)}</strong> {tr('te chamou pra acender a chama')}</span>
-              <span className="flame-invite-actions">
-                <button type="button" className="form-btn" disabled={!!busy} onClick={() => run('d', () => api.flameAction(inv.id, 'decline'))}>{tr('Recusar')}</button>
-                <button type="button" className="form-btn primary" disabled={!!busy} onClick={() => run('a', () => api.flameAction(inv.id, 'accept'))}>{tr('Aceitar')}</button>
-              </span>
-            </div>
-          ))}
-          {state.sent ? (
-            <p className="flame-sent">{trx('Esperando {0} aceitar ·', <strong>{firstName(state.sent.to.name)}</strong>)} <button type="button" className="link-btn" onClick={() => run('c', () => api.flameAction(state.sent!.id, 'cancel'))}>{tr('Cancelar convite')}</button></p>
-          ) : state.cooldown ? (
-            <p className="flame-sent">{tr('Você encerrou uma dupla hoje. Amanhã já pode formar outra.')}</p>
-          ) : (
-            <button type="button" className="flame-cta" onClick={() => navigate('/chama/convidar')}><Icon name="user-plus" size={18} /> {tr('Convidar um amigo')}</button>
+          <h2>{tr('Monte seu grupo de {0} e acenda a chama', state.groupSize)}</h2>
+          <p className="muted">{tr('Convide 3 amigos da comunidade. Todo dia cada um faz a missão: o versículo do dia e a pergunta do dia.')}</p>
+          <FlameInvites state={state} busy={busy} run={run} />
+          <FlameWaiting list={state.waiting} busy={busy} run={run} />
+          {state.cooldown ? (
+            <p className="flame-sent">{tr('Você saiu de uma chama hoje. Amanhã já pode entrar em outra.')}</p>
+          ) : state.waiting.length < state.groupSize - 1 && (
+            <button type="button" className="flame-cta" onClick={goInvite}><Icon name="user-plus" size={18} /> {state.waiting.length ? tr('Convidar mais alguém') : tr('Convidar amigos')}</button>
           )}
+        </section>
+      ) : pair.forming ? (
+        <section className="card flame-hero is-empty">
+          <FlameIcon size={90} out />
+          <h2>{tr('Grupo com {0} de {1}', pair.people.length, state.groupSize)}</h2>
+          <p className="muted">{todayLine(pair, state.groupSize)}</p>
+          <PairFaces pair={pair} size={50} onInvite={goInvite} />
+          <FlameWaiting list={pair.invited} busy={busy} run={run} />
+          {pair.seatsLeft > 0 && <button type="button" className="flame-cta" onClick={goInvite}><Icon name="user-plus" size={18} /> {tr('Convidar amigos')}</button>}
         </section>
       ) : (
         <>
@@ -102,30 +108,49 @@ const Chama = () => {
               <FlameIcon size={120} out={!!pair.out || pair.count === 0} />
               <span className="flame-hero-count">{pair.count}</span>
             </div>
-            <p className="flame-hero-days">{pair.out ? tr('Chama apagada · dupla com {0}', firstName(pair.partner.name)) : tr('{0} {1} com {2}', pair.count, pair.count === 1 ? tr('dia') : tr('dias'), firstName(pair.partner.name))}</p>
-            <p className="flame-hero-record">{trx('Recorde de vocês: {0}', <strong>{pair.record} {pair.record === 1 ? tr('dia') : tr('dias')}</strong>)}{!pair.out && <> · {pair.graceLeft ? tr('Folga da semana disponível') : tr('Folga da semana já usada')}</>}</p>
-            <PairFaces me={me} pair={pair} size={56} />
+            <p className="flame-hero-days">{pair.out ? tr('Chama apagada · com {0}', nameList(othersOf(pair))) : tr('{0} {1} com {2}', pair.count, pair.count === 1 ? tr('dia') : tr('dias'), nameList(othersOf(pair)))}</p>
+            <p className="flame-hero-record">{trx('Recorde de vocês: {0}', <strong>{pair.record} {pair.record === 1 ? tr('dia') : tr('dias')}</strong>)}{!pair.out && <> · {group ? (pair.graceLeft ? tr('Sua folga da semana disponível') : tr('Sua folga da semana já usada')) : pair.graceLeft ? tr('Folga da semana disponível') : tr('Folga da semana já usada')}</>}</p>
+            <PairFaces pair={pair} size={group || pair.seatsLeft > 0 ? 50 : 56} onInvite={goInvite} />
+            <FlameWaiting list={pair.invited} busy={busy} run={run} />
             <p className="flame-hero-line">{todayLine(pair)}{pair.out && tr(' Reacender?')}</p>
             {!pair.out && !pair.litToday && <p className="flame-hero-left">{trx('{0} para a meia-noite', leftLabel(pair.hoursLeft))}</p>}
+            {risk && <p className="flame-hero-risk">{risk}</p>}
             <div className="flame-hero-actions">
               {pair.out && <button type="button" className="form-btn primary" disabled={!!busy} onClick={async () => {
-                await run('relight', () => api.flameAction(pair.id, 'relight'), tr('Façam os dois a missão de hoje para reacender 🔥'));
+                await run('relight', () => api.flameAction(pair.id, 'relight'), relightText(pair));
                 if (!state.mission.done) setMission(true);
               }}>{tr('Reacender')}</button>}
               {!pair.out && !state.mission.done && <button type="button" className="form-btn primary" onClick={() => setMission(true)}>{tr('Fazer a missão de hoje')}</button>}
-              {state.mission.done && !pair.partnerDone && !pair.out && (
+              {canNudge && (
                 <button type="button" className="form-btn flame-nudge" disabled={!!busy || pair.nudgesLeft === 0}
-                  onClick={() => run('nudge', () => api.flameAction(pair.id, 'nudge'), tr('{0} foi chamado(a) no PV 🔥', firstName(pair.partner.name)))}>
-                  <Icon name="send" size={16} /> {tr('Chamar {0}{1}', firstName(pair.partner.name), pair.nudgesLeft < 3 ? ` (${pair.nudgesLeft})` : '')}
+                  onClick={() => run('nudge', () => api.flameAction(pair.id, 'nudge'), calledText(pair))}>
+                  <Icon name="send" size={16} /> {tr('Chamar {0}{1}', nameList(missing), pair.nudgesLeft < 3 ? ` (${pair.nudgesLeft})` : '')}
                 </button>
               )}
             </div>
           </section>
 
+          {group && othersOf(pair).filter(p => p.away).map(p => (
+            <div key={p.id} className="card flame-away">
+              <span>{tr('{0} está há 3 dias sem fazer a missão.', firstName(p.name))}</span>
+              <button type="button" className="form-btn" disabled={!!busy} onClick={() => setConfirmRemove(p)}>{tr('Tirar do grupo')}</button>
+            </div>
+          ))}
+
           <h2 className="list-label">{tr('Dias de chama')}</h2>
           <section className="card flame-cal-card"><FlameCalendar pair={pair} /></section>
         </>
       )}
+
+      <details className="card flame-rules">
+        <summary>{tr('Como funciona a chama em grupo')}</summary>
+        <p>{tr('O grupo tem {0} pessoas. A chama começa no dia em que a última entra.', state.groupSize)}</p>
+        <p>{tr('A chama sobe quando todos fazem a missão no mesmo dia.')}</p>
+        <p>{tr('Cada um tem uma folga por semana. Se a mesma pessoa faltar duas vezes na semana, a chama apaga.')}</p>
+        <p>{tr('Se alguém sai, a chama continua com os outros, e vocês podem convidar outra pessoa.')}</p>
+        <p>{tr('Quem entra com a chama já acesa conta a partir do dia seguinte.')}</p>
+        <p>{tr('Quem já tinha dupla continua com a sua chama e a folga dos dois. Se quiser, pode chamar mais 2 amigos.')}</p>
+      </details>
 
       <h2 className="list-label">{tr('Maiores chamas da comunidade')}</h2>
       <section className="card flame-rank">
@@ -135,7 +160,7 @@ const Chama = () => {
           <div key={r.id} className={`flame-rank-row${pair?.id === r.id ? ' is-mine' : ''}`}>
             <span className="flame-rank-pos">{tr('{0}º', i + 1)}</span>
             <span className="flame-rank-faces">{r.people.map(p => <Avatar key={p.id} name={p.name} profileImage={p.profileImage} size={30} />)}</span>
-            <span className="flame-rank-names truncate">{r.people.map(p => firstName(p.name)).join(tr(' e '))}</span>
+            <span className="flame-rank-names truncate">{nameList(r.people)}</span>
             <span className="flame-rank-count">🔥 {r.count}</span>
           </div>
         ))}
@@ -143,14 +168,34 @@ const Chama = () => {
 
       {pair && (
         <div className="flame-end">
-          <button type="button" className="link-btn" onClick={() => setConfirmEnd(true)}>{tr('Encerrar dupla')}</button>
+          <button type="button" className="link-btn" onClick={() => setConfirmEnd(true)}>{canLeave ? tr('Sair do grupo') : tr('Encerrar dupla')}</button>
         </div>
       )}
 
-      {pair && confirmEnd && (
+      {pair && confirmEnd && canLeave && (
+        <Modal title={tr('Sair do grupo')} onClose={() => setConfirmEnd(false)} width={440}>
+          <p style={{ marginTop: 0 }}><strong>{tr('Você vai sair do grupo com {0}. Tem certeza?', nameList(othersOf(pair)))}</strong></p>
+          <p className="muted">{pair.forming ? tr('A chama ainda não começou. Você pode entrar em outro grupo na hora.') : tr('A chama continua com eles, e o seu recorde fica no seu perfil. Você só poderá entrar em outra chama amanhã.')}</p>
+          <div className="form-btn-row">
+            <button type="button" className="form-btn" onClick={() => setConfirmEnd(false)}>{tr('Cancelar')}</button>
+            <button type="button" className="form-btn danger" disabled={!!busy} onClick={async () => { setConfirmEnd(false); await run('end', () => api.flameAction(pair.id, 'end')); }}>{tr('Sair do grupo')}</button>
+          </div>
+        </Modal>
+      )}
+      {pair && confirmRemove && (
+        <Modal title={tr('Tirar do grupo')} onClose={() => setConfirmRemove(null)} width={440}>
+          <p style={{ marginTop: 0 }}><strong>{tr('Tirar {0} do grupo?', firstName(confirmRemove.name))}</strong></p>
+          <p className="muted">{tr('A chama continua com vocês. {0} recebe um aviso e pode entrar em outra chama quando quiser.', firstName(confirmRemove.name))}</p>
+          <div className="form-btn-row">
+            <button type="button" className="form-btn" onClick={() => setConfirmRemove(null)}>{tr('Cancelar')}</button>
+            <button type="button" className="form-btn danger" disabled={!!busy} onClick={async () => { const id = confirmRemove.id; setConfirmRemove(null); await run('remove', () => api.flameRemove(pair.id, id)); }}>{tr('Tirar do grupo')}</button>
+          </div>
+        </Modal>
+      )}
+      {pair && confirmEnd && !canLeave && (
         <Modal title={tr('Encerrar dupla')} onClose={() => setConfirmEnd(false)} width={440}>
           <p style={{ marginTop: 0 }}><strong>{tr('A chama de {0} {1} vai encerrar. Tem certeza?', pair.count, pair.count === 1 ? tr('dia') : tr('dias'))}</strong></p>
-          <p className="muted">{trx('O recorde de vocês ({0} {1}) fica guardado no perfil dos dois. {2}', pair.record, pair.record === 1 ? tr('dia') : tr('dias'), pair.endCooldown ? tr('Você só poderá formar outra dupla amanhã.') : tr('{0} sumiu há 3 dias: você pode formar outra dupla na hora.', firstName(pair.partner.name)))}</p>
+          <p className="muted">{trx('O recorde de vocês ({0} {1}) fica guardado no perfil dos dois. {2}', pair.record, pair.record === 1 ? tr('dia') : tr('dias'), pair.endCooldown ? tr('Você só poderá entrar em um grupo amanhã.') : tr('{0} sumiu há 3 dias: você pode entrar em um grupo na hora.', firstName(othersOf(pair)[0].name)))}</p>
           <div className="form-btn-row">
             <button type="button" className="form-btn" onClick={() => setConfirmEnd(false)}>{tr('Cancelar')}</button>
             <button type="button" className="form-btn danger" disabled={!!busy} onClick={async () => { setConfirmEnd(false); await run('end', () => api.flameAction(pair.id, 'end'), tr('Dupla encerrada')); }}>{tr('Encerrar')}</button>

@@ -68,7 +68,7 @@ const ResetPoints: React.FC = () => {
       <p><strong>{tr('Zerar todos os pontos?')}</strong> {tr('O placar das igrejas, o Campeonato do ano e os pontos de cada jovem voltam a zero. Não dá para desfazer.')}</p>
       <label className="anon-toggle" style={{ marginBottom: '10px' }}>
         <input type="checkbox" checked={flame} onChange={e => setFlame(e.target.checked)} />
-        <span><strong>{tr('Apagar também os testes da Chama Viva')}</strong><span className="form-hint">{tr('Duplas, convites e chamas: todos começam do zero.')}</span></span>
+        <span><strong>{tr('Apagar também os testes da Chama Viva')}</strong><span className="form-hint">{tr('Duplas, grupos, convites e chamas: todos começam do zero.')}</span></span>
       </label>
       <label className="form-label" htmlFor="score-reset-word">{tr('Para confirmar, escreva ZERAR')}</label>
       <div className="score-reset-row">

@@ -21,7 +21,7 @@ const RULES = {
   palavra: { points: 1, cap: 1, group: 'palavra', label: trKey('Enviar uma palavra profética') },
   pergunta: { points: 3, cap: 1, group: 'pergunta', label: trKey('Responder a pergunta do dia') },
   live: { points: 10, cap: 2, group: 'live', label: trKey('Digitar a palavra-código da live') },
-  // Chama Viva: cada dia aceso da dupla e os marcos (7, 21, 40 e 100 dias)
+  // Chama Viva: cada dia aceso (dupla ou grupo) e os marcos (7, 21, 40 e 100 dias)
   curtida: { points: 1, cap: 5, group: 'curtida', label: trKey('Curtir a publicação de alguém') },
   story: { points: 2, cap: 1, group: 'story', label: trKey('Postar um story') },
   // Missão do dia: publicar, curtir, postar story e ler a Bíblia no mesmo dia
@@ -30,7 +30,7 @@ const RULES = {
   desafio: { points: 30, cap: 1, group: 'desafio', label: trKey('Desafio do dia (das 6h às 21h)') },
   desafio_tentei: { points: 10, cap: 1, group: 'desafio', label: trKey('Desafio do dia: tentei, mas não consegui') },
   desafio_7: { points: 20, cap: 1, group: 'desafio_marco', label: trKey('Desafio do dia: 7 dias seguidos') },
-  chama: { points: 2, cap: 1, group: 'chama', label: trKey('Dia de Chama Viva acesa (dupla)') },
+  chama: { points: 2, cap: 1, group: 'chama', label: trKey('Dia de Chama Viva acesa (dupla ou grupo)') },
   chama_7: { points: 10, cap: 1, group: 'chama_marco', label: trKey('Chama Viva: 7 dias') },
   chama_21: { points: 25, cap: 1, group: 'chama_marco', label: trKey('Chama Viva: 21 dias') },
   chama_40: { points: 50, cap: 1, group: 'chama_marco', label: trKey('Chama Viva: 40 dias') },

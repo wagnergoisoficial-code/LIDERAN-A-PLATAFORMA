@@ -7,6 +7,7 @@ const { notifyUser } = require('../shared/utils/notifier');
 const { NotFoundError, ForbiddenError, ValidationError } = require('../shared/errors/AppError');
 const { ageFrom } = require('../shared/utils/minor.util');
 const { tr, trKey, inLang, perLang } = require('../shared/i18n');
+const flame = require('../modules/flame/flame.service');
 
 // Administração da plataforma: só o administrador (role admin) entra
 const router = express.Router();
@@ -215,6 +216,8 @@ router.delete('/users/:id', handle(async (req, res) => {
   if (await prisma.group.count({ where: { leaderId: target.id } })) {
     throw new ValidationError(tr('{0} lidera um grupo. Passe a liderança do grupo para outra pessoa antes de excluir.', target.name));
   }
+  // Chama Viva em grupo: a chama dos outros continua
+  await flame.leaveGroupOf(target.id);
   await prisma.$transaction([
     prisma.moderationAction.create({
       data: {

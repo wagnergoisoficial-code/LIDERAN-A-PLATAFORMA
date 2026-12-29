@@ -11,25 +11,40 @@ import { tr, trx, LOCALE } from '../lib/i18n';
 
 /* ─── Tipos (o que o servidor devolve) ──────────────────────── */
 export interface Person { id: string; name: string; profileImage?: string | null }
+// counts: a missão desta pessoa já conta hoje (quem entra com a chama acesa conta a partir de amanhã)
+export interface FlamePerson extends Person { done: boolean; counts: boolean; away: boolean }
+/** Uma chama: grupo de 4 ou dupla de antes dos grupos. people: todos, com quem está a ver em primeiro.
+    forming: o grupo ainda não tem 4 e a chama não começou. */
 export interface FlamePair {
-  id: string; partner: Person; count: number; record: number; litToday: boolean;
-  meDone: boolean; partnerDone: boolean; out: { day: string; count: number } | null;
+  id: string; forming: boolean; people: FlamePerson[]; count: number; record: number; litToday: boolean;
+  meDone: boolean; out: { day: string; count: number } | null; atRisk: string[];
   graceLeft: boolean; since: string; days: { day: string; state: 'lit' | 'grace' | 'out' }[]; today: string;
-  hoursLeft: number; nudgesLeft: number; partnerAway: boolean; endCooldown: boolean;
+  hoursLeft: number; nudgesLeft: number; endCooldown: boolean;
+  invited: { id: string; to: Person }[]; seatsLeft: number;
 }
 export interface FlameState {
   today: string;
   verse: { reference: string; text: string } | null;
   mission: { verse: boolean; question: boolean; done: boolean };
   pair: FlamePair | null;
-  invites: { id: string; from: Person }[];
-  sent: { id: string; to: Person } | null;
+  invites: { id: string; from: Person; with: Person[] }[];
+  waiting: { id: string; to: Person }[];
   cooldown: boolean;
+  groupSize: number;
 }
 
 export const firstName = (name?: string) => (name || '').trim().split(/\s+/)[0] || '';
+/** "Ana", "Ana e Bia", "Ana, Bia e Caio" */
+export const nameList = (people: Person[]) => {
+  const names = people.map(p => firstName(p.name));
+  return names.length < 2 ? names.join('') : tr('{0} e {1}', names.slice(0, -1).join(', '), names[names.length - 1]);
+};
+export const othersOf = (pair: FlamePair) => pair.people.slice(1);
+export const isGroup = (pair: FlamePair) => pair.people.length > 2;
+/** Quem conta hoje e ainda não fez a missão (sem contar quem está a ver). */
+export const missingOf = (pair: FlamePair) => othersOf(pair).filter(p => p.counts && !p.done);
 const notify = (message: string, status: 'success' | 'danger' | 'warning' = 'danger') => UIkit.notification({ message, status, pos: 'top-right' });
-// Avisa os outros cartões (feed, tela da dupla) que algo mudou
+// Avisa os outros cartões (feed, tela da chama) que algo mudou
 export const flameChanged = () => window.dispatchEvent(new Event('fourux:flame'));
 export const shortDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 const leftText = (h: number) => (h >= 2 ? tr('Faltam {0} horas', h) : h === 1 ? tr('Falta 1 hora') : tr('Falta menos de 1 hora'));
@@ -76,7 +91,7 @@ export const FlameBurst: React.FC<{ count: number; onDone: () => void }> = ({ co
 export const useFlameBurst = (pair: FlamePair | null) => {
   const [burst, setBurst] = useState<number | null>(null);
   useEffect(() => {
-    if (!pair || !pair.litToday) return;
+    if (!pair || !pair.litToday || !pair.people[0].counts) return;
     const key = `flame_seen_${pair.id}`;
     let seen = -1;
     try { seen = Number(localStorage.getItem(key) ?? -1); } catch { /* sem armazenamento */ }
@@ -171,7 +186,7 @@ export const MissionDialog: React.FC<{ state: FlameState; onClose: () => void }>
   );
 };
 
-/* ─── Ações comuns (feed e tela da dupla) ───────────────────── */
+/* ─── Ações comuns (feed e tela da chama) ───────────────────── */
 export const useFlameActions = (reload: () => void) => {
   const [busy, setBusy] = useState('');
   const run = async (key: string, fn: () => Promise<any>, ok?: string) => {
@@ -192,34 +207,91 @@ export const useFlameActions = (reload: () => void) => {
   return { busy, run };
 };
 
-/* ─── Os dois da dupla com o estado de hoje ─────────────────── */
-export const PairFaces: React.FC<{ me: Person; pair: FlamePair; size?: number }> = ({ me, pair, size = 44 }) => (
+/* ─── Quem está na chama, com o estado de hoje ──────────────── */
+export const PairFaces: React.FC<{ pair: FlamePair; size?: number; onInvite?: () => void }> = ({ pair, size = 44, onInvite }) => (
   <div className="flame-faces">
-    {[{ p: me, done: pair.meDone, label: tr('Você') }, { p: pair.partner, done: pair.partnerDone, label: firstName(pair.partner.name) }].map(({ p, done, label }) => (
-      <span key={p.id} className={`flame-face${done ? ' is-done' : ''}`}>
-        <span className="flame-face-avatar">
-          <Avatar name={p.name} profileImage={p.profileImage} size={size} />
-          <span className="flame-face-mark" aria-hidden="true">{done ? <Icon name="check" size={13} /> : '…'}</span>
+    {pair.people.map((p, i) => {
+      const status = pair.forming ? '' : p.done ? tr('já fez a missão de hoje') : p.counts ? tr('ainda não fez a missão de hoje') : tr('conta a partir de amanhã');
+      return (
+        <span key={p.id} className={`flame-face${pair.forming ? ' is-in' : p.done && p.counts ? ' is-done' : ''}`}>
+          <span className="flame-face-avatar">
+            <Avatar name={p.name} profileImage={p.profileImage} size={size} />
+            {!pair.forming && <span className="flame-face-mark" aria-hidden="true">{p.done && p.counts ? <Icon name="check" size={13} /> : '…'}</span>}
+          </span>
+          <span className="flame-face-name">{i === 0 ? tr('Você') : firstName(p.name)}</span>
+          {!p.counts && !pair.forming && <span className="flame-face-note" aria-hidden="true">{tr('amanhã')}</span>}
+          <span className="visually-hidden">{status}</span>
         </span>
-        <span className="flame-face-name">{label}</span>
-        <span className="visually-hidden">{done ? tr('já fez a missão de hoje') : tr('ainda não fez a missão de hoje')}</span>
-      </span>
-    ))}
+      );
+    })}
+    {onInvite && pair.seatsLeft > 0 && (
+      <button type="button" className="flame-face flame-face-add" onClick={onInvite} aria-label={tr('Convidar mais alguém para a chama')}>
+        <span className="flame-face-avatar"><span className="flame-face-plus" style={{ width: size, height: size }} aria-hidden="true">+</span></span>
+        <span className="flame-face-name" aria-hidden="true">{tr('Convidar')}</span>
+      </button>
+    )}
   </div>
 );
 
-// O recado de hoje da dupla
-export const todayLine = (pair: FlamePair) => {
-  const name = firstName(pair.partner.name);
+// O recado de hoje da chama
+export const todayLine = (pair: FlamePair, groupSize = 4) => {
+  if (pair.forming) {
+    const left = groupSize - pair.people.length;
+    return left === 1 ? tr('Falta 1 pessoa para a chama começar.') : tr('Faltam {0} pessoas para a chama começar.', left);
+  }
   if (pair.out) return tr('A chama apagou no dia {0}. Recorde de vocês: {1} {2}.', shortDate(pair.out.day), pair.record, pair.record === 1 ? tr('dia') : tr('dias'));
-  if (pair.litToday) return tr('Vocês dois fizeram hoje. Chama acesa! 🔥');
-  if (pair.meDone) return tr('Falta {0} pra chama subir', name);
-  if (pair.partnerDone) return tr('{0} já fez. Falta você!', name);
-  return tr('Ninguém fez a missão hoje ainda.');
+  const missing = missingOf(pair);
+  if (!pair.people[0].counts) return tr('Você entrou hoje. A sua missão conta a partir de amanhã.');
+  if (pair.litToday) return isGroup(pair) ? tr('Todos fizeram hoje. Chama acesa! 🔥') : tr('Vocês dois fizeram hoje. Chama acesa! 🔥');
+  if (pair.meDone) return missing.length === 1 ? tr('Falta {0} pra chama subir', nameList(missing)) : tr('Faltam {0} pra chama subir', nameList(missing));
+  const did = othersOf(pair).filter(p => p.counts && p.done);
+  if (!did.length) return tr('Ninguém fez a missão hoje ainda.');
+  if (!missing.length) return isGroup(pair) ? tr('Todos já fizeram. Só falta você!') : tr('{0} já fez. Falta você!', nameList(did));
+  return tr('Faltam você e {0}.', nameList(missing));
 };
 
+/** Grupo: quem já gastou a folga da semana e ainda não fez hoje. Se faltar, a chama apaga. */
+export const riskLine = (pair: FlamePair) => {
+  if (!pair.atRisk.length) return null;
+  if (pair.atRisk.includes(pair.people[0].id)) return tr('Sem a sua missão hoje, a chama apaga.');
+  return tr('Sem a missão de {0} hoje, a chama apaga.', nameList(pair.people.filter(p => pair.atRisk.includes(p.id))));
+};
+export const relightText = (pair: FlamePair) => (isGroup(pair) ? tr('Façam todos a missão de hoje para reacender 🔥') : tr('Façam os dois a missão de hoje para reacender 🔥'));
+
+/** Depois de "Chamar": um nome só, ou todos os que faltavam. */
+export const calledText = (pair: FlamePair) => {
+  const missing = missingOf(pair);
+  return missing.length === 1 ? tr('{0} foi chamado(a) no PV 🔥', nameList(missing)) : tr('{0} foram chamados no PV 🔥', nameList(missing));
+};
+
+/* ─── Convites: recebidos e à espera ────────────────────────── */
+type Run = ReturnType<typeof useFlameActions>['run'];
+export const FlameInvites: React.FC<{ state: FlameState; busy: string; run: Run }> = ({ state, busy, run }) => (
+  <>
+    {state.invites.map(inv => (
+      <div key={inv.id} className="flame-invite">
+        <Avatar name={inv.from.name} profileImage={inv.from.profileImage} size={36} />
+        <span className="flame-invite-text">
+          <strong>{firstName(inv.from.name)}</strong> {inv.with.length ? tr('te chamou pro grupo com {0}', nameList(inv.with)) : tr('te chamou pra acender a chama')}
+        </span>
+        <span className="flame-invite-actions">
+          <button type="button" className="form-btn" disabled={!!busy} onClick={() => run(`d${inv.id}`, () => api.flameAction(inv.id, 'decline'))}>{tr('Recusar')}</button>
+          <button type="button" className="form-btn primary" disabled={!!busy} onClick={() => run(`a${inv.id}`, () => api.flameAction(inv.id, 'accept'))}>{tr('Aceitar')}</button>
+        </span>
+      </div>
+    ))}
+  </>
+);
+export const FlameWaiting: React.FC<{ list: { id: string; to: Person }[]; busy: string; run: Run }> = ({ list, busy, run }) => (
+  <>
+    {list.map(w => (
+      <p key={w.id} className="flame-sent">{trx('Esperando {0} aceitar ·', <strong>{firstName(w.to.name)}</strong>)} <button type="button" className="link-btn" disabled={!!busy} onClick={() => run(`c${w.id}`, () => api.flameAction(w.id, 'cancel'))}>{tr('Cancelar convite')}</button></p>
+    ))}
+  </>
+);
+
 /* ─── Cartão do feed ────────────────────────────────────────── */
-export const FlameCard: React.FC<{ me: Person }> = ({ me }) => {
+export const FlameCard: React.FC = () => {
   const navigate = useNavigate();
   const { state, reload } = useFlame();
   const { busy, run } = useFlameActions(reload);
@@ -230,7 +302,7 @@ export const FlameCard: React.FC<{ me: Person }> = ({ me }) => {
   if (!state) return null;
   const pair = state.pair;
 
-  // Sem dupla: convites recebidos, convite enviado ou o chamado para formar
+  // Sem chama: convites recebidos, convite enviado ou o chamado para formar
   if (!pair) {
     return (
       <section className="card flame-card is-empty" aria-labelledby="flame-title">
@@ -238,25 +310,15 @@ export const FlameCard: React.FC<{ me: Person }> = ({ me }) => {
           <FlameIcon size={46} out />
           <div className="flame-card-text">
             <h2 id="flame-title">{tr('Chama Viva')}</h2>
-            <p>{tr('Forme sua dupla e acenda a chama. Missão de 1 minuto por dia, os dois juntos.')}</p>
+            <p>{tr('Monte um grupo de {0} e acenda a chama. Missão de 1 minuto por dia, todos juntos.', state.groupSize)}</p>
           </div>
         </div>
-        {state.invites.map(inv => (
-          <div key={inv.id} className="flame-invite">
-            <Avatar name={inv.from.name} profileImage={inv.from.profileImage} size={36} />
-            <span className="flame-invite-text"><strong>{firstName(inv.from.name)}</strong> {tr('te chamou pra acender a chama')}</span>
-            <span className="flame-invite-actions">
-              <button type="button" className="form-btn" disabled={!!busy} onClick={() => run(`d${inv.id}`, () => api.flameAction(inv.id, 'decline'))}>{tr('Recusar')}</button>
-              <button type="button" className="form-btn primary" disabled={!!busy} onClick={() => run(`a${inv.id}`, () => api.flameAction(inv.id, 'accept'))}>{tr('Aceitar')}</button>
-            </span>
-          </div>
-        ))}
-        {state.sent ? (
-          <p className="flame-sent">{trx('Esperando {0} aceitar ·', <strong>{firstName(state.sent.to.name)}</strong>)} <button type="button" className="link-btn" disabled={!!busy} onClick={() => run('cancel', () => api.flameAction(state.sent!.id, 'cancel'))}>{tr('Cancelar convite')}</button></p>
-        ) : state.cooldown ? (
-          <p className="flame-sent">{tr('Você encerrou uma dupla hoje. Amanhã já pode formar outra.')}</p>
-        ) : (
-          <button type="button" className="flame-cta" onClick={() => navigate('/chama/convidar')}><Icon name="user-plus" size={18} /> {tr('Formar dupla')}</button>
+        <FlameInvites state={state} busy={busy} run={run} />
+        <FlameWaiting list={state.waiting} busy={busy} run={run} />
+        {state.cooldown ? (
+          <p className="flame-sent">{tr('Você saiu de uma chama hoje. Amanhã já pode entrar em outra.')}</p>
+        ) : state.waiting.length < state.groupSize - 1 && (
+          <button type="button" className="flame-cta" onClick={() => navigate('/chama/convidar')}><Icon name="user-plus" size={18} /> {state.waiting.length ? tr('Convidar mais alguém') : tr('Convidar amigos')}</button>
         )}
       </section>
     );
@@ -265,27 +327,27 @@ export const FlameCard: React.FC<{ me: Person }> = ({ me }) => {
   return (
     <>
       <section className={`card flame-card${pair.out ? ' is-out' : pair.litToday ? ' is-lit' : ''}`} aria-labelledby="flame-title">
-        <Link to="/chama" className="flame-card-main" aria-label={tr('Chama Viva: {0} dias com {1}. Abrir a dupla', pair.count, pair.partner.name)}>
+        <Link to="/chama" className="flame-card-main" aria-label={tr('Chama Viva: {0} dias com {1}. Abrir a chama', pair.count, nameList(othersOf(pair)))}>
           <span className="flame-card-fire">
             <FlameIcon size={52} out={!!pair.out || pair.count === 0} />
-            <span className="flame-card-count">{pair.count}</span>
+            {!pair.forming && <span className="flame-card-count">{pair.count}</span>}
           </span>
           <span className="flame-card-text">
-            <span id="flame-title" className="flame-card-title">{tr('Chama Viva · {0} {1}', pair.count, pair.count === 1 ? tr('dia') : tr('dias'))}</span>
-            <span className="flame-card-line">{todayLine(pair)}</span>
+            <span id="flame-title" className="flame-card-title">{pair.forming ? tr('Chama Viva · grupo com {0} de {1}', pair.people.length, state.groupSize) : tr('Chama Viva · {0} {1}', pair.count, pair.count === 1 ? tr('dia') : tr('dias'))}</span>
+            <span className="flame-card-line">{todayLine(pair, state.groupSize)}</span>
           </span>
           <Icon name="chevron-right" size={20} />
         </Link>
         <div className="flame-card-bottom">
-          <PairFaces me={me} pair={pair} size={36} />
+          <PairFaces pair={pair} size={36} onInvite={pair.forming ? () => navigate('/chama/convidar') : undefined} />
           <span className="flame-card-actions">
             {pair.out && <button type="button" className="form-btn primary" disabled={!!busy} onClick={async () => {
-              await run('relight', () => api.flameAction(pair.id, 'relight'), tr('Façam os dois a missão de hoje para reacender 🔥'));
+              await run('relight', () => api.flameAction(pair.id, 'relight'), relightText(pair));
               if (!state.mission.done) setMission(true);
             }}>{tr('Reacender')}</button>}
-            {!pair.out && !state.mission.done && <button type="button" className="form-btn primary" onClick={() => setMission(true)}>{tr('Fazer a missão')}</button>}
-            {state.mission.done && !pair.partnerDone && !pair.out && pair.nudgesLeft > 0 && (
-              <button type="button" className="form-btn flame-nudge" disabled={!!busy} onClick={() => run('nudge', () => api.flameAction(pair.id, 'nudge'), tr('{0} foi chamado(a) 🔥', firstName(pair.partner.name)))}>{tr('Chamar')}</button>
+            {!pair.out && !pair.forming && !state.mission.done && <button type="button" className="form-btn primary" onClick={() => setMission(true)}>{tr('Fazer a missão')}</button>}
+            {!pair.forming && state.mission.done && missingOf(pair).length > 0 && !pair.out && pair.nudgesLeft > 0 && (
+              <button type="button" className="form-btn flame-nudge" disabled={!!busy} onClick={() => run('nudge', () => api.flameAction(pair.id, 'nudge'), calledText(pair))}>{tr('Chamar')}</button>
             )}
           </span>
         </div>
@@ -298,7 +360,7 @@ export const FlameCard: React.FC<{ me: Person }> = ({ me }) => {
 
 /* ─── No perfil: a chama atual, o recorde e os selos ────────── */
 export const FlameProfile: React.FC<{ userId: string }> = ({ userId }) => {
-  const [data, setData] = useState<{ current: { partner: Person; count: number; out: boolean } | null; best: number; seals: number[] } | null>(null);
+  const [data, setData] = useState<{ current: { people: Person[]; count: number; out: boolean } | null; best: number; seals: number[] } | null>(null);
   useEffect(() => { api.getFlameProfile(userId).then(res => setData(res.data)).catch(() => setData(null)); }, [userId]);
   if (!data || (!data.current && !data.best)) return null;
   return (
@@ -308,8 +370,8 @@ export const FlameProfile: React.FC<{ userId: string }> = ({ userId }) => {
         <FlameIcon size={30} out={!data.current || data.current.out || data.current.count === 0} />
         <span>
           {data.current ? (
-            <><strong>{data.current.count} {data.current.count === 1 ? tr('dia') : tr('dias')}</strong> {tr('com {0}', data.current.partner.name)}</>
-          ) : <>{tr('Sem dupla agora')}</>}
+            <><strong>{data.current.count} {data.current.count === 1 ? tr('dia') : tr('dias')}</strong> {tr('com {0}', nameList(data.current.people))}</>
+          ) : <>{tr('Sem chama agora')}</>}
           <span className="muted" style={{ display: 'block', fontSize: '13px' }}>{trx('Recorde: {0} {1}', data.best, data.best === 1 ? tr('dia') : tr('dias'))}</span>
         </span>
       </div>

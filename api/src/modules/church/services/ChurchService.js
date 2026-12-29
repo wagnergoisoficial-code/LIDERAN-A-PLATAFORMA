@@ -308,6 +308,9 @@ class ChurchService {
       throw new NotFoundError(tr('Membro não encontrado nesta comunidade'));
     }
 
+    // Chama Viva em grupo: a chama dos outros continua (aqui dentro: a chama também usa as comunidades)
+    await require('../../flame/flame.service').leaveGroupOf(memberId);
+
     // Quem saiu deixa de ser líder desta comunidade (um líder verificado mantém o papel para as suas)
     if (member.role === 'leader' && !member.leaderVerifiedAt) {
       await getPrismaClient().user.update({ where: { id: memberId }, data: { role: 'member' } });

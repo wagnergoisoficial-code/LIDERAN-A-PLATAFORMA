@@ -4,7 +4,7 @@ const authMiddleware = require('../shared/middlewares/auth.middleware');
 const flame = require('../modules/flame/flame.service');
 const { tr, trKey } = require('../shared/i18n');
 
-// Chama Viva: a dupla, a missão do dia, convites, "Chamar", ranking e o bloco do perfil
+// Chama Viva: a dupla ou o grupo, a missão do dia, convites, "Chamar", ranking e o bloco do perfil
 const router = express.Router();
 router.use(authMiddleware);
 
@@ -38,7 +38,8 @@ router.post('/invite', inviteLimiter, handle(async (req, res) => {
   res.status(201).json({ success: true, message: tr('Convite enviado'), data: await flame.invite(req.user, req.body?.userId) });
 }));
 router.post('/:id/accept', handle(async (req, res) => {
-  res.json({ success: true, message: tr('A chama de vocês começa hoje'), data: await flame.accept(req.user, req.params.id) });
+  const data = await flame.accept(req.user, req.params.id);
+  res.json({ success: true, message: data.started ? tr('Grupo completo! A chama de vocês começa hoje') : tr('Você entrou no grupo'), data });
 }));
 router.post('/:id/decline', handle(async (req, res) => {
   await flame.decline(req.user, req.params.id);
@@ -49,7 +50,11 @@ router.post('/:id/cancel', handle(async (req, res) => {
   res.json({ success: true, message: tr('Convite cancelado') });
 }));
 router.post('/:id/end', handle(async (req, res) => {
-  res.json({ success: true, message: tr('Dupla encerrada'), data: await flame.end(req.user, req.params.id) });
+  const data = await flame.end(req.user, req.params.id);
+  res.json({ success: true, message: data.left ? tr('Você saiu do grupo') : tr('Dupla encerrada'), data });
+}));
+router.post('/:id/remove', handle(async (req, res) => {
+  res.json({ success: true, message: tr('A pessoa saiu do grupo'), data: await flame.remove(req.user, req.params.id, String(req.body?.userId || '')) });
 }));
 router.post('/:id/relight', handle(async (req, res) => {
   res.json({ success: true, data: await flame.relight(req.user, req.params.id) });
