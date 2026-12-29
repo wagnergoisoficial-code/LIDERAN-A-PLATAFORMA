@@ -39,6 +39,8 @@ class Server {
         require('./modules/engage/challenge.service').startScheduler();
         // Meu dia: o resumo de cada jovem às 21h30
         require('./modules/points/day.service').startScheduler();
+        // Aviso de retorno: às 16h, quem está há 3 dias sem entrar (no máximo um por semana por pessoa)
+        require('./modules/activity/return.service').startScheduler();
         // Conquista de Canaã: a noite passa na hora marcada, com aviso no celular
         require('./modules/games/canaa.service').startScheduler();
       });

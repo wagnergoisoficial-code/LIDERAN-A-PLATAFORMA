@@ -28,7 +28,13 @@ export const DailyQuestionCard = () => {
   const [sending, setSending] = useState<number | null>(null);
   const [error, setError] = useState('');
 
-  useEffect(() => { api.getDailyQuestion().then(res => setQ(res.data || null)).catch(() => setQ(null)); }, []);
+  useEffect(() => {
+    api.getDailyQuestion().then(res => setQ(res.data || null)).catch(() => setQ(null));
+    // Respondida noutro cartão ("Meu dia" ou a missão da Chama Viva): este mostra logo o resultado
+    const onChange = () => { api.getDailyQuestion().then(res => { if (res.data) setQ(res.data); }).catch(() => {}); };
+    window.addEventListener('fourux:flame', onChange);
+    return () => window.removeEventListener('fourux:flame', onChange);
+  }, []);
   if (!q || !q.options.length) return null;
 
   const answered = q.myAnswer !== null && !!q.counts;

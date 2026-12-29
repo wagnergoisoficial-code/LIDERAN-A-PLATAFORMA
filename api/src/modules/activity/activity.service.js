@@ -9,7 +9,8 @@ const prisma = () => getPrismaClient();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TOUCH_EVERY_MS = 5 * 60 * 1000;      // a última atividade é gravada no máximo a cada 5 minutos
-const VIEW_KINDS = ['post', 'prayer', 'video', 'poll', 'event', 'devotional'];
+// devotional_open: abriu o devocional (não só passou por ele) — faz sumir o cartão do "Meu dia"
+const VIEW_KINDS = ['post', 'prayer', 'video', 'poll', 'event', 'devotional', 'devotional_open'];
 const MAX_BATCH = 60;                      // itens por envio
 const KEEP_VIEWS_DAYS = 90;                // visualizações mais antigas são apagadas
 const MY_VIEWS_DAYS = 30;                  // o feed só precisa saber o que a pessoa viu no último mês
@@ -126,4 +127,4 @@ const churchOverview = async (user, now = new Date()) => {
   };
 };
 
-module.exports = { touch, recordViews, myViews, churchOverview, VIEW_KINDS, TOUCH_EVERY_MS, daysBetween };
+module.exports = { touch, recordViews, myViews, churchOverview, VIEW_KINDS, TOUCH_EVERY_MS, YOUTH_ROLES, daysBetween };

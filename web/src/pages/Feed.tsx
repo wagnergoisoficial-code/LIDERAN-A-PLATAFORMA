@@ -11,8 +11,9 @@ import CargoTitleOptions from '../components/CargoTitleOptions';
 import { HighlightTop, IdeasPeek } from '../components/Ideas';
 import Scoreboard, { announcePoints } from '../components/Scoreboard';
 import { rankSegment, pickTop, scoreOf, RankInfo } from '../lib/feedRank';
-import { useFeedViews } from '../lib/feedViews';
+import { useFeedViews, markDevotionalOpened } from '../lib/feedViews';
 import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
+import MyDayCards from '../components/MyDayCards';
 import PushPrompt from '../components/PushPrompt';
 import { LanguageQuestion } from '../components/Language';
 import { FlameCard } from '../components/Flame';
@@ -355,14 +356,13 @@ const Feed = () => {
 
   useEffect(() => {
     if (!user?.churchId) { setLoading(false); return; }
+    const loadSeen = () => api.getMyFeedViews().then(res => setSeen(new Set<string>(res.data || []))).catch(() => setSeen(new Set()));
     if (restored) {
       refresh();
+      // Saiu do feed antes de esta lista chegar: pede de novo
+      if (!restored.seen) loadSeen();
     } else {
-      Promise.allSettled([
-        loadPosts('replace'),
-        loadExtras(),
-        api.getMyFeedViews().then(res => setSeen(new Set<string>(res.data || []))).catch(() => setSeen(new Set())),
-      ]).then(([postsResult]) => {
+      Promise.allSettled([loadPosts('replace'), loadExtras(), loadSeen()]).then(([postsResult]) => {
         setLoadError(postsResult.status === 'rejected');
         setLoading(false);
       });
@@ -411,14 +411,14 @@ const Feed = () => {
     }
   }, [nextCursor]);
 
-  // Rolar até ao fim carrega a página seguinte
+  // Rolar até ao fim carrega a página seguinte (o fim só existe na página depois de carregar: por isso "loading")
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !nextCursor) return;
     const observer = new IntersectionObserver(entries => { if (entries[0].isIntersecting) loadMore(); }, { rootMargin: '600px 0px' });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [nextCursor, loadMore]);
+  }, [nextCursor, loadMore, loading]);
 
   const membersById = useMemo(() => new Map(members.map(m => [m.id, m])), [members]);
   const wide = useWide();
@@ -543,8 +543,9 @@ const Feed = () => {
     return { featured, stream, pending: hidden };
   }, [posts, nextCursor, extras, cutoff, members, order, saved, savedPosts, pinViewer, seen, user?.id]);
 
-  // Visualizações: o que fica na tela vai para o servidor (só em "Mais relevantes" e "Mais recentes")
-  const viewKeys = order === 'saved' ? '' : [...featured, ...stream].map(item => item.key).join(',');
+  // Visualizações: o que fica na tela vai para o servidor (só em "Mais relevantes" e "Mais recentes").
+  // Vazio enquanto carrega: os itens ainda não estão na página, e a observação tem de começar quando aparecem.
+  const viewKeys = loading || order === 'saved' ? '' : [...featured, ...stream].map(item => item.key).join(',');
   useFeedViews(feedRef, viewKeys);
 
   // Guardadas que não estão nas páginas carregadas vêm uma a uma (no máximo 50)
@@ -696,6 +697,10 @@ const Feed = () => {
     }
   };
 
+  // "Ver mais" no devocional do feed também conta como aberto (o cartão do "Meu dia" some)
+  const [, setOpenedCount] = useState(0);
+  const openedDevotional = (id: string) => { markDevotionalOpened(id); setOpenedCount(n => n + 1); };
+
   const handleRetireDevotional = async (id: string) => {
     if (!confirm(tr('Retirar este devocional do feed? Você pode publicar de novo no Painel do líder.'))) return;
     try {
@@ -827,7 +832,7 @@ const Feed = () => {
       case 'prayer':
         return <PrayerCard key={item.key} prayer={item.prayer} me={me} onPray={handlePray} onAnswered={handleAnswered} onDelete={handleDeletePrayer} />;
       case 'devotional':
-        return <DevotionalCard key={item.key} devotional={item.devotional} me={me} onLike={handleLikeDevotional} onRetire={handleRetireDevotional} />;
+        return <DevotionalCard key={item.key} devotional={item.devotional} me={me} onLike={handleLikeDevotional} onRetire={handleRetireDevotional} onOpen={openedDevotional} />;
       case 'video':
         return <VideoCard key={item.key} video={item.video} me={me} onReview={handleReviewVideo} onDelete={handleDeleteVideo} onPin={handlePinVideo} linkAll />;
       case 'poll':
@@ -848,6 +853,11 @@ const Feed = () => {
       <div className="feed-main" ref={feedRef}>
         {/* Placar das igrejas, fixo no topo do feed */}
         <Scoreboard />
+
+        {/* Meu dia: só o que ainda falta hoje para esta pessoa; cada cartão some quando ela faz */}
+        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && (
+          <MyDayCards userId={user.id} devotionals={extras.devotionals} seen={seen} onAmen={handleLikeDevotional} />
+        )}
 
         {/* Português ou inglês? Logo no topo, só para quem ainda não escolheu */}
         <LanguageQuestion />

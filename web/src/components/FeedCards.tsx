@@ -156,7 +156,7 @@ const ItemHead: React.FC<ItemHeadProps> = ({ id, person, sector, anonymous, link
 const LONG_TEXT = 420;
 
 // Texto longo: mostra as primeiras linhas e "Ver mais"
-const ItemText: React.FC<{ text?: string | null }> = ({ text }) => {
+const ItemText: React.FC<{ text?: string | null; onExpand?: () => void }> = ({ text, onExpand }) => {
   const [expanded, setExpanded] = useState(false);
   if (!text) return null;
   const long = text.length > LONG_TEXT || text.split('\n').length > 7;
@@ -164,7 +164,7 @@ const ItemText: React.FC<{ text?: string | null }> = ({ text }) => {
     <>
       <div className={`post-text${long && !expanded ? ' is-clamped' : ''}`}>{text}</div>
       {long && (
-        <button type="button" className="link-btn post-more" onClick={() => setExpanded(v => !v)} aria-expanded={expanded}>
+        <button type="button" className="link-btn post-more" onClick={() => { if (!expanded) onExpand?.(); setExpanded(v => !v); }} aria-expanded={expanded}>
           {expanded ? tr('Ver menos') : tr('Ver mais')}
         </button>
       )}
@@ -558,9 +558,11 @@ interface DevotionalCardProps {
   me: Me;
   onLike: (id: string) => void;
   onRetire: (id: string) => void;
+  // Abriu o texto todo ("Ver mais")
+  onOpen?: (id: string) => void;
 }
 
-export const DevotionalCard: React.FC<DevotionalCardProps> = ({ devotional, me, onLike, onRetire }) => (
+export const DevotionalCard: React.FC<DevotionalCardProps> = ({ devotional, me, onLike, onRetire, onOpen }) => (
   <article className="post" aria-labelledby={`devotional-${devotional.id}`}>
     <ItemHead
       id={`devotional-${devotional.id}`}
@@ -574,7 +576,7 @@ export const DevotionalCard: React.FC<DevotionalCardProps> = ({ devotional, me, 
     />
     <h3 className="post-title">{devotional.title}</h3>
     {devotional.verse && <p className="verse">{devotional.verse}</p>}
-    <ItemText text={devotional.content} />
+    <ItemText text={devotional.content} onExpand={() => onOpen?.(devotional.id)} />
     <div className="post-actions">
       <Toggle on={!!devotional.hasLiked} icon="heart" label={tr('Amém')} count={devotional.likeCount} showLabel onToggle={() => onLike(devotional.id)} />
     </div>

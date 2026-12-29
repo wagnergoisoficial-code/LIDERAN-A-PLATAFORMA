@@ -837,6 +837,8 @@ export const api = {
 
 // O feed avisa o que apareceu na tela. Vai direto (sem o aviso de "ação feita", que faria o placar
 // conferir pontos a cada envio) e com keepalive, para não se perder quando a pessoa fecha a Fourux.
-export const sendFeedViews = (items: { kind: string; id: string }[]) =>
-  fetch(`${BASE_URL}/activity/views`, { method: 'POST', headers: getHeaders(), body: JSON.stringify({ items }), keepalive: true }).catch(() => null);
+export const sendFeedViews = (items: { kind: string; id: string }[]): Promise<boolean> =>
+  fetch(`${BASE_URL}/activity/views`, { method: 'POST', headers: getHeaders(), body: JSON.stringify({ items }), keepalive: true })
+    // false: vale a pena tentar de novo (sem rede, muitos pedidos, servidor a reiniciar)
+    .then(res => res.ok || (res.status !== 429 && res.status < 500), () => false);
 

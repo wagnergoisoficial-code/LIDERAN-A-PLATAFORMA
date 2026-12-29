@@ -84,6 +84,8 @@ test('visualizações: grava a primeira vez de cada item, ignora repetidos e tip
   expect(t.feedView.find((v) => v.itemId === 'p1').createdAt).toEqual(at(9)); // fica a primeira vez
   expect((await activity.myViews(ana, at(12))).sort()).toEqual(['poll:q1', 'post:p1', 'prayer:r1']);
   await expect(activity.recordViews(ana, 'nada', at(12))).rejects.toThrow('inválida');
+  // Abrir o devocional é guardado à parte de só passar por ele
+  expect(await activity.recordViews(ana, [{ kind: 'devotional', id: 'd1' }, { kind: 'devotional_open', id: 'd1' }], at(12))).toEqual({ recorded: 2 });
 });
 
 test('o feed só recebe o que a pessoa viu no último mês', async () => {
