@@ -259,6 +259,7 @@ const Feed = () => {
   const [posts, setPosts] = useState<Post[]>(restored?.posts || []);
   const [nextCursor, setNextCursor] = useState<string | null>(restored?.nextCursor ?? null);
   const [extras, setExtras] = useState<Extras>(restored?.extras || EMPTY_EXTRAS);
+  const [devotionalsReady, setDevotionalsReady] = useState(false);
   const [members, setMembers] = useState<Member[]>(restored?.members || []);
   const [active, setActive] = useState<MemberStat[]>([]);
   const [loading, setLoading] = useState(!restored);
@@ -325,7 +326,7 @@ const Feed = () => {
     const patch = (change: Partial<Extras>) => setExtras(prev => ({ ...prev, ...change }));
     await Promise.allSettled([
       want('prayer') && api.getPrayerRequests().then(res => patch({ prayers: res.data || [] })),
-      want('devotional') && api.getDevotionals().then(res => patch({ devotionals: (res.data || []).filter((d: Devotional) => d.isActive) })),
+      want('devotional') && api.getDevotionals().then(res => { patch({ devotionals: (res.data || []).filter((d: Devotional) => d.isActive) }); setDevotionalsReady(true); }),
       want('video') && api.getVideos().then(res => patch({ videos: res.data?.videos || [], waiting: res.data?.waiting || [] })),
       want('poll') && api.getPolls().then(res => patch({ polls: res.data || [] })),
       want('event') && api.getEvents().then(res => patch({ events: res.data || [] })),
@@ -854,9 +855,9 @@ const Feed = () => {
         {/* Placar das igrejas, fixo no topo do feed */}
         <Scoreboard />
 
-        {/* Meu dia: só o que ainda falta hoje para esta pessoa; cada cartão some quando ela faz */}
+        {/* Meu dia: só o que ainda falta hoje para esta pessoa; cada cartão some quando ela faz; com tudo feito, uma linha */}
         {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && (
-          <MyDayCards userId={user.id} devotionals={extras.devotionals} seen={seen} onAmen={handleLikeDevotional} />
+          <MyDayCards userId={user.id} devotionals={extras.devotionals} devotionalsReady={devotionalsReady} seen={seen} onAmen={handleLikeDevotional} />
         )}
 
         {/* Português ou inglês? Logo no topo, só para quem ainda não escolheu */}

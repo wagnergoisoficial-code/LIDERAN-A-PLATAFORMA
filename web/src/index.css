@@ -4689,6 +4689,9 @@ button.year-event:hover { background: var(--bg-surface); }
 .today-text strong { font-size: .98rem; }
 .today-text > span { display: -webkit-box; overflow: hidden; color: var(--text-muted); font-size: .88rem; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .today-action { flex: none; padding: 7px 12px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: .85rem; font-weight: 700; }
+.today-cards.is-done { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.today-cards.is-done h2 { margin: 0; font-size: 1rem; font-weight: 800; }
+.today-check { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--success); color: #fff; }
 .today-question .dq-card { margin: 0; }
 .today-devotional { margin-top: 12px; font-size: 1.02rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 

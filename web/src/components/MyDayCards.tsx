@@ -10,11 +10,11 @@ import Modal from './Modal';
 import { tr } from '../lib/i18n';
 
 // "Meu dia" no topo do feed: só o que ainda falta HOJE para esta pessoa (Chama Viva, pergunta do dia e devocional).
-// Cada cartão some quando ela faz; com tudo feito, a secção some. Não dá pontos novos: só leva ao que já existe.
+// Cada cartão some quando ela faz; com tudo feito, fica só a linha "Tudo feito hoje". Não dá pontos novos: só leva ao que já existe.
 
-/** A pergunta de hoje, enquanto não for respondida (aqui, no feed ou na missão da Chama Viva). */
-const usePendingQuestion = () => {
-  const [question, setQuestion] = useState<DailyQuestion | null>(null);
+/** A pergunta de hoje (undefined enquanto não chegou), sempre atual: pode ser respondida aqui, no feed ou na missão da Chama Viva. */
+const useTodayQuestion = () => {
+  const [question, setQuestion] = useState<DailyQuestion | null | undefined>(undefined);
   const load = useCallback(() => { api.getDailyQuestion().then(res => setQuestion(res.data || null)).catch(() => {}); }, []);
   useEffect(() => {
     load();
@@ -26,7 +26,7 @@ const usePendingQuestion = () => {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [load]);
-  return question && question.options.length > 0 && question.myAnswer === null ? question : null;
+  return question;
 };
 
 const Row: React.FC<{ icon: IconName; kind: string; title: string; text: string; action: string; onOpen: () => void }> = ({ icon, kind, title, text, action, onOpen }) => (
@@ -45,14 +45,17 @@ const Row: React.FC<{ icon: IconName; kind: string; title: string; text: string;
 interface Props {
   userId: string;
   devotionals: Devotional[];
+  // Os devocionais já chegaram do servidor (sem isso, não se sabe se falta algum)
+  devotionalsReady: boolean;
   // O que a pessoa já viu (do servidor); null enquanto não chegou
   seen: Set<string> | null;
   onAmen: (id: string) => void;
 }
 
-const MyDayCards: React.FC<Props> = ({ userId, devotionals, seen, onAmen }) => {
+const MyDayCards: React.FC<Props> = ({ userId, devotionals, devotionalsReady, seen, onAmen }) => {
   const { state: flame, reload } = useFlame();
-  const question = usePendingQuestion();
+  const today = useTodayQuestion();
+  const question = today && today.options.length > 0 && today.myAnswer === null ? today : null;
   const [open, setOpen] = useState<'flame' | 'question' | null>(null);
   const [reading, setReading] = useState<Devotional | null>(null);
   const closeMission = useCallback(() => { setOpen(null); reload(); }, [reload]);
@@ -64,6 +67,14 @@ const MyDayCards: React.FC<Props> = ({ userId, devotionals, seen, onAmen }) => {
   // Devocional: o mais novo que esta pessoa ainda não abriu (o que ela mesma escreveu não conta)
   const devotional = seen === null ? undefined : devotionals.find(d => d.user?.id !== userId && !d.hasLiked && !devotionalOpened(d.id, seen));
   const left = Number(flameLeft) + Number(!!question) + Number(!!devotional);
+
+  // Nada falta: diz o que foi feito, só com tudo já carregado (nunca antes de saber) e se fez mesmo alguma coisa
+  const done = left === 0 && flame && today !== undefined && devotionalsReady && seen !== null
+    ? [
+      ...(pair && !pair.forming && flame.mission.done ? [tr('Chama Viva')] : []),
+      ...(today && today.myAnswer !== null ? [tr('Pergunta do dia')] : []),
+    ]
+    : [];
 
   const read = (d: Devotional) => { markDevotionalOpened(d.id); setReading(d); };
 
@@ -87,6 +98,16 @@ const MyDayCards: React.FC<Props> = ({ userId, devotionals, seen, onAmen }) => {
               <Row icon="book" kind="devotional" title={tr('Devocional de hoje')} text={devotional.title} action={tr('Ler')} onOpen={() => read(devotional)} />
             )}
           </ul>
+        </section>
+      )}
+      {done.length > 0 && (
+        <section className="card today-cards is-done" aria-labelledby="today-title">
+          <span className="today-check" aria-hidden="true"><Icon name="check" size={18} /></span>
+          <div className="today-text">
+            <h2 id="today-title">{tr('Tudo feito hoje')}</h2>
+            <span>{done.join(' · ')}</span>
+          </div>
+          <Link className="section-link" to="/meu-dia">{tr('Ver tudo')}</Link>
         </section>
       )}
       {open === 'flame' && flame && <MissionDialog state={flame} onClose={closeMission} />}
