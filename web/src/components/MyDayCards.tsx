@@ -57,8 +57,10 @@ const MyDayCards: React.FC<Props> = ({ userId, devotionals, seen, onAmen }) => {
   const [reading, setReading] = useState<Devotional | null>(null);
   const closeMission = useCallback(() => { setOpen(null); reload(); }, [reload]);
 
-  // Chama Viva: só para quem tem dupla (ou grupo) e ainda não fez a sua parte hoje
-  const flameLeft = !!flame?.pair && !flame.mission.done;
+  // Chama Viva: só para quem tem dupla ou grupo já a contar hoje e ainda não fez a sua parte
+  // (grupo por completar, ou quem entrou hoje e só conta amanhã, não deve nada)
+  const pair = flame?.pair;
+  const flameLeft = !!pair && !pair.forming && pair.people[0]?.counts !== false && !flame!.mission.done;
   // Devocional: o mais novo que esta pessoa ainda não abriu (o que ela mesma escreveu não conta)
   const devotional = seen === null ? undefined : devotionals.find(d => d.user?.id !== userId && !d.hasLiked && !devotionalOpened(d.id, seen));
   const left = Number(flameLeft) + Number(!!question) + Number(!!devotional);
