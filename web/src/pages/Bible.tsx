@@ -46,6 +46,7 @@ const silence = () => {
 type AudioPart = { from: number; to: number; url?: string };
 // Sem resposta da gravação neste tempo, a leitura segue com a voz do Google
 const RECORDING_WAIT_MS = 15000;
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 // Cada língua com o próprio nome
 const READING_LANGS: { value: Lang; label: string; code: string }[] = [
@@ -125,6 +126,8 @@ const Bible = () => {
   // Leitura em voz alta
   const [readingVerse, setReadingVerse] = useState<number | null>(null);
   const [narrator, setNarrator] = useState<string | null>(null);
+  // Quanto já tocou de uma gravação, em segundos (na voz do Google, o versículo destacado já mostra onde vai)
+  const [progress, setProgress] = useState<{ now: number; total: number } | null>(null);
   const [voiceState, setVoiceState] = useState<'idle' | 'preparing' | 'playing' | 'paused'>('idle');
   const run = useRef(0);
   const keepReading = useRef(false);
@@ -174,6 +177,7 @@ const Bible = () => {
     releaseAudio();
     setReadingVerse(null);
     setNarrator(null);
+    setProgress(null);
     setVoiceState('idle');
   }, []);
 
@@ -257,8 +261,14 @@ const Bible = () => {
         if (k > 0) player.currentTime = Math.max(0, (starts[k] / total) * player.duration - (url ? 5 : 0));
       }
     };
-    // Destaca o versículo só na voz do Google: numa gravação do capítulo inteiro a conta erraria o versículo
-    player.ontimeupdate = url ? null : () => {
+    // Destaca o versículo só na voz do Google: numa gravação do capítulo inteiro a conta erraria o versículo,
+    // e por isso mostra-se o tempo. A barra só mostra: não se arrasta, para os pontos valerem só para quem ouve.
+    player.ontimeupdate = url ? () => {
+      if (run.current !== id || !Number.isFinite(player.duration) || !player.duration) return;
+      const now = Math.floor(player.currentTime);
+      const length = Math.floor(player.duration);
+      setProgress(prev => (prev?.now === now && prev.total === length ? prev : { now, total: length }));
+    } : () => {
       if (run.current !== id || !player.duration) return;
       const pos = (player.currentTime / player.duration) * total;
       let k = 0;
@@ -281,6 +291,7 @@ const Bible = () => {
       }
       setReadingVerse(null);
       setNarrator(null);
+      setProgress(null);
       setVoiceState('idle');
       markRead(book.id, chapter);
       const n = nextRef.current;
@@ -319,6 +330,7 @@ const Bible = () => {
     if (!plan?.length) return false;
     const recording = Boolean(plan[0].url);
     setNarrator(data?.narrator || null);
+    setProgress(null);
     const i = Math.max(plan.findIndex(p => from >= p.from && from <= p.to), 0);
     const player = audio.current!;
 
@@ -655,6 +667,13 @@ const Bible = () => {
       </div>
 
       {narrator && voiceState !== 'idle' && <p className="bible-narrator" role="status">{tr('Lido por {0}', narrator)}</p>}
+      {progress && voiceState !== 'idle' && (
+        <div className="bible-progress">
+          <span>{clock(progress.now)}</span>
+          <progress max={progress.total} value={progress.now} aria-label={tr('Quanto já tocou do capítulo')} />
+          <span>{clock(progress.total)}</span>
+        </div>
+      )}
 
       <article className="bible-text" lang={readingCode} aria-labelledby="bible-heading" aria-busy={!verses && !error}>
         <h2 id="bible-heading" className="visually-hidden">{bookTitle} {chapter}</h2>

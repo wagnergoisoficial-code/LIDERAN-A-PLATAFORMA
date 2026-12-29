@@ -1,4 +1,5 @@
 // Bíblia em duas línguas: a leitura pode ser noutra língua que a da plataforma, e o inglês toca a gravação de uma pessoa
+const mockEvents = [];
 const mockSpaces = { on: false, files: new Map(), put: jest.fn(), head: jest.fn() };
 jest.mock('../src/shared/utils/spaces.util', () => ({
   configured: () => mockSpaces.on,
@@ -8,7 +9,16 @@ jest.mock('../src/shared/utils/spaces.util', () => ({
 }));
 jest.mock('../src/config/database', () => ({
   getPrismaClient: () => ({
-    user: { findUnique: async ({ where }) => ({ id: where.id, name: 'Ana', email: 'a@t.com', role: 'member', churchId: null, status: 'active' }) },
+    user: { findUnique: async ({ where }) => ({ id: where.id, name: 'Ana', email: 'a@t.com', role: 'member', churchId: 'igreja', status: 'active' }) },
+    // Como na base: a mesma ação com a mesma referência só entra uma vez por pessoa
+    pointEvent: {
+      findMany: async () => [],
+      count: async ({ where }) => mockEvents.filter((e) => e.userId === where.userId && e.day === where.day && where.action.in.includes(e.action)).length,
+      create: async ({ data }) => {
+        if (mockEvents.some((e) => e.userId === data.userId && e.action === data.action && e.refId === data.refId)) throw Object.assign(new Error('repetido'), { code: 'P2002' });
+        mockEvents.push(data);
+      },
+    },
   }),
 }));
 
@@ -134,5 +144,32 @@ describe('rota do plano do áudio', () => {
       expect(data.parts.length).toBeGreaterThan(1);
       expect(data.parts.some((part) => part.url)).toBe(false);
     }
+  });
+});
+
+describe('pontos da leitura nas duas línguas (as regras de sempre)', () => {
+  const express = require('express');
+  const request = require('supertest');
+  const jwt = require('jsonwebtoken');
+  const { languageMiddleware } = require('../src/shared/i18n');
+  const app = express();
+  app.use(express.json());
+  app.use(languageMiddleware);
+  app.use('/api/points', require('../src/routes/points.routes'));
+  app.use(require('../src/shared/middlewares/error.middleware'));
+  const auth = { Authorization: `Bearer ${jwt.sign({ id: 'ana' }, config.jwt.secret)}` };
+  const read = async (chapter, lang) => (await request(app).post('/api/points/bible').set({ ...auth, 'X-Idioma': lang }).send({ book: 'JHN', chapter })).body.data.points;
+  beforeEach(() => { mockEvents.length = 0; });
+
+  test('2 pontos em cada língua, e o mesmo capítulo no mesmo dia só conta uma vez', async () => {
+    expect(await read(3, 'en')).toBe(2);
+    expect(await read(3, 'pt')).toBe(0);
+    expect(await read(4, 'pt')).toBe(2);
+    expect(await read(4, 'en')).toBe(0);
+  });
+  test('o limite do dia é um só para as duas línguas', async () => {
+    const got = [];
+    for (let c = 1; c <= 12; c += 1) got.push(await read(c, c % 2 ? 'en' : 'pt'));
+    expect(got).toEqual([2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0]);
   });
 });
