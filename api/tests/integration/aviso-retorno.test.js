@@ -21,9 +21,10 @@ const person = async (id, daysAway, extra = {}, { phone = true, today = 10 } = {
   } });
   if (phone) await db.pushSubscription.create({ data: { endpoint: `https://push.test/${id}`, p256dh: 'k', auth: 'a', userId: uid(id) } });
 };
-// Quem recebeu no celular, com o texto. O envio corre em segundo plano: espera acabar
-const phones = async () => {
-  await new Promise((r) => setTimeout(r, 150));
+// Quem recebeu no celular, com o texto. O envio corre em segundo plano: espera chegarem os n avisos (e mais um instante, para apanhar algum a mais)
+const phones = async (n) => {
+  for (let i = 0; i < 100 && webpush.sendNotification.mock.calls.length < n; i++) await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 100));
   return Object.fromEntries(webpush.sendNotification.mock.calls.map(([sub, body]) => [sub.endpoint.split('/').pop(), JSON.parse(body)]));
 };
 const prayer = (id, by, when) => db.prayerRequest.create({ data: { id: uid(id), title: 'Segredo da família', content: 'Texto íntimo do pedido', userId: uid(by), churchId: C, createdAt: when } });
@@ -49,7 +50,7 @@ test('só quem está há 3 a 6 dias sem entrar, com notificações ligadas', asy
   await person('suspenso', 3, { status: 'suspended' }); await person('pai', 3, { role: 'guardian' });
   await prayer('p1', 'lider', at(10, 9));
   expect(await runReturnPush(at(10))).toEqual({ sent: 2 });
-  expect(Object.keys(await phones()).sort()).toEqual(['seis', 'tres']);
+  expect(Object.keys(await phones(2)).sort()).toEqual(['seis', 'tres']);
   // O mesmo aviso fica no sininho de quem recebeu, e só deles
   expect(await db.notification.count({ where: { type: 'come_back', userId: { startsWith: 'ret-' } } })).toBe(2);
 });
@@ -69,6 +70,7 @@ test('uma vez por dia e no máximo uma vez a cada 7 dias por pessoa', async () =
   await prayer('p4', 'lider', new Date(Date.UTC(2027, 2, 15, 12))); await prayer('p5', 'lider', new Date(Date.UTC(2027, 2, 17, 12)));
   expect(await runReturnPush(late(15))).toEqual({ sent: 0 });
   expect(await runReturnPush(late(17, 21))).toEqual({ sent: 1 }); // 7 dias completos, à hora
+  await phones(2);
   expect(webpush.sendNotification).toHaveBeenCalledTimes(2);
 });
 
@@ -77,7 +79,7 @@ test('duas instâncias ao mesmo tempo: a pessoa recebe um só', async () => {
   await prayer('p1', 'lider', at(10, 9));
   const results = await Promise.all([runReturnPush(at(10)), runReturnPush(at(10))]);
   expect(results.filter((r) => r.sent === 1)).toHaveLength(1);
-  await phones();
+  await phones(1);
   expect(webpush.sendNotification).toHaveBeenCalledTimes(1);
 });
 
@@ -97,7 +99,7 @@ test('a ordem é aniversário, liderança, oração; ninguém recebe o próprio 
   await db.post.create({ data: { id: uid('casual'), content: 'Bom dia', userId: uid('lider'), churchId: C, createdAt: at(10, 11) } });
   await db.post.create({ data: { id: uid('aviso'), content: 'Culto dos jovens sábado às 19h', sector: 'lideranca', userId: uid('lider'), churchId: C, createdAt: at(10, 8) } });
   expect(await runReturnPush(at(10))).toEqual({ sent: 3 });
-  const got = await phones();
+  const got = await phones(3);
   expect(got.tres).toMatchObject({ title: '🎂 Hoje é aniversário de Aniver!', url: '/' });
   expect(got.aniver).toMatchObject({ title: '📣 Novidade da liderança', body: 'Culto dos jovens sábado às 19h', url: `/post/${uid('aviso')}` });
   expect(got.bloqueou.title).toBe('📣 Novidade da liderança');
@@ -107,7 +109,7 @@ test('a oração não leva nome nem texto ao celular; cada um recebe no seu idio
   await person('tres', 3); await person('ingles', 3, { language: 'en' });
   await prayer('p1', 'lider', at(10, 9));
   await runReturnPush(at(10));
-  const got = await phones();
+  const got = await phones(2);
   expect(got.tres.title).toBe('🙏 Alguém da comunidade pediu oração');
   expect(got.ingles.title).toBe('🙏 Someone in your community asked for prayer');
   expect(JSON.stringify(got)).not.toMatch(/Segredo|íntimo|Lider/);
