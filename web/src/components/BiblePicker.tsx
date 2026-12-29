@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import Modal from './Modal';
 import Icon from './Icon';
-import { BIBLE_BOOKS, BIBLE_CATEGORIES, BibleBook, categoryOf, findBook, nameWithChapter } from '../lib/bible';
-import { tr } from '../lib/i18n';
+import { BIBLE_CATEGORIES, BOOKS_BY_LANG, BibleBook, categoryOf, findBook, nameWithChapter } from '../lib/bible';
+import { tr, type Lang } from '../lib/i18n';
 
 interface Props {
   current: { book: string; chapter: number };
+  /** Língua da leitura: os nomes dos livros aparecem nela. */
+  reading: Lang;
   onPick: (book: string, chapter: number) => void;
   onClose: () => void;
 }
@@ -13,15 +15,15 @@ interface Props {
 const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Escolher livro (por grupo, com cor) e depois o capítulo numa grelha de números. */
-const BiblePicker: React.FC<Props> = ({ current, onPick, onClose }) => {
+const BiblePicker: React.FC<Props> = ({ current, reading, onPick, onClose }) => {
   const [testament, setTestament] = useState<'AT' | 'NT'>(findBook(current.book)?.testament || 'NT');
   const [query, setQuery] = useState('');
   const [book, setBook] = useState<BibleBook | null>(null);
 
   const results = useMemo(() => {
     const q = normalize(query.trim());
-    return q ? BIBLE_BOOKS.filter(b => normalize(b.name).includes(q) || normalize(b.name.replace(/^\d\s/, '')).startsWith(q)) : null;
-  }, [query]);
+    return q ? BOOKS_BY_LANG[reading].filter(b => normalize(b.name).includes(q) || normalize(b.name.replace(/^\d\s/, '')).startsWith(q)) : null;
+  }, [query, reading]);
 
   const bookCard = (b: BibleBook) => {
     const category = categoryOf(b.id);
@@ -83,7 +85,7 @@ const BiblePicker: React.FC<Props> = ({ current, onPick, onClose }) => {
             <section key={category.id} className="bible-cat" style={{ '--cat': category.color } as React.CSSProperties}>
               <h3 className="bible-cat-title"><span className="bible-cat-dot" aria-hidden="true" />{category.name}</h3>
               <div className="bible-book-grid">
-                {category.books.map(id => bookCard(findBook(id)!))}
+                {category.books.map(id => bookCard(findBook(id, reading)!))}
               </div>
             </section>
           ))}

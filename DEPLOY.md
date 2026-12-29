@@ -58,4 +58,12 @@ Como funciona e quanto custa:
 - Num mesmo aparelho só uma aba lê de cada vez: ao tocar Ouvir numa aba, as outras param.
 - Para testar outra voz, mude `BIBLE_TTS_VOICE` (os áudios já gravados com a voz antiga deixam de ser usados e são apagados aos poucos).
 
+### Português e inglês, e as gravações de pessoas
+
+A aba Bíblia tem a sua própria escolha de língua (fica no aparelho); a plataforma continua na língua da pessoa.
+
+- As gravações livres estão em `api/src/modules/bible/recordings.service.js`, uma por língua. Hoje só o inglês: Bob Souer, Berean Standard Bible, CC0 1.0 (bereanbible.com/audio), 1189 MP3, 5,1 GB. Uma língua sem gravação usa a voz do Google.
+- Da primeira vez, o capítulo toca do site de origem (openbible.com) e o servidor guarda uma cópia no Spaces, em `biblia/en-souer/`. Depois toca da cópia. Sem `SPACES_KEY`, toca sempre da origem.
+- Se a gravação não abrir em 15 segundos, a leitura segue com a voz do Google.
+
 Grifos e anotações (`bible_marks`) são de cada pessoa: a API só devolve os da própria conta.

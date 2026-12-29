@@ -39,7 +39,7 @@
   ", com anotação": ", with a note",
   ", criou a conta": ", created an account",
   ", grifado a {0}": ", highlighted in {0}",
-  ", licença {0}. Grifos e anotações são só seus.": ", {0}. Your highlights and notes are only for you.",
+  ", {0}. Grifos e anotações são só seus.": ", {0}. Your highlights and notes are only for you.",
   ", novo": ", new",
   ", veio ao culto": ", came to a service",
   "· {0} vezes": "· {0} times",
@@ -428,7 +428,6 @@
   "Bem-vindo de volta!": "Welcome back!",
   "Bem-vindo{0}!": "Welcome{0}!",
   "Bíblia": "Bible",
-  "Bíblia Livre": "Berean Bible (BSB)",
   "Bloqueada": "Blocked",
   "Bloquear": "Block",
   "Bloquear {0}?": "Block {0}?",
@@ -655,7 +654,6 @@
   "Cor do post": "Post color",
   "Corrigir": "Fix",
   "Corrigir chamada": "Fix roll call",
-  "Creative Commons Atribuição 3.0 Brasil": "public domain",
   "Cria a sua conta na nossa mocidade:": "Create your account in our youth group:",
   "Criada em": "Created",
   "Criando...": "Creating...",
@@ -2430,5 +2428,10 @@
   "Ver tudo": "See all",
   "Missão de 1 minuto": "1-minute mission",
   "Fazer": "Do it",
-  "Tudo feito hoje": "All done today"
+  "Tudo feito hoje": "All done today",
+  "Língua da Bíblia": "Bible language",
+  "Lido por {0}": "Read by {0}",
+  "Quanto já tocou do capítulo": "How much of the chapter has played",
+  "domínio público": "public domain",
+  "licença {0}": "{0} license"
 }

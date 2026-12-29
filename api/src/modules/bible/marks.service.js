@@ -11,8 +11,9 @@ const LIST_MAX = 1000;
 
 const SELECT = { book: true, chapter: true, verse: true, color: true, note: true, updatedAt: true };
 
-const chapterOrFail = (book, chapter) => {
-  const found = getChapter(book, chapter);
+// Os grifos são os mesmos nas duas línguas; o versículo tem de existir na que a pessoa está a ler (lang)
+const chapterOrFail = (book, chapter, lang) => {
+  const found = getChapter(book, chapter, lang);
   if (!found) throw new ValidationError(tr('Livro ou capítulo inválido.'));
   return found;
 };
@@ -50,8 +51,8 @@ const list = async (user, { book, chapter } = {}) => {
 };
 
 /** Grifa (ou tira o grifo, com cor vazia) de um ou mais versículos do mesmo capítulo. */
-const highlight = async (user, { book, chapter, verses, color }) => {
-  const found = chapterOrFail(book, chapter);
+const highlight = async (user, { book, chapter, verses, color, lang }) => {
+  const found = chapterOrFail(book, chapter, lang);
   const chosen = versesOrFail(found, verses);
   const value = color === null || color === '' || color === undefined ? null : String(color);
   if (value !== null && !COLORS.includes(value)) throw new ValidationError(tr('Cor inválida.'));
@@ -72,8 +73,8 @@ const highlight = async (user, { book, chapter, verses, color }) => {
 };
 
 /** Escreve (ou apaga, com texto vazio) a anotação de um versículo. */
-const annotate = async (user, { book, chapter, verse, note }) => {
-  const found = chapterOrFail(book, chapter);
+const annotate = async (user, { book, chapter, verse, note, lang }) => {
+  const found = chapterOrFail(book, chapter, lang);
   const [chosen] = versesOrFail(found, [verse]);
   const text = typeof note === 'string' ? note.trim() : '';
   if (text.length > NOTE_MAX) throw new ValidationError(tr('A anotação pode ter até {0} caracteres.', NOTE_MAX));

@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import UIkit from 'uikit';
 import {
-  BIBLE_BOOKS, BibleMark, HIGHLIGHTS, HighlightColor, TEXT_SIZES, Verse, categoryOf, findBook, lastPlace,
-  loadChapter, loadTextSize, nameWithChapter, reference, savePlace, saveTextSize,
+  BIBLE_BOOKS, BibleMark, HIGHLIGHTS, HighlightColor, TEXT_SIZES, VERSIONS, Verse, categoryOf, findBook, lastPlace,
+  loadChapter, loadReadingLang, loadTextSize, nameWithChapter, reference, savePlace, saveReadingLang, saveTextSize,
 } from '../lib/bible';
 import { Ambient, AmbientKind, ambientSupported, loadAmbientPrefs, saveAmbientPrefs } from '../lib/ambient';
 import { STORY_THEMES, renderVerseStory, shareVerseStory } from '../lib/verseStory';
@@ -15,11 +15,11 @@ import MyBible from '../components/MyBible';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
 import Icon from '../components/Icon';
-import { tr, trx, lang } from '../lib/i18n';
+import { tr, trx, type Lang } from '../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right', timeout: 6000 });
 
-// Só a voz humana (Google) lê a Bíblia. Uma leitura de cada vez no aparelho: ao começar numa aba, as outras param.
+// Lê a gravação de uma pessoa, quando a língua tem, ou a voz do Google; nunca a do aparelho. Uma leitura de cada vez no aparelho: ao começar numa aba, as outras param.
 const VOICE_CHANNEL = 'fourux-biblia-voz';
 const silenceDeviceVoice = () => { if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel(); };
 
@@ -42,13 +42,35 @@ const silence = () => {
   return silenceUrl;
 };
 
-type AudioPart = { from: number; to: number };
+// url: a parte é uma gravação que toca do próprio endereço; sem url, pede-se ao servidor
+type AudioPart = { from: number; to: number; url?: string };
+// Sem resposta da gravação neste tempo, a leitura segue com a voz do Google
+const RECORDING_WAIT_MS = 15000;
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+// Cada língua com o próprio nome
+const READING_LANGS: { value: Lang; label: string; code: string }[] = [
+  { value: 'pt', label: 'Português', code: 'pt-BR' }, // idioma-ok
+  { value: 'en', label: 'English', code: 'en-US' },
+];
 
 const AMBIENT_OPTIONS: { id: AmbientKind; label: string; short: string; icon: 'rain' | 'waves' | 'close' }[] = [
   { id: 'chuva', label: tr('Chuva'), short: tr('Chuva'), icon: 'rain' },
   { id: 'calma', label: tr('Música calma'), short: tr('Calma'), icon: 'waves' },
   { id: 'off', label: tr('Sem som'), short: tr('Sem som'), icon: 'close' },
 ];
+
+/** Em que língua a pessoa lê e ouve a Bíblia (a plataforma continua na língua dela). */
+const ReadingLang: React.FC<{ value: Lang; onChange: (value: Lang) => void }> = ({ value, onChange }) => (
+  <div className="bible-segment bible-langs" role="group" aria-label={tr('Língua da Bíblia')}>
+    {READING_LANGS.map(option => (
+      <button key={option.value} type="button" lang={option.code} aria-pressed={value === option.value}
+        className={`bible-segment-btn${value === option.value ? ' is-active' : ''}`} onClick={() => onChange(option.value)}>
+        {option.label}
+      </button>
+    ))}
+  </div>
+);
 
 /** Separadores "Ler" e "Minha Bíblia". */
 const BibleTabs: React.FC<{ mine: boolean; onRead: () => void }> = ({ mine, onRead }) => {
@@ -73,8 +95,9 @@ const Bible = () => {
   const navigate = useNavigate();
   const { openComposer } = useComposer();
   const mine = location.pathname.replace(/\/+$/, '') === '/biblia/minha';
+  const [reading, setReadingLang] = useState(loadReadingLang);
   const fallback = lastPlace();
-  const book = (!mine && findBook(params.book)) || findBook(fallback.book)!;
+  const book = (!mine && findBook(params.book, reading)) || findBook(fallback.book, reading)!;
   const chapter = Math.min(Math.max(Number(params.chapter) || (params.book && !mine ? 1 : fallback.chapter), 1), book.chapters);
   const focusVerse = Number(new URLSearchParams(location.search).get('v')) || 0;
 
@@ -101,7 +124,10 @@ const Bible = () => {
   }, []);
 
   // Leitura em voz alta
-  const [reading, setReading] = useState<number | null>(null);
+  const [readingVerse, setReadingVerse] = useState<number | null>(null);
+  const [narrator, setNarrator] = useState<string | null>(null);
+  // Quanto já tocou de uma gravação, em segundos (na voz do Google, o versículo destacado já mostra onde vai)
+  const [progress, setProgress] = useState<{ now: number; total: number } | null>(null);
   const [voiceState, setVoiceState] = useState<'idle' | 'preparing' | 'playing' | 'paused'>('idle');
   const run = useRef(0);
   const keepReading = useRef(false);
@@ -130,11 +156,12 @@ const Bible = () => {
       audio.current.onended = null;
       audio.current.ontimeupdate = null;
       audio.current.onloadedmetadata = null;
+      audio.current.onerror = null;
       audio.current.pause();
       audio.current.removeAttribute('src');
       audio.current.load();
     }
-    if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
+    if (audioUrl.current?.startsWith('blob:')) URL.revokeObjectURL(audioUrl.current);
     audioUrl.current = null;
     if ('mediaSession' in navigator) {
       for (const action of ['play', 'pause', 'nexttrack'] as MediaSessionAction[]) {
@@ -148,7 +175,9 @@ const Bible = () => {
     keepReading.current = false;
     silenceDeviceVoice();
     releaseAudio();
-    setReading(null);
+    setReadingVerse(null);
+    setNarrator(null);
+    setProgress(null);
     setVoiceState('idle');
   }, []);
 
@@ -191,15 +220,15 @@ const Bible = () => {
   nextRef.current = next;
   // Com o capítulo, o livro dos Salmos em inglês diz-se "Psalm 23"
   const bookTitle = nameWithChapter(book.name);
-  const label = (place: { book: string; chapter: number }) => `${nameWithChapter(findBook(place.book)!.name)} ${place.chapter}`;
+  const label = (place: { book: string; chapter: number }) => `${nameWithChapter(findBook(place.book, reading)!.name)} ${place.chapter}`;
 
   // ─── Voz humana (servidor) ─────────────────────────────────────────
   // O capítulo chega em partes: a primeira é curta (a voz começa em poucos segundos) e a seguinte
   // pede-se enquanto a atual toca. O versículo destacado é estimado pela posição no texto da parte.
   const partBlob = (i: number) => {
-    const key = `${book.id}:${chapter}`;
+    const key = `${reading}:${book.id}:${chapter}`;
     if (parts.current.key !== key) parts.current = { key, blobs: new Map() };
-    if (!parts.current.blobs.has(i)) parts.current.blobs.set(i, api.getBibleAudio(book.id, chapter, i));
+    if (!parts.current.blobs.has(i)) parts.current.blobs.set(i, api.getBibleAudio(book.id, chapter, i, reading));
     return parts.current.blobs.get(i)!;
   };
 
@@ -207,17 +236,17 @@ const Bible = () => {
     const player = audio.current!;
     // Se a parte ainda não chegou, o botão mostra "Preparando…"
     const slow = setTimeout(() => { if (run.current === id) setVoiceState('preparing'); }, 400);
-    const blob = await partBlob(i);
+    const { from: first, to: last, url } = plan[i];
+    const blob = url ? null : await partBlob(i);
     clearTimeout(slow);
     if (run.current !== id) return true;
-    if (!blob) return false;
-    if (i + 1 < plan.length) void partBlob(i + 1);
+    if (!url && !blob) return false;
+    if (!url && i + 1 < plan.length) void partBlob(i + 1);
 
-    if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
-    audioUrl.current = URL.createObjectURL(blob);
+    if (audioUrl.current?.startsWith('blob:')) URL.revokeObjectURL(audioUrl.current);
+    audioUrl.current = url || URL.createObjectURL(blob!);
     player.src = audioUrl.current;
 
-    const { from: first, to: last } = plan[i];
     const inPart = list.filter(v => v.verse >= first && v.verse <= last);
     const texts = [...(i === 0 ? [tr('{0}, capítulo {1}.', bookTitle, chapter)] : []), ...inPart.map(v => v.text)];
     const verseOf = (k: number) => (i === 0 ? (k === 0 ? null : inPart[k - 1].verse) : inPart[k].verse);
@@ -228,16 +257,24 @@ const Bible = () => {
     player.onloadedmetadata = () => {
       if (from > first && Number.isFinite(player.duration)) {
         const k = texts.length - inPart.length + inPart.findIndex(v => v.verse === from);
-        if (k > 0) player.currentTime = (starts[k] / total) * player.duration;
+        // Numa gravação o ritmo é o de quem lê: começa um pouco antes, para não cortar o versículo
+        if (k > 0) player.currentTime = Math.max(0, (starts[k] / total) * player.duration - (url ? 5 : 0));
       }
     };
-    player.ontimeupdate = () => {
+    // Destaca o versículo só na voz do Google: numa gravação do capítulo inteiro a conta erraria o versículo,
+    // e por isso mostra-se o tempo. A barra só mostra: não se arrasta, para os pontos valerem só para quem ouve.
+    player.ontimeupdate = url ? () => {
+      if (run.current !== id || !Number.isFinite(player.duration) || !player.duration) return;
+      const now = Math.floor(player.currentTime);
+      const length = Math.floor(player.duration);
+      setProgress(prev => (prev?.now === now && prev.total === length ? prev : { now, total: length }));
+    } : () => {
       if (run.current !== id || !player.duration) return;
       const pos = (player.currentTime / player.duration) * total;
       let k = 0;
       while (k + 1 < starts.length && starts[k + 1] <= pos) k++;
       const verse = verseOf(k);
-      setReading(prev => {
+      setReadingVerse(prev => {
         if (verse && verse !== prev) document.getElementById(`v${verse}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         return verse;
       });
@@ -252,42 +289,62 @@ const Bible = () => {
         });
         return;
       }
-      setReading(null);
+      setReadingVerse(null);
+      setNarrator(null);
+      setProgress(null);
       setVoiceState('idle');
       markRead(book.id, chapter);
       const n = nextRef.current;
       if (n) { keepReading.current = true; go(n.book, n.chapter); }
     };
 
+    let waiting: ReturnType<typeof setTimeout> | undefined;
     try {
-      await player.play();
+      const started = player.play();
+      if (url) await Promise.race([started, new Promise((_, reject) => { waiting = setTimeout(() => reject(new Error('timeout')), RECORDING_WAIT_MS); })]);
+      else await started;
       if (run.current !== id) return true;
       setVoiceState('playing');
       channel.current?.postMessage({ type: 'playing', from: tabKey.current });
-    } catch {
+      // A ligação caiu a meio da gravação
+      if (url) player.onerror = () => {
+        if (run.current !== id) return;
+        stop();
+        notify(tr('A voz parou. Toque em Ouvir para continuar.'));
+      };
+    } catch (err: any) {
+      // A gravação não abriu: quem chamou segue com a voz do Google
+      if (url && run.current === id && err?.name !== 'NotAllowedError') return false;
       // O aparelho não deixou tocar sozinho: fica em pausa, à espera de um toque em "Continuar"
       if (run.current === id) setVoiceState('paused');
+    } finally {
+      clearTimeout(waiting);
     }
     return true;
   };
 
-  const listenWithServer = async (list: Verse[], from: number, id: number) => {
-    const plan: AudioPart[] | null = await api.getBibleAudioPlan(book.id, chapter).then(res => res.data.parts).catch(() => null);
+  const listenWithServer = async (list: Verse[], from: number, id: number, recorded = true): Promise<boolean> => {
+    const data: { parts: AudioPart[]; narrator?: string } | null = await api.getBibleAudioPlan(book.id, chapter, reading, recorded).then(res => res.data).catch(() => null);
     if (run.current !== id) return true;
+    const plan = data?.parts;
     if (!plan?.length) return false;
+    const recording = Boolean(plan[0].url);
+    setNarrator(data?.narrator || null);
+    setProgress(null);
     const i = Math.max(plan.findIndex(p => from >= p.from && from <= p.to), 0);
     const player = audio.current!;
 
     // Controlos no ecrã bloqueado (para ouvir deitado, com o telemóvel desligado)
     if ('mediaSession' in navigator) {
       try {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: `${bookTitle} ${chapter}`, artist: tr('Bíblia Livre'), album: 'Fourux' });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: `${bookTitle} ${chapter}`, artist: data?.narrator || VERSIONS[reading].name, album: 'Fourux' });
         navigator.mediaSession.setActionHandler('pause', () => { player.pause(); setVoiceState('paused'); });
         navigator.mediaSession.setActionHandler('play', () => { void player.play(); setVoiceState('playing'); });
         navigator.mediaSession.setActionHandler('nexttrack', () => { const n = nextRef.current; if (n) { keepReading.current = true; go(n.book, n.chapter); } });
       } catch { /* navegador sem estes controlos */ }
     }
-    return playPart(list, plan, i, from, id);
+    if (await playPart(list, plan, i, from, id)) return true;
+    return recording && run.current === id ? listenWithServer(list, from, id, false) : false;
   };
 
   const listen = async (list: Verse[], from = 1) => {
@@ -362,7 +419,7 @@ const Bible = () => {
     setSelected([]);
     setMarks({});
     savePlace(book.id, chapter);
-    loadChapter(book.id, chapter)
+    loadChapter(book.id, chapter, reading)
       .then(list => {
         if (!alive) return;
         setVerses(list);
@@ -376,7 +433,7 @@ const Bible = () => {
       .catch(() => { /* sem grifos: a leitura continua */ });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [book.id, chapter, attempt, mine]);
+  }, [book.id, chapter, attempt, mine, reading]);
 
   // Chegou ao último versículo e ficou pelo menos 30 s no capítulo: conta como lido
   useEffect(() => {
@@ -427,7 +484,7 @@ const Bible = () => {
     });
     setSelected([]);
     try {
-      applyMarks((await api.highlightBibleVerses(book.id, chapter, verses, color)).data.marks);
+      applyMarks((await api.highlightBibleVerses(book.id, chapter, verses, color, reading)).data.marks);
     } catch (err: any) {
       setMarks(before);
       notify(err?.message || tr('Não foi possível guardar o grifo.'));
@@ -444,7 +501,7 @@ const Bible = () => {
     if (noteFor === null) return;
     setSavingNote(true);
     try {
-      applyMarks((await api.annotateBibleVerse(book.id, chapter, noteFor, noteText)).data.marks);
+      applyMarks((await api.annotateBibleVerse(book.id, chapter, noteFor, noteText, reading)).data.marks);
       setNoteFor(null);
       setSelected([]);
       notify(noteText.trim() ? tr('Anotação guardada') : tr('Anotação apagada'), 'success');
@@ -500,6 +557,14 @@ const Bible = () => {
     saveTextSize(TEXT_SIZES[i]);
   };
 
+  // Fica no mesmo livro e capítulo, na outra língua
+  const changeReading = (value: Lang) => {
+    if (value === reading) return;
+    stop();
+    saveReadingLang(value);
+    setReadingLang(value);
+  };
+
   const readRest = () => {
     stop();
     navigate(`/biblia/${book.id}/${chapter}`);
@@ -509,17 +574,21 @@ const Bible = () => {
     return (
       <div className="page is-narrow">
         <BibleTabs mine onRead={readRest} />
-        <MyBible />
+        <ReadingLang value={reading} onChange={changeReading} />
+        <MyBible reading={reading} />
       </div>
     );
   }
 
   const category = categoryOf(book.id);
+  const version = VERSIONS[reading];
+  const readingCode = READING_LANGS.find(option => option.value === reading)!.code;
   const ambientLabel = AMBIENT_OPTIONS.find(o => o.id === ambientOn)?.short;
 
   return (
     <div className={`page is-narrow bible-page${selected.length ? ' has-sheet' : ''}`} style={{ '--cat': category.color } as React.CSSProperties}>
       <BibleTabs mine={false} onRead={() => {}} />
+      <ReadingLang value={reading} onChange={changeReading} />
 
       <header className="bible-hero">
         <button type="button" className="action-btn" disabled={!previous} onClick={() => previous && go(previous.book, previous.chapter)}
@@ -597,7 +666,16 @@ const Bible = () => {
         </span>
       </div>
 
-      <article className="bible-text" aria-labelledby="bible-heading" aria-busy={!verses && !error}>
+      {narrator && voiceState !== 'idle' && <p className="bible-narrator" role="status">{tr('Lido por {0}', narrator)}</p>}
+      {progress && voiceState !== 'idle' && (
+        <div className="bible-progress">
+          <span>{clock(progress.now)}</span>
+          <progress max={progress.total} value={progress.now} aria-label={tr('Quanto já tocou do capítulo')} />
+          <span>{clock(progress.total)}</span>
+        </div>
+      )}
+
+      <article className="bible-text" lang={readingCode} aria-labelledby="bible-heading" aria-busy={!verses && !error}>
         <h2 id="bible-heading" className="visually-hidden">{bookTitle} {chapter}</h2>
         {error ? (
           <EmptyState icon="warning" title={error} text={tr('Verifique a conexão com a internet.')}
@@ -610,7 +688,7 @@ const Bible = () => {
             <p className="bible-verses" style={{ fontSize: `${textSize}px` }}>
               {verses.map(v => {
                 const mark = marks[v.verse];
-                const cls = ['bible-verse', mark?.color && `hl-${mark.color}`, reading === v.verse && 'is-reading', flash === v.verse && 'is-flash']
+                const cls = ['bible-verse', mark?.color && `hl-${mark.color}`, readingVerse === v.verse && 'is-reading', flash === v.verse && 'is-flash']
                   .filter(Boolean).join(' ');
                 return (
                   <React.Fragment key={v.verse}>
@@ -648,8 +726,7 @@ const Bible = () => {
         </nav>
       </article>
       <p className="bible-note">
-        {/* Em inglês, o crédito é o da Berean Bible, em domínio público */}
-        <a href={lang === 'en' ? 'https://berean.bible' : 'https://sites.google.com/site/biblialivre'} target="_blank" rel="noreferrer">{tr('Bíblia Livre')}</a>{trx(', licença {0}. Grifos e anotações são só seus.', <a href={lang === 'en' ? 'https://berean.bible/licensing.htm' : 'https://creativecommons.org/licenses/by/3.0/br/'} target="_blank" rel="noreferrer">{tr('Creative Commons Atribuição 3.0 Brasil')}</a>)}
+        <a href={version.site} target="_blank" rel="noreferrer">{version.name}</a>{trx(', {0}. Grifos e anotações são só seus.', <a href={version.licenseSite} target="_blank" rel="noreferrer">{version.license}</a>)}
       </p>
 
       {selected.length > 0 && !noteFor && !story && (
@@ -688,7 +765,7 @@ const Bible = () => {
       )}
 
       {picker && (
-        <BiblePicker current={{ book: book.id, chapter }} onClose={() => setPicker(false)}
+        <BiblePicker current={{ book: book.id, chapter }} reading={reading} onClose={() => setPicker(false)}
           onPick={(b, c) => { setPicker(false); go(b, c); }} />
       )}
 

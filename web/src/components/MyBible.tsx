@@ -4,14 +4,14 @@ import { api } from '../services/api';
 import { BIBLE_BOOKS, BibleMark, findBook, loadChapter, nameWithChapter } from '../lib/bible';
 import EmptyState from './EmptyState';
 import Icon from './Icon';
-import { tr } from '../lib/i18n';
+import { tr, type Lang } from '../lib/i18n';
 
 type Filter = 'todos' | 'grifos' | 'anotacoes';
 
 const order = (m: BibleMark) => BIBLE_BOOKS.findIndex(b => b.id === m.book) * 1e6 + m.chapter * 1e3 + m.verse;
 
 /** "Minha Bíblia": tudo o que a pessoa grifou e anotou, para voltar lá com um toque. */
-const MyBible: React.FC = () => {
+const MyBible: React.FC<{ reading: Lang }> = ({ reading }) => {
   const navigate = useNavigate();
   const [marks, setMarks] = useState<BibleMark[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,12 +33,12 @@ const MyBible: React.FC = () => {
   // Texto dos versículos mostrados (os livros já abertos ficam em memória)
   useEffect(() => {
     let alive = true;
-    const missing = shown.filter(m => !texts[`${m.book}.${m.chapter}.${m.verse}`]);
+    const missing = shown.filter(m => !texts[`${reading}.${m.book}.${m.chapter}.${m.verse}`]);
     const chapters = [...new Set(missing.map(m => `${m.book}.${m.chapter}`))];
     Promise.all(chapters.map(async key => {
       const [book, chapter] = key.split('.');
       try {
-        return (await loadChapter(book, Number(chapter))).map(v => [`${key}.${v.verse}`, v.text] as const);
+        return (await loadChapter(book, Number(chapter), reading)).map(v => [`${reading}.${key}.${v.verse}`, v.text] as const);
       } catch {
         return [];
       }
@@ -47,7 +47,7 @@ const MyBible: React.FC = () => {
     });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown]);
+  }, [shown, reading]);
 
   if (error) return <EmptyState icon="warning" title={error} text={tr('Verifique a conexão com a internet.')} />;
   if (!marks) return <div className="loading-block" role="status" aria-label={tr('A carregar')}><span uk-spinner="ratio: 1"></span></div>;
@@ -81,7 +81,7 @@ const MyBible: React.FC = () => {
       <ul className="my-bible-list">
         {shown.map(m => {
           const key = `${m.book}.${m.chapter}.${m.verse}`;
-          const ref = `${nameWithChapter(findBook(m.book)?.name || m.book)} ${m.chapter}:${m.verse}`;
+          const ref = `${nameWithChapter(findBook(m.book, reading)?.name || m.book)} ${m.chapter}:${m.verse}`;
           return (
             <li key={key}>
               <button type="button" className={`my-bible-item${m.color ? ` hl-${m.color}` : ''}`}
@@ -90,7 +90,7 @@ const MyBible: React.FC = () => {
                   {m.color && <span className={`hl-dot hl-${m.color}`} aria-hidden="true" />}
                   {ref}
                 </span>
-                <span className="my-bible-text">{texts[key] || '…'}</span>
+                <span className="my-bible-text">{texts[`${reading}.${key}`] || '…'}</span>
                 {m.note && (
                   <span className="my-bible-note"><Icon name="note" size={16} /> {m.note}</span>
                 )}

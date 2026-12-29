@@ -3,28 +3,32 @@
 const fs = require('fs');
 const path = require('path');
 const { findBook, bookName } = require('./books');
-const { currentLang } = require('../../shared/i18n');
+const { currentLang, isLang } = require('../../shared/i18n');
 
 const SOURCES = path.join(__dirname, '..', '..', '..', '..', 'public', 'bible-data');
 const FOLDERS = { pt: 'livre', en: 'bsb' };
 const cache = new Map();
 
-const readBook = (book) => {
-  const file = path.join(FOLDERS[currentLang()], `${book.number}.json`);
+const readBook = (book, lang) => {
+  const file = path.join(FOLDERS[lang], `${book.number}.json`);
   if (!cache.has(file)) cache.set(file, JSON.parse(fs.readFileSync(path.join(SOURCES, file), 'utf8')));
   return cache.get(file);
 };
 
-/** Versículos de um capítulo ([{ verse, text }]) no idioma do pedido, ou null se o livro ou o capítulo não existirem. */
-const getChapter = (bookId, chapter) => {
+/**
+ * Versículos de um capítulo ([{ verse, text }]), ou null se o livro ou o capítulo não existirem.
+ * Na aba Bíblia a pessoa escolhe a língua da leitura (lang); no resto da Fourux vale o idioma do pedido.
+ */
+const getChapter = (bookId, chapter, lang) => {
+  const reading = isLang(lang) ? lang : currentLang();
   const book = findBook(bookId);
   const number = Number(chapter);
   if (!book || !Number.isInteger(number) || number < 1 || number > book.chapters) return null;
-  const texts = readBook(book)[number - 1];
+  const texts = readBook(book, reading)[number - 1];
   if (!texts) return null;
   return {
     // Em inglês, um capítulo dos Salmos diz-se "Psalm 23"
-    book: { ...book, name: bookName(book).replace(/^Psalms$/, 'Psalm') },
+    book: { ...book, name: bookName(book, reading).replace(/^Psalms$/, 'Psalm') },
     chapter: number,
     verses: texts.flatMap((text, i) => (text ? [{ verse: i + 1, text }] : [])),
   };
