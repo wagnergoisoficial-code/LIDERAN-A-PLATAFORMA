@@ -30,8 +30,8 @@ const ENGLISH_NAMES = [
   'Hebrews', 'James', '1 Peter', '2 Peter', '1 John', '2 John', '3 John', 'Jude', 'Revelation',
 ];
 
-/** O nome do livro no idioma do pedido. */
-const bookName = (book) => (currentLang() === 'en' ? ENGLISH_NAMES[book.number - 1] : book.name);
+/** O nome do livro no idioma do pedido (ou no idioma dado). */
+const bookName = (book, lang = currentLang()) => (lang === 'en' ? ENGLISH_NAMES[book.number - 1] : book.name);
 
 const findBook = (id) => BOOKS.find((book) => book.id === String(id || '').toUpperCase());
 

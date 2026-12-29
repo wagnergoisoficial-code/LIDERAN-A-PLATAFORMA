@@ -1,4 +1,4 @@
-import { tr, lang } from '../lib/i18n';
+import { tr, lang, type Lang } from '../lib/i18n';
 /**
  * API Service following the Youth Church Portal integration guide
  */
@@ -137,17 +137,21 @@ export const api = {
   getBibleMarks: (book?: string, chapter?: number) =>
     request(book ? `/bible/marks?book=${encodeURIComponent(book)}&chapter=${chapter}` : '/bible/marks'),
 
-  highlightBibleVerses: (book: string, chapter: number, verses: number[], color: string | null) =>
-    request('/bible/marks/highlight', { method: 'PUT', body: JSON.stringify({ book, chapter, verses, color }) }),
+  // reading: a língua em que a pessoa está a ler (pode ser outra que a da plataforma)
+  highlightBibleVerses: (book: string, chapter: number, verses: number[], color: string | null, reading: Lang) =>
+    request('/bible/marks/highlight', { method: 'PUT', body: JSON.stringify({ book, chapter, verses, color, lang: reading }) }),
 
-  annotateBibleVerse: (book: string, chapter: number, verse: number, note: string) =>
-    request('/bible/marks/note', { method: 'PUT', body: JSON.stringify({ book, chapter, verse, note }) }),
+  annotateBibleVerse: (book: string, chapter: number, verse: number, note: string, reading: Lang) =>
+    request('/bible/marks/note', { method: 'PUT', body: JSON.stringify({ book, chapter, verse, note, lang: reading }) }),
 
-  // Áudio do capítulo com voz humana. null: a voz do servidor não está disponível (usa-se a do aparelho)
-  getBibleAudioPlan: (book: string, chapter: number) => request(`/bible/audio/${encodeURIComponent(book)}/${chapter}/plan`),
-  getBibleAudio: async (book: string, chapter: number, part = 0): Promise<Blob | null> => {
+  // Áudio do capítulo. recorded: a gravação de uma pessoa, quando essa língua tem (uma só parte, com url);
+  // sem ela, as partes da voz do Google
+  getBibleAudioPlan: (book: string, chapter: number, reading: Lang, recorded: boolean) =>
+    request(`/bible/audio/${encodeURIComponent(book)}/${chapter}/plan?lang=${reading}${recorded ? '&gravacao=1' : ''}`),
+  // null: a voz do servidor não está disponível
+  getBibleAudio: async (book: string, chapter: number, part: number, reading: Lang): Promise<Blob | null> => {
     try {
-      const res = await fetch(`${BASE_URL}/bible/audio/${encodeURIComponent(book)}/${chapter}?part=${part}`, { headers: getHeadersWithoutContentType() });
+      const res = await fetch(`${BASE_URL}/bible/audio/${encodeURIComponent(book)}/${chapter}?part=${part}&lang=${reading}`, { headers: getHeadersWithoutContentType() });
       if (!res.ok || !(res.headers.get('Content-Type') || '').startsWith('audio/')) return null;
       return await res.blob();
     } catch {

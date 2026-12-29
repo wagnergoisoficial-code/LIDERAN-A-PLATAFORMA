@@ -3,7 +3,8 @@ const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const marks = require('../modules/bible/marks.service');
 const tts = require('../modules/bible/tts.service');
-const { trKey } = require('../shared/i18n');
+const recordings = require('../modules/bible/recordings.service');
+const { trKey, currentLang, inLang, isLang } = require('../shared/i18n');
 
 // Bíblia: grifos e anotações pessoais e o áudio dos capítulos com voz humana
 const router = express.Router();
@@ -44,15 +45,25 @@ const audioLimiter = rateLimit({
   message: { success: false, message: trKey('Muitos capítulos em pouco tempo. Tente de novo mais tarde.'), statusCode: 429 },
 });
 
-// Partes do capítulo: que versículos cada uma lê (o site pede a parte onde a leitura começa)
+// A língua da leitura (?lang=pt|en) pode ser outra que a da plataforma; sem ela, vale o idioma do pedido
+const readingLang = (req) => (isLang(req.query.lang) ? req.query.lang : currentLang());
+
+// Partes do capítulo: que versículos cada uma lê (o site pede a parte onde a leitura começa).
+// Com ?gravacao=1, um capítulo lido por uma pessoa vem numa só parte, com o endereço do áudio (url) e quem lê
+// (narrator). Quem não pede continua a receber as partes da voz do Google.
 router.get('/audio/:book/:chapter/plan', handle(async (req, res) => {
-  res.json({ success: true, data: tts.getChapterPlan(req.params.book, req.params.chapter) });
+  const lang = readingLang(req);
+  const plan = inLang(lang, () => tts.getChapterPlan(req.params.book, req.params.chapter));
+  const recording = req.query.gravacao === '1' ? await recordings.find(req.params.book, req.params.chapter, lang) : null;
+  if (!recording) return res.json({ success: true, data: plan });
+  const { parts } = plan;
+  res.json({ success: true, data: { narrator: recording.narrator, parts: [{ from: parts[0].from, to: parts[parts.length - 1].to, url: recording.url }] } });
 }));
 
 // Áudio de uma parte do capítulo (MP3, ?part=0 por omissão).
 // 503 com code TTS_OFF, TTS_LIMIT ou TTS_FAILED: o site avisa que a voz não está disponível.
 router.get('/audio/:book/:chapter', audioLimiter, handle(async (req, res) => {
-  const audio = await tts.getChapterAudio(req.params.book, req.params.chapter, { part: req.query.part ?? 0 });
+  const audio = await inLang(readingLang(req), () => tts.getChapterAudio(req.params.book, req.params.chapter, { part: req.query.part ?? 0 }));
   res.set({
     'Content-Type': audio.mimeType,
     'Content-Length': audio.data.length,

@@ -92,6 +92,15 @@ const makePublic = async (key) => {
   await s3().send(new PutObjectAclCommand({ Bucket: settings().bucket, Key: key, ACL: 'public-read' }));
 };
 
+/** Guarda um arquivo que o servidor já tem em memória, público para leitura. */
+const put = async (key, body, contentType) => {
+  await ensureBucket();
+  await s3().send(new PutObjectCommand({
+    Bucket: settings().bucket, Key: key, Body: body, ContentType: contentType, ACL: 'public-read',
+    CacheControl: 'public, max-age=31536000, immutable',
+  }));
+};
+
 const remove = async (key) => {
   if (!key || !configured()) return;
   try {
@@ -101,4 +110,4 @@ const remove = async (key) => {
   }
 };
 
-module.exports = { configured, ensureBucket, uploadUrl, head, makePublic, remove, publicUrl, ORIGINS };
+module.exports = { configured, ensureBucket, uploadUrl, head, put, makePublic, remove, publicUrl, ORIGINS };

@@ -1,9 +1,28 @@
-import { tr, lang } from './i18n';
+import { tr, lang, isLang, Lang } from './i18n';
 // Em português, a Bíblia Livre (licença Creative Commons Atribuição 3.0 Brasil). Em inglês, a Berean Bible (BSB),
 // em domínio público desde 30/04/2023 (berean.bible/licensing.htm). O texto vai com a app,
 // um ficheiro por livro em public/bible-data/<livre|bsb>/<n.º do livro>.json com [[versículos do cap. 1], ...]
 // (null = versículo que a tradução não numera): assim a leitura não depende de serviços de fora.
-const SOURCE = lang === 'en' ? '/bible-data/bsb' : '/bible-data/livre';
+export interface BibleVersion { name: string; site: string; license: string; licenseSite: string }
+const SOURCES: Record<Lang, string> = { pt: '/bible-data/livre', en: '/bible-data/bsb' };
+export const VERSIONS: Record<Lang, BibleVersion> = {
+  pt: { name: 'Bíblia Livre', site: 'https://sites.google.com/site/biblialivre', license: tr('licença {0}', 'CC BY 3.0 BR'), licenseSite: 'https://creativecommons.org/licenses/by/3.0/br/' }, // idioma-ok
+  en: { name: 'Berean Bible (BSB)', site: 'https://berean.bible', license: tr('domínio público'), licenseSite: 'https://berean.bible/licensing.htm' },
+};
+
+// A língua da leitura escolhe-se na própria aba Bíblia e fica neste aparelho. Enquanto a pessoa não escolher,
+// é a da plataforma. As funções abaixo recebem-na no fim; sem ela, usam a da plataforma.
+const READING_KEY = 'fourux:biblia:idioma';
+export const loadReadingLang = (): Lang => {
+  try {
+    const saved = localStorage.getItem(READING_KEY);
+    if (isLang(saved)) return saved;
+  } catch { /* sem armazenamento */ }
+  return lang;
+};
+export const saveReadingLang = (value: Lang) => {
+  try { localStorage.setItem(READING_KEY, value); } catch { /* sem armazenamento */ }
+};
 
 export interface BibleBook { id: string; name: string; chapters: number; testament: 'AT' | 'NT' }
 export interface Verse { verse: number; text: string }
@@ -36,24 +55,27 @@ const ENGLISH_NAMES = [
   'Hebrews', 'James', '1 Peter', '2 Peter', '1 John', '2 John', '3 John', 'Jude', 'Revelation',
 ];
 
-export const BIBLE_BOOKS: BibleBook[] = BOOKS.map(([id, name, chapters], i) => ({ id, name: lang === 'en' ? ENGLISH_NAMES[i] : name, chapters, testament: i < 39 ? 'AT' : 'NT' }));
-export const findBook = (id?: string) => BIBLE_BOOKS.find(b => b.id === id?.toUpperCase());
+const booksIn = (reading: Lang): BibleBook[] =>
+  BOOKS.map(([id, name, chapters], i) => ({ id, name: reading === 'en' ? ENGLISH_NAMES[i] : name, chapters, testament: i < 39 ? 'AT' : 'NT' }));
+export const BOOKS_BY_LANG: Record<Lang, BibleBook[]> = { pt: booksIn('pt'), en: booksIn('en') };
+export const BIBLE_BOOKS = BOOKS_BY_LANG[lang];
+export const findBook = (id?: string, reading: Lang = lang) => BOOKS_BY_LANG[reading].find(b => b.id === id?.toUpperCase());
 
 const books = new Map<string, Promise<(string | null)[][]>>();
 
 // Um livro de cada vez; fica em memória (e na cache do navegador) para os capítulos seguintes
-const loadBook = (book: string) => {
-  if (!books.has(book)) {
-    const nr = BIBLE_BOOKS.findIndex(b => b.id === book) + 1;
-    books.set(book, fetch(`${SOURCE}/${nr}.json`)
+const loadBook = (book: string, reading: Lang) => {
+  const file = `${SOURCES[reading]}/${BIBLE_BOOKS.findIndex(b => b.id === book) + 1}.json`;
+  if (!books.has(file)) {
+    books.set(file, fetch(file)
       .then(res => { if (!res.ok) throw new Error(tr('Não foi possível abrir este livro.')); return res.json(); })
-      .catch(err => { books.delete(book); throw err; }));
+      .catch(err => { books.delete(file); throw err; }));
   }
-  return books.get(book)!;
+  return books.get(file)!;
 };
 
-export const loadChapter = async (book: string, chapter: number): Promise<Verse[]> => {
-  const texts: (string | null)[] | undefined = (await loadBook(book))[chapter - 1];
+export const loadChapter = async (book: string, chapter: number, reading: Lang = lang): Promise<Verse[]> => {
+  const texts: (string | null)[] | undefined = (await loadBook(book, reading))[chapter - 1];
   if (!texts) throw new Error(tr('Capítulo não encontrado.'));
   return texts.flatMap((text, i) => (text ? [{ verse: i + 1, text }] : []));
 };

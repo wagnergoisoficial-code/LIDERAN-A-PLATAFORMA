@@ -2923,6 +2923,11 @@ a.thread-title:hover { color: var(--text); }
 .bible-tab:hover { color: var(--text); }
 .bible-tab.is-active { background: var(--bg); color: var(--text); box-shadow: var(--shadow-card), 0 1px 3px rgba(16, 24, 40, 0.08); }
 
+/* Português ou inglês: a língua em que se lê e se ouve */
+.bible-langs { max-width: 280px; margin: 0 auto 12px; }
+.bible-langs .bible-segment-btn { height: 44px; }
+.bible-narrator { margin: -6px 0 14px; color: var(--text-muted); font-size: 14px; }
+
 /* Livro e capítulo: um botão grande que abre a escolha */
 .bible-hero {
   display: grid;
