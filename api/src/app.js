@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -51,6 +53,11 @@ const tagRoutes = require('./routes/tag.routes');
 const radioRoutes = require('./routes/radio.routes');
 const activityRoutes = require('./routes/activity.routes');
 const { languageMiddleware } = require('./shared/i18n');
+
+// O número que o Next.js grava a cada build: muda em cada publicação. Só a API (testes, desenvolvimento): null
+const publishedVersion = () => {
+  try { return fs.readFileSync(path.join(__dirname, '../../.next/BUILD_ID'), 'utf8').trim() || null; } catch { return null; }
+};
 
 class App {
   constructor() {
@@ -141,6 +148,12 @@ class App {
       } catch {
         res.status(503).json({ success: false, message: 'Database unavailable', timestamp: new Date() });
       }
+    });
+
+    // Versão publicada: a página aberta no celular confere e recarrega quando muda (fora do limite da API)
+    const version = publishedVersion();
+    this.app.get('/api/version', (req, res) => {
+      res.set('Cache-Control', 'no-store').json({ success: true, data: { version } });
     });
 
     // Imagens (fora do limite da API: o navegador pede várias de uma vez e ficam em cache)

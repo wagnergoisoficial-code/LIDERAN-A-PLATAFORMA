@@ -35,6 +35,7 @@ import Radio from './pages/Radio';
 import AdminRadio from './pages/admin/AdminRadio';
 import { RadioProvider } from './lib/radio';
 import { startPointsWatch } from './lib/pointsWatch';
+import { FreshVersion } from './lib/freshVersion';
 import { RadioMiniPlayer } from './components/Radio';
 import Users from './pages/Users';
 import Dashboard from './pages/Dashboard';
@@ -670,6 +671,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     <BadgeContext.Provider value={badges}>
     <ComposerProvider>
     <RadioProvider enabled={!!user && !guardian}>
+      <FreshVersion />
       <div className={`app${immersive ? ' is-immersive' : ''}${isPanelPath(location.pathname) ? ' is-wide' : ''}${!guardian && location.pathname === '/' ? ' is-feed' : ''}`}>
         <a className="skip-link" href="#conteudo">{tr('Pular para o conteúdo')}</a>
         <Header items={items} guardian={guardian} search={search} />
