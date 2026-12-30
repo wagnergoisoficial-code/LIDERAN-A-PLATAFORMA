@@ -656,6 +656,8 @@ export const api = {
   sendProphetic: (data: { userId: string; content: string; verse?: { book: string; chapter: number; verse: number } }) =>
     request('/conversations/prophetic', { method: 'POST', body: JSON.stringify(data) }),
   // Pergunta do dia e palavra-código da live
+  // Versão publicada (muda a cada publicação): serve para uma página aberta saber que ficou antiga
+  getVersion: () => request('/version', { cache: 'no-store' }),
   getDailyQuestion: () => request('/engage/daily-question'),
   // Chama Viva
   // Stories de 24 horas
