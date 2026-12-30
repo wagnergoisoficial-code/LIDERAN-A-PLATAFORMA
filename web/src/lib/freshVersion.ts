@@ -14,7 +14,10 @@ let asking = false;
 export const isBusy = (doc: Document) =>
   !!doc.querySelector('[role="dialog"], [role="alertdialog"]')
   || [...doc.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input[type="text"], input[type="search"], input:not([type])')].some(el => el.value.trim() !== '')
-  || [...doc.querySelectorAll<HTMLMediaElement>('audio, video')].some(el => !el.paused && !el.muted);
+  // O iPhone pausa o vídeo quando a pessoa sai: a meio conta como a ver, para ela não perder o ponto
+  || [...doc.querySelectorAll<HTMLMediaElement>('audio, video')].some(el => !el.muted && !el.ended && (!el.paused || el.currentTime > 0))
+  // Vídeo do YouTube no feed: só existe depois de a pessoa tocar em "ver"
+  || !!doc.querySelector('.post-video iframe');
 
 /** Pergunta a versão ao servidor. true só quando mudou desde que a página abriu. */
 export const versionChanged = async (ask: () => Promise<{ data?: { version?: string | null } }> = api.getVersion) => {

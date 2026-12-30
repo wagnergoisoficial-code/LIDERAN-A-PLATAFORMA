@@ -26,7 +26,7 @@ const comeBack = async () => { doc.on.visibilitychange(); await settle(); };
 
 beforeEach(() => {
   version = 'v1'; radio = 'idle'; busy = {}; leave = null; reload = jest.fn();
-  doc = { visibilityState: 'visible', on: {}, addEventListener(name, fn) { this.on[name] = fn; }, removeEventListener() {}, querySelector: () => (busy.dialog ? {} : null), querySelectorAll: (q) => (/audio/.test(q) ? busy.media || [] : busy.fields || []) };
+  doc = { visibilityState: 'visible', on: {}, addEventListener(name, fn) { this.on[name] = fn; }, removeEventListener() {}, querySelector: (q) => ((/dialog/.test(q) ? busy.dialog : busy.youtube) ? {} : null), querySelectorAll: (q) => (/audio/.test(q) ? busy.media || [] : busy.fields || []) };
   global.document = doc;
   global.window = { location: { reload }, addEventListener() {}, removeEventListener() {} };
   lib = load();
@@ -56,6 +56,8 @@ test.each([
   ['janela aberta (publicar, story)', () => { busy.dialog = true; }],
   ['comentário a meio', () => { busy.fields = [{ value: ' oi' }]; }],
   ['vídeo com som', () => { busy.media = [{ paused: false, muted: false }]; }],
+  ['vídeo com som que o iPhone pausou ao sair', () => { busy.media = [{ paused: true, muted: false, ended: false, currentTime: 12 }]; }],
+  ['vídeo do YouTube aberto no feed', () => { busy.youtube = true; }],
   ['rádio tocando', () => { radio = 'playing'; }],
 ])('com %s não recarrega; acabou, recarrega na volta seguinte', async (_, start) => {
   await go('/'); version = 'v2'; start(); await go('/');
@@ -64,8 +66,8 @@ test.each([
   expect(reload).toHaveBeenCalledTimes(1);
 });
 
-test('vídeo mudo do feed e campo vazio não impedem', async () => {
-  await go('/'); version = 'v2'; busy = { media: [{ paused: false, muted: true }], fields: [{ value: '' }] }; await comeBack();
+test('vídeo mudo, por começar ou já terminado e campo vazio não impedem', async () => {
+  await go('/'); version = 'v2'; busy = { media: [{ paused: false, muted: true }, { paused: true, muted: false, currentTime: 0 }, { paused: true, muted: false, ended: true, currentTime: 9 }], fields: [{ value: '' }] }; await comeBack();
   expect(reload).toHaveBeenCalledTimes(1);
 });
 
