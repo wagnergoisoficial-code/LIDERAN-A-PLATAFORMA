@@ -4489,7 +4489,7 @@ button.year-event:hover { background: var(--bg-surface); }
 .cash-panels:focus-visible { outline: 2px solid #3ddc97; outline-offset: 2px; border-radius: 8px; }
 
 /* Faixa do celular: dois painéis lado a lado, a largura toda */
-.cash-panels.is-strip { display: none; }
+.cash-panels.is-strip, .cash-panels.is-line { display: none; }
 @media (max-width: 1199px) {
   .cash-panels.is-header { display: none; }
   .cash-panels.is-strip {
@@ -4502,6 +4502,15 @@ button.year-event:hover { background: var(--bg-surface); }
   .cash-panels.is-strip .cash-panel:not(.is-goal) .cash-panel-value { color: #10b981; }
   [data-theme="dark"] .cash-panels.is-strip .cash-panel:not(.is-goal) .cash-panel-value { color: #3ddc97; }
   .cash-panels.is-strip .cash-bar { left: 0; right: 0; height: 4px; background: var(--border); }
+  /* Linha fina do feed: os dois valores e, no meio, quanto falta */
+  .cash-panels.is-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); }
+  .cash-panels.is-line .cash-panel { flex: none; flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; }
+  .cash-panels.is-line .cash-panel.is-goal { order: 1; }
+  .cash-panels.is-line .cash-panel-label { color: var(--text-muted); font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; }
+  .cash-panels.is-line .cash-panel-value { font-size: 14px; }
+  .cash-panels.is-line .cash-panel:not(.is-goal) .cash-panel-value { color: #047857; }
+  [data-theme="dark"] .cash-panels.is-line .cash-panel:not(.is-goal) .cash-panel-value { color: #3ddc97; }
+  .cash-panels.is-line .cash-bar { position: static; flex: 1; min-width: 0; height: 5px; background: var(--border); }
 }
 
 /* Tesouraria: ligar o caixa ao lado do Doar */

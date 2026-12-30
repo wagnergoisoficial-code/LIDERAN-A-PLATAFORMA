@@ -9,9 +9,10 @@ export const OPEN_DONATE_EVENT = 'fourux-open-donate';
 
 /**
  * Dois painéis ao lado do "Doar": o valor em caixa e a meta. Só aparecem se a tesouraria ligou
- * "Mostrar o caixa". No computador ficam no cabeçalho; no celular, numa faixa logo abaixo dele, na Comunidade.
+ * "Mostrar o caixa". No computador ficam no cabeçalho; no celular, numa faixa logo abaixo dele, na Comunidade,
+ * e numa linha fina no feed, abaixo de "Continue de onde parou".
  */
-const CashPanels: React.FC<{ variant: 'header' | 'strip' }> = ({ variant }) => {
+const CashPanels: React.FC<{ variant: 'header' | 'strip' | 'line' }> = ({ variant }) => {
   const { user } = useAuth();
   const [config, setConfig] = useState<DonationConfig | null>(null);
 

@@ -106,10 +106,17 @@ describe('capítulo da Bíblia em andamento', () => {
 });
 
 describe('doação', () => {
-  test('a faixa do caixa sai do feed e fica na Comunidade; o botão "Doar" continua no cabeçalho', () => {
+  test('a faixa grande do caixa fica só na Comunidade; o botão "Doar" continua no cabeçalho', () => {
     const app = web('App.tsx');
     expect(app).toContain(`{!guardian && location.pathname === '/comunidade' && <CashPanels variant="strip" />}`);
     expect(app).toContain('{!guardian && <DonateButton />}');
-    expect(web('pages/Feed.tsx')).not.toContain('CashPanels');
+    expect(web('pages/Feed.tsx')).not.toContain('variant="strip"');
+  });
+  test('no feed, caixa e meta voltam numa linha fina: depois de "Continue de onde parou" e antes do "Meu dia"', () => {
+    const feed = web('pages/Feed.tsx');
+    const line = feed.indexOf(`{user.role !== 'guardian' && <CashPanels variant="line" />}`);
+    expect(line).toBeGreaterThan(feed.indexOf('<ContinueCard '));
+    expect(line).toBeLessThan(feed.indexOf('<MyDayCards '));
+    expect(line).toBeLessThan(feed.indexOf('<VideoStrip '));
   });
 });
