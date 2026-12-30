@@ -94,7 +94,7 @@ const shortNames = (names: string[]) => {
   return words.map(w => w.slice(common).join(' '));
 };
 
-/** Placar do campeonato das igrejas: fixo no topo do feed (compacto) ou completo (Comunidade). */
+/** Placar do campeonato das igrejas: faixa de uma linha no meio do feed (um toque abre o completo) ou completo (Comunidade). */
 const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' }) => {
   const { user, refreshUser } = useAuth();
   const [board, setBoard] = useState<Board | null>(null);
@@ -216,17 +216,24 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
     );
   }
 
+  // Uma linha: as 3 primeiras; se a igreja da pessoa ficou de fora, ela entra no lugar da terceira
+  const ranked = board.churches.map((c, i) => ({ ...c, label: short[i] || c.name, position: i + 1 }));
+  const own = ranked.find(c => c.id === mine);
+  const line = own && own.position > 3 ? [...ranked.slice(0, 2), own] : ranked.slice(0, 3);
+
   return (
     <>
-      <button type="button" className="scorebar" onClick={() => setOpen(true)} aria-label={tr('Placar das igrejas em {0}: {1}. Ver detalhes', monthName(board.month), board.churches.map(c => tr('{0} {1} pontos', c.name, c.points)).join(', '))}>
-        <span className="scorebar-icon" aria-hidden="true"><Icon name="award" size={18} /></span>
-        {board.churches.map((c, i) => (
-          <span key={c.id} className={`scorebar-item${c.id === leader ? ' is-leader' : ''}${c.id === mine ? ' is-mine' : ''}`}>
-            <span className="scorebar-name">{short[i] || c.name}</span>
-            <strong className="scorebar-points">{c.points}</strong>
-            {i < board.churches.length - 1 && <span className="scorebar-sep" aria-hidden="true" />}
-          </span>
-        ))}
+      <button type="button" className="scoreline" onClick={() => setOpen(true)} aria-label={tr('Placar das igrejas em {0}: {1}. Ver detalhes', monthName(board.month), board.churches.map(c => tr('{0} {1} pontos', c.name, c.points)).join(', '))}>
+        <Icon name="award" size={18} />
+        <span className="scoreline-list">
+          {line.map(c => (
+            <span key={c.id} className={`scoreline-item${c.id === leader ? ' is-leader' : ''}${c.id === mine ? ' is-mine' : ''}`}>
+              <span className="scoreline-pos">{place(c.position)}</span>
+              <span className="scoreline-name">{c.label}</span>
+              <strong>{c.points}</strong>
+            </span>
+          ))}
+        </span>
         <Icon name="chevron-right" size={16} />
       </button>
       {open && (

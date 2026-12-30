@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import UIkit from 'uikit';
 import {
   BIBLE_BOOKS, BibleMark, HIGHLIGHTS, HighlightColor, TEXT_SIZES, VERSIONS, Verse, categoryOf, findBook, lastPlace,
-  loadChapter, loadReadingLang, loadTextSize, nameWithChapter, reference, savePlace, saveReadingLang, saveTextSize,
+  loadChapter, loadReadingLang, loadTextSize, nameWithChapter, reference, finishPlace, savePlace, saveReadingLang, saveTextSize,
 } from '../lib/bible';
 import { Ambient, AmbientKind, ambientSupported, loadAmbientPrefs, saveAmbientPrefs } from '../lib/ambient';
 import { STORY_THEMES, renderVerseStory, shareVerseStory } from '../lib/verseStory';
@@ -113,6 +113,7 @@ const Bible = () => {
   // Campeonato: ler o capítulo até ao fim (pelo menos 30 s no capítulo) ou ouvir a voz até ao fim dá pontos
   const readSent = useRef<Set<string>>(new Set());
   const markRead = useCallback((bookId: string, chapterNumber: number) => {
+    finishPlace(bookId, chapterNumber);
     const key = `${bookId}:${chapterNumber}`;
     if (readSent.current.has(key)) return;
     readSent.current.add(key);

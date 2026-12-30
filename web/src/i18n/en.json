@@ -2423,8 +2423,6 @@
   "Ninguém.": "No one.",
   "Ainda sem registro · {0}": "No record yet · {0}",
   "A Fourux registra a última vez que cada jovem usou a plataforma. Para quem ainda não voltou desde que este registro começou, vale a última vez que ganhou pontos.": "Fourux records the last time each youth used the platform. For anyone who hasn't been back since this started, it shows the last time they earned points.",
-  "Falta 1 coisa hoje": "1 thing left today",
-  "Faltam {0} coisas hoje": "{0} things left today",
   "Ver tudo": "See all",
   "Missão de 1 minuto": "1-minute mission",
   "Fazer": "Do it",
@@ -2433,5 +2431,11 @@
   "Lido por {0}": "Read by {0}",
   "Quanto já tocou do capítulo": "How much of the chapter has played",
   "domínio público": "public domain",
-  "licença {0}": "{0} license"
+  "licença {0}": "{0} license",
+  "Continue lendo": "Keep reading",
+  "Continue de onde parou": "Pick up where you left off",
+  "Hoje: {0} de {1}": "Today: {0} of {1}",
+  "Missão de hoje cumprida": "Today's mission done",
+  "Feito": "Done",
+  "por fazer": "to do"
 }

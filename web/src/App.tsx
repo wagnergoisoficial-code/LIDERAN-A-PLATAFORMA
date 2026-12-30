@@ -674,8 +674,8 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         <a className="skip-link" href="#conteudo">{tr('Pular para o conteúdo')}</a>
         <Header items={items} guardian={guardian} search={search} />
         <main id="conteudo" className="app-main" tabIndex={-1}>
-          {/* Celular: o caixa e a meta numa faixa logo abaixo do cabeçalho, no feed e na comunidade */}
-          {!guardian && (location.pathname === '/' || location.pathname === '/comunidade') && <CashPanels variant="strip" />}
+          {/* Celular: o caixa e a meta numa faixa logo abaixo do cabeçalho, só na Comunidade (no feed, o conteúdo vem primeiro; "Doar" está no cabeçalho) */}
+          {!guardian && location.pathname === '/comunidade' && <CashPanels variant="strip" />}
           {children}
         </main>
         {!immersive && <RadioMiniPlayer />}

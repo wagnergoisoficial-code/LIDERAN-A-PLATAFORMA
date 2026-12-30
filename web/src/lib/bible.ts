@@ -92,6 +92,25 @@ export const lastPlace = (): { book: string; chapter: number } => {
 export const savePlace = (book: string, chapter: number) => {
   try { localStorage.setItem(LAST_KEY, JSON.stringify({ book, chapter })); } catch { /* sem armazenamento */ }
 };
+/** Leu (ou ouviu) o capítulo até ao fim: "Continue de onde parou" passa a oferecer o seguinte. */
+export const finishPlace = (book: string, chapter: number) => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
+    if (saved?.book === book && saved.chapter === chapter) localStorage.setItem(LAST_KEY, JSON.stringify({ book, chapter, done: true }));
+  } catch { /* sem armazenamento */ }
+};
+/** O capítulo em andamento neste aparelho; null para quem ainda não abriu a Bíblia aqui (ou acabou o Apocalipse). */
+export const placeToContinue = (): { book: string; chapter: number } | null => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
+    const i = BIBLE_BOOKS.findIndex(b => b.id === saved?.book);
+    const chapter = Number(saved?.chapter);
+    if (i < 0 || !(chapter >= 1 && chapter <= BIBLE_BOOKS[i].chapters)) return null;
+    if (!saved.done) return { book: BIBLE_BOOKS[i].id, chapter };
+    if (chapter < BIBLE_BOOKS[i].chapters) return { book: BIBLE_BOOKS[i].id, chapter: chapter + 1 };
+    return i + 1 < BIBLE_BOOKS.length ? { book: BIBLE_BOOKS[i + 1].id, chapter: 1 } : null;
+  } catch { return null; }
+};
 
 /** Em inglês, um capítulo dos Salmos diz-se "Psalm 23" (o livro continua "Psalms"). */
 export const nameWithChapter = (bookName: string) => bookName.replace(/^Psalms$/, 'Psalm');

@@ -12,8 +12,10 @@ import { HighlightTop, IdeasPeek } from '../components/Ideas';
 import Scoreboard, { announcePoints } from '../components/Scoreboard';
 import { rankSegment, pickTop, scoreOf, RankInfo } from '../lib/feedRank';
 import { useFeedViews, markDevotionalOpened } from '../lib/feedViews';
+import { weave, FeedSlot } from '../lib/feedSlots';
 import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
 import MyDayCards from '../components/MyDayCards';
+import ContinueCard from '../components/ContinueCard';
 import PushPrompt from '../components/PushPrompt';
 import { LanguageQuestion } from '../components/Language';
 import { FlameCard } from '../components/Flame';
@@ -698,7 +700,7 @@ const Feed = () => {
     }
   };
 
-  // "Ver mais" no devocional do feed também conta como aberto (o cartão do "Meu dia" some)
+  // Aberto no feed, no "Meu dia" ou em "Continue de onde parou": conta nos três
   const [, setOpenedCount] = useState(0);
   const openedDevotional = (id: string) => { markDevotionalOpened(id); setOpenedCount(n => n + 1); };
 
@@ -847,90 +849,124 @@ const Feed = () => {
   // Cada item fica num invólucro com a sua chave, para o feed saber o que apareceu na tela
   const shownItem = (item: Item) => <div key={item.key} className="feed-item" data-feed-key={item.key}>{renderItem(item)}</div>;
 
+  const emptyState = loadError ? (
+    <EmptyState icon="warning" title={tr('Não foi possível carregar o feed')} text={tr('Verifique a conexão com a internet e tente de novo.')}
+      action={<button type="button" className="uk-button uk-button-default" onClick={() => {
+        setLoading(true);
+        Promise.allSettled([loadPosts('replace'), loadExtras()]).then(([r]) => { setLoadError(r.status === 'rejected'); setLoading(false); });
+      }}>{tr('Tentar de novo')}</button>} />
+  ) : order === 'saved' ? (
+    <EmptyState icon="bookmark" title={tr('Nenhuma publicação guardada')} text={tr('Toque no marcador de uma publicação para a encontrar aqui.')} />
+  ) : (
+    <EmptyState icon="pencil" title={tr('Ainda não há nada no feed')} text={tr('Comece a conversa: compartilhe uma foto, um vídeo, um versículo ou um pedido de oração.')}
+      action={<button type="button" className="uk-button uk-button-primary" onClick={() => openComposer()}><Icon name="plus" size={18} /> {tr('Publicar')}</button>} />
+  );
+
+  // Jovens e líderes de uma comunidade: quem soma pontos e tem Chama Viva, desafio e stories
+  const youth = user.role !== 'admin' && user.role !== 'guardian';
+
+  const peopleCard = people.length > 0 && (
+    <section className="card people-card" aria-labelledby="people-title">
+      <div className="card-head">
+        <h2 id="people-title">{tr('Pessoas da comunidade')}</h2>
+        <Link className="section-link" to="/users">{tr('Ver todas')}</Link>
+      </div>
+      <div className="people-strip">
+        {people.slice(0, 7).map(m => (
+          <Link key={m.id} to={`/profile/${m.id}`} className="person" title={m.name} aria-label={m.name}>
+            <Avatar name={m.name} profileImage={m.profileImage} size={82} />
+            <span className="person-name" aria-hidden="true">{firstName(m.name)}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+  const composerCard = (
+    <section className="card composer-entry" aria-label={tr('Publicar')}>
+      <div className="composer-entry-row">
+        <Avatar name={user.name} profileImage={user.profileImage} size={54} />
+        <button type="button" className="composer-trigger" onClick={() => openComposer()}>
+          {tr('O que você quer compartilhar, {0}?', firstName(user.name))}
+        </button>
+        <button type="button" className="uk-button uk-button-primary composer-publish" onClick={() => openComposer()}>{tr('Publicar')}</button>
+      </div>
+      <div className="composer-chips">
+        <button type="button" className="ghost-btn" onClick={() => openComposer('photo')}><Icon name="image" size={22} /> {tr('Foto')}</button>
+        <button type="button" className="ghost-btn" onClick={() => openComposer('video')}><Icon name="videos" size={22} /> {tr('Vídeo')}</button>
+        <button type="button" className="ghost-btn" onClick={() => openComposer('prayer')}><Icon name="praying" size={22} /> {tr('Oração')}</button>
+        <button type="button" className="ghost-btn" onClick={() => openComposer('donation')}><Icon name="gift" size={22} /> {tr('Doação')}</button>
+      </div>
+    </section>
+  );
+
+  // Os cartões que ficavam no topo, agora no meio do conteúdo. "after": quantas publicações vêm antes.
+  // Cada um continua a decidir sozinho se tem algo a mostrar (a maioria só aparece de vez em quando).
+  const cards: FeedSlot<React.ReactNode>[] = [
+    { after: 1, card: <Scoreboard key="card:score" /> },
+    { after: 2, card: (
+      <React.Fragment key="card:today">
+        {/* Português ou inglês? Só para quem ainda não escolheu */}
+        <LanguageQuestion />
+        {/* Sem igreja: os pontos não contam para nenhuma */}
+        {youth && !user.congregationId && <ChurchAsk />}
+        {/* Live no ar: a palavra-código vale só enquanto dura */}
+        <LiveCodeCard />
+        {/* Desafio do dia (6h às 21h) */}
+        {youth && <ChallengeCard />}
+      </React.Fragment>
+    ) },
+    { after: 4, card: (
+      <React.Fragment key="card:flame">
+        {/* Chama Viva: a dupla ou o grupo do dia */}
+        {youth && <FlameCard />}
+        {/* Árvore da Mocidade: "Você trouxe…?" ou "Quem te trouxe?" (some depois de respondido) */}
+        {youth && <TreeFeedCard />}
+        {/* Notificações no celular (no iPhone, o passo a passo da tela de início) */}
+        {user.role !== 'admin' && <PushPrompt />}
+      </React.Fragment>
+    ) },
+    { after: 6, card: (
+      <React.Fragment key="card:question">
+        <DailyQuestionCard />
+        {/* Rádio Fourux: "Ouvir agora" (só aparece com o link da rádio posto pela administração) */}
+        <RadioStrip />
+      </React.Fragment>
+    ) },
+    { after: 8, card: (
+      <React.Fragment key="card:publish">
+        {composerCard}
+        {peopleCard}
+      </React.Fragment>
+    ) },
+    { after: 10, card: (
+      <React.Fragment key="card:asks">
+        <IdeasPeek />
+        {/* Uma pergunta de cada vez: aniversário, depois masculino/feminino, depois o cargo */}
+        {!user.birthDate && user.role !== 'admin' && <BirthDateAsk />}
+        {!!user.birthDate && !user.gender && user.role !== 'admin' && <GenderAsk />}
+        {!!user.birthDate && !!user.gender && !user.cargoAsked && user.role === 'member' && <CargoAsk />}
+      </React.Fragment>
+    ) },
+  ];
+
   return (
     <div className="feed-layout">
       <h1 className="visually-hidden">{tr('Feed')}</h1>
 
       <div className="feed-main" ref={feedRef}>
-        {/* Placar das igrejas, fixo no topo do feed */}
-        <Scoreboard />
-
-        {/* Meu dia: só o que ainda falta hoje para esta pessoa; cada cartão some quando ela faz; com tudo feito, uma linha */}
-        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && (
-          <MyDayCards userId={user.id} devotionals={extras.devotionals} devotionalsReady={devotionalsReady} seen={seen} onAmen={handleLikeDevotional} />
+        {/* Topo: stories, continue de onde parou, a barra do "Meu dia" e, logo a seguir, o conteúdo das pessoas.
+            Placar, desafio e os outros cartões entram no meio das publicações (ver "cards", acima). */}
+        {youth && <StoriesBar />}
+        <ContinueCard userId={user.id} devotionals={extras.devotionals} seen={seen} onOpened={openedDevotional} onAmen={handleLikeDevotional} />
+        {youth && (
+          <MyDayCards userId={user.id} devotionals={extras.devotionals} devotionalsReady={devotionalsReady} loading={loading} seen={seen}
+            onOpened={openedDevotional} onAmen={handleLikeDevotional} />
         )}
-
-        {/* Português ou inglês? Logo no topo, só para quem ainda não escolheu */}
-        <LanguageQuestion />
-
-        {/* Sem igreja: os pontos não contam para nenhuma. Pergunta logo no topo até a pessoa escolher. */}
-        {!!user.churchId && !user.congregationId && user.role !== 'admin' && user.role !== 'guardian' && <ChurchAsk />}
-
-        {/* Desafio do dia (6h às 21h): o cartão em destaque, logo no topo */}
-        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <ChallengeCard />}
-
-        {/* Stories de 24 horas (foto ou texto) */}
-        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <StoriesBar />}
 
         {/* Vídeos mais novos lado a lado: nenhum some no meio das publicações */}
-        {user.role !== 'guardian' && <VideoStrip videos={extras.videos} />}
-
-        {/* Rádio Fourux: "Ouvir agora" (só aparece com o link da rádio posto pela administração) */}
-        {user.role !== 'guardian' && <RadioStrip />}
-
-        {/* Chama Viva: a dupla ou o grupo do dia, no topo do feed */}
-        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <FlameCard />}
-        {/* Árvore da Mocidade: "Você trouxe…?" ou "Quem te trouxe?" (some depois de respondido) */}
-        {!!user.churchId && user.role !== 'admin' && user.role !== 'guardian' && <TreeFeedCard />}
-        {/* Live no ar: a palavra-código vale só enquanto dura */}
-        {!!user.churchId && <LiveCodeCard />}
-        {/* Notificações no celular (no iPhone, o passo a passo da tela de início) */}
-        {user.role !== 'admin' && <PushPrompt />}
-
-        {people.length > 0 && (
-          <section className="card people-card" aria-labelledby="people-title">
-            <div className="card-head">
-              <h2 id="people-title">{tr('Pessoas da comunidade')}</h2>
-              <Link className="section-link" to="/users">{tr('Ver todas')}</Link>
-            </div>
-            <div className="people-strip">
-              {people.slice(0, 7).map(m => (
-                <Link key={m.id} to={`/profile/${m.id}`} className="person" title={m.name} aria-label={m.name}>
-                  <Avatar name={m.name} profileImage={m.profileImage} size={82} />
-                  <span className="person-name" aria-hidden="true">{firstName(m.name)}</span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Vértice: o post especial no topo e as ideias por votar */}
+        <VideoStrip videos={extras.videos} />
+        {/* Vértice: o post especial, à frente das publicações */}
         <HighlightTop />
-
-        <section className="card composer-entry" aria-label={tr('Publicar')}>
-          <div className="composer-entry-row">
-            <Avatar name={user.name} profileImage={user.profileImage} size={54} />
-            <button type="button" className="composer-trigger" onClick={() => openComposer()}>
-              {tr('O que você quer compartilhar, {0}?', firstName(user.name))}
-            </button>
-            <button type="button" className="uk-button uk-button-primary composer-publish" onClick={() => openComposer()}>{tr('Publicar')}</button>
-          </div>
-          <div className="composer-chips">
-            <button type="button" className="ghost-btn" onClick={() => openComposer('photo')}><Icon name="image" size={22} /> {tr('Foto')}</button>
-            <button type="button" className="ghost-btn" onClick={() => openComposer('video')}><Icon name="videos" size={22} /> {tr('Vídeo')}</button>
-            <button type="button" className="ghost-btn" onClick={() => openComposer('prayer')}><Icon name="praying" size={22} /> {tr('Oração')}</button>
-            <button type="button" className="ghost-btn" onClick={() => openComposer('donation')}><Icon name="gift" size={22} /> {tr('Doação')}</button>
-          </div>
-        </section>
-
-        {/* Palavra profética e "Precisa conversar?" ficam no botão ⋯ Mais, no topo */}
-        {!!user.churchId && <DailyQuestionCard />}
-
-        {!user.birthDate && user.role !== 'admin' && <BirthDateAsk />}
-        {!!user.churchId && <IdeasPeek />}
-        {/* Uma pergunta de cada vez: aniversário, depois masculino/feminino, depois o cargo */}
-        {!!user.birthDate && !user.gender && user.role !== 'admin' && <GenderAsk />}
-        {!!user.birthDate && !!user.gender && !!user.churchId && !user.cargoAsked && user.role === 'member' && <CargoAsk />}
 
         <section aria-labelledby="posts-title">
           <div className="feed-heading">
@@ -946,40 +982,26 @@ const Feed = () => {
             </label>
           </div>
 
-          {loading ? (
-            <div aria-busy="true" aria-label={tr('Carregando o feed')}><PostSkeleton /><PostSkeleton /></div>
-          ) : loadError && empty ? (
-            <div className="card">
-              <EmptyState icon="warning" title={tr('Não foi possível carregar o feed')} text={tr('Verifique a conexão com a internet e tente de novo.')}
-                action={<button type="button" className="uk-button uk-button-default" onClick={() => {
-                  setLoading(true);
-                  Promise.allSettled([loadPosts('replace'), loadExtras()]).then(([r]) => { setLoadError(r.status === 'rejected'); setLoading(false); });
-                }}>{tr('Tentar de novo')}</button>} />
-            </div>
-          ) : empty && order === 'saved' ? (
-            <div className="card">
-              <EmptyState icon="bookmark" title={tr('Nenhuma publicação guardada')} text={tr('Toque no marcador de uma publicação para a encontrar aqui.')} />
-            </div>
-          ) : empty ? (
-            <div className="card">
-              <EmptyState icon="pencil" title={tr('Ainda não há nada no feed')} text={tr('Comece a conversa: compartilhe uma foto, um vídeo, um versículo ou um pedido de oração.')}
-                action={<button type="button" className="uk-button uk-button-primary" onClick={() => openComposer()}><Icon name="plus" size={18} /> {tr('Publicar')}</button>} />
+          {/* Tudo na mesma lista, com chaves fixas: quando chegam publicações novas, nenhum cartão recomeça do zero */}
+          <div className="feed-stream">
+            {loading ? (
+              <div key="loading" aria-busy="true" aria-label={tr('Carregando o feed')}><PostSkeleton /><PostSkeleton /></div>
+            ) : (
+              <>
+                {empty && <div key="empty" className="card">{emptyState}</div>}
+                {weave([...featured, ...stream], cards).map(entry => ('item' in entry ? shownItem(entry.item) : entry.card))}
+                <div key="sentinel" ref={sentinel} />
+              </>
+            )}
+          </div>
+          {loading || empty || order === 'saved' ? null : nextCursor ? (
+            <div className="feed-end">
+              <button type="button" className="uk-button uk-button-default" onClick={loadMore} disabled={loadingMore}>
+                {loadingMore ? <><span uk-spinner="ratio: 0.5"></span> {tr('Carregando…')}</> : tr('Carregar mais')}
+              </button>
             </div>
           ) : (
-            <>
-              {featured.map(shownItem)}
-              {stream.map(shownItem)}
-              <div ref={sentinel} />
-              {order === 'saved' ? null : nextCursor ? (
-                <div className="feed-end">
-                  <button type="button" className="uk-button uk-button-default" onClick={loadMore} disabled={loadingMore}>
-                    {loadingMore ? <><span uk-spinner="ratio: 0.5"></span> {tr('Carregando…')}</> : tr('Carregar mais')}
-                  </button>
-                </div>
-              ) : (
-                <p className="feed-end">{tr('Você chegou ao fim do feed.')}</p>
-              )}
-            </>
+            <p className="feed-end">{tr('Você chegou ao fim do feed.')}</p>
           )}
         </section>
       </div>
