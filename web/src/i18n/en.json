@@ -2488,5 +2488,16 @@
   "{0} pontos": "{0} points",
   "Parabéns,": "Congratulations,",
   "O placar zerou e a corrida recomeçou!": "The board is back to zero and the race is on again!",
-  "1 é seu": "1 is yours"
+  "1 é seu": "1 is yours",
+  "Aviso enviado para {0}": "Notice sent to {0}",
+  "Não foi possível mandar o aviso": "Could not send the notice",
+  "Só a liderança vê este botão": "Only leaders see this button",
+  "Os jovens já foram avisados": "The young people have been notified",
+  "Avisar os jovens": "Notify the young people",
+  "Mandar para todos ({0})": "Send to everyone ({0})",
+  "Mandar ({0})": "Send ({0})",
+  "Só para os campeões ({0})": "Only to the champions ({0})",
+  "Os outros jovens": "The other young people",
+  "{0} · o celular toca em {1}": "{0} · the phone rings for {1}",
+  "Quem não ligou as notificações vê o aviso no sininho. Cada jovem recebe uma vez só.": "Those who have not turned on notifications see it in the bell. Each young person gets it only once."
 }

@@ -150,6 +150,7 @@ export function party() {
   // No máximo três ao mesmo tempo: tocar muitas vezes no botão não trava o celular
   if (prefersReducedMotion() || document.querySelectorAll('.fx-layer').length > 2) return;
   const layer = spawnLayer();
+  layer.style.zIndex = '1900'; // por baixo das janelas (2000): os balões não tapam o que a pessoa abriu para ler
   const width = window.innerWidth;
   const height = window.innerHeight;
   const done: Promise<unknown>[] = [];

@@ -639,6 +639,7 @@ export const api = {
   // Campeonato das igrejas: placar do mês e pontos por ler a Bíblia
   getScoreboard: (month?: string) => request(`/points/scoreboard${month ? `?month=${month}` : ''}`),
   getChampion: () => request('/points/champion'),
+  sendChampionNotice: (all: boolean) => request('/points/champion/notice', { method: 'POST', body: JSON.stringify({ all }) }),
   getMyPoints: () => request('/points/me'),
   markBibleRead: (book: string, chapter: number) => request('/points/bible', { method: 'POST', body: JSON.stringify({ book, chapter }) }),
   // Visitantes do culto (o visitante não tem conta; a secretaria confirma)

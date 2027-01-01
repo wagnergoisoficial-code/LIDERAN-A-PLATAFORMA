@@ -1,11 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
+import UIkit from 'uikit';
 import { api } from '../services/api';
 import Icon from './Icon';
+import Modal from './Modal';
 import { monthName } from './Scoreboard';
 import { party, PARTY_COLORS } from '../lib/motion';
 import { tr, LOCALE } from '../lib/i18n';
 
-interface Champion { month: string; churches: string[]; points: number; mine: number }
+// notice: só para o líder; o aviso da festa que ele pode mandar ao celular dos jovens, com um texto para cada grupo
+type Group = 'champions' | 'others';
+type Notice = Record<Group, { people: number; phones: number; sent: boolean; title: string; body: string }>;
+interface Champion { month: string; churches: string[]; points: number; mine: number; notice?: Notice | null }
 
 // Lugares fixos, dos lados do texto; os que passam por trás das letras são escuros, para não atrapalhar a leitura
 const BALLOONS = [
@@ -41,6 +46,66 @@ const firstToday = (month: string) => {
     localStorage.setItem(key, today);
     return true;
   } catch { return false; /* sem armazenamento */ }
+};
+
+const youths = (n: number) => `${n} ${n === 1 ? tr('jovem') : tr('jovens')}`;
+
+/** Só para o líder: lê o que cada grupo vai receber e manda para todos, ou só para os campeões. */
+const TellYouth: React.FC<{ notice: Notice; names: string }> = ({ notice, names }) => {
+  const [sent, setSent] = useState({ champions: notice.champions.sent, others: notice.others.sent });
+  const [open, setOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const left = (['champions', 'others'] as Group[]).filter(g => !sent[g] && notice[g].people > 0);
+
+  const send = async (all: boolean) => {
+    if (sending) return;
+    setSending(true);
+    try {
+      const { people } = (await api.sendChampionNotice(all)).data;
+      setSent({ champions: true, others: all || sent.others });
+      setOpen(false);
+      UIkit.notification({ message: tr('Aviso enviado para {0}', youths(people)), status: 'success', pos: 'top-right' });
+    } catch (err: any) {
+      UIkit.notification({ message: err.message || tr('Não foi possível mandar o aviso'), status: 'danger', pos: 'top-right' });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (!left.length) return <p className="champion-told"><Icon name="check" size={18} /> {tr('Os jovens já foram avisados')}</p>;
+  const total = left.reduce((n, g) => n + notice[g].people, 0);
+  return (
+    <div className="champion-tell">
+      <button type="button" onClick={() => setOpen(true)}><Icon name="bell" size={18} /> {tr('Avisar os jovens')}</button>
+      <span>{tr('Só a liderança vê este botão')}</span>
+      {open && (
+        <Modal title={tr('Avisar os jovens')} onClose={() => setOpen(false)} width={460} footer={(
+          <div className="notice-actions">
+            <button type="button" className="uk-button uk-button-primary" disabled={sending} onClick={() => void send(true)}>
+              {left.length > 1 ? tr('Mandar para todos ({0})', total) : tr('Mandar ({0})', total)}
+            </button>
+            {left.length > 1 && (
+              <button type="button" className="uk-button uk-button-default" disabled={sending} onClick={() => void send(false)}>
+                {tr('Só para os campeões ({0})', notice.champions.people)}
+              </button>
+            )}
+          </div>
+        )}>
+          {left.map(g => (
+            <section key={g} className="notice-group">
+              <h3>{g === 'champions' ? names : tr('Os outros jovens')}</h3>
+              <p>{tr('{0} · o celular toca em {1}', youths(notice[g].people), notice[g].phones)}</p>
+              <div className="notice-preview">
+                <img src="/icons/icon-192.png?v=2" alt="" width={36} height={36} />
+                <span><strong>{notice[g].title}</strong> {notice[g].body}</span>
+              </div>
+            </section>
+          ))}
+          <p className="notice-hint">{tr('Quem não ligou as notificações vê o aviso no sininho. Cada jovem recebe uma vez só.')}</p>
+        </Modal>
+      )}
+    </div>
+  );
 };
 
 /** A igreja campeã do mês que acabou: no topo do feed, com balões e confete, nos 3 primeiros dias do mês (o servidor decide). */
@@ -90,6 +155,7 @@ const ChampionCard: React.FC = () => {
         </p>
         <button type="button" className="champion-btn" onClick={party}><Icon name="sparkles" size={18} /> {tr('Soltar confete')}</button>
         <p className="champion-next">{tr('O placar zerou e a corrida recomeçou!')}</p>
+        {champ.notice && <TellYouth notice={champ.notice} names={names} />}
       </div>
     </section>
   );

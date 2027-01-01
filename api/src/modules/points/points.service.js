@@ -279,13 +279,12 @@ const PARTY_DAYS = 3;
 
 /**
  * A campeã do mês que acabou, só nos primeiros dias do mês (dia de Connecticut); depois, null.
- * churches: as igrejas que festejam, pelo nome curto ("Sede", "Chicopee": as que pontuam juntas ganham juntas; num
- * empate, todas as empatadas). mine: o que a própria pessoa somou para elas.
+ * ids e churches: as igrejas que festejam, e o nome curto delas ("Sede", "Chicopee": as que pontuam juntas ganham
+ * juntas; num empate, todas as empatadas).
  */
-const champion = async (user, { now = new Date() } = {}) => {
+const championOf = async (churchId, now = new Date()) => {
   const today = dayOf(now);
-  if (!user?.churchId || Number(today.slice(8)) > PARTY_DAYS) return null;
-  const { churchId } = user;
+  if (!churchId || Number(today.slice(8)) > PARTY_DAYS) return null;
   const month = previousMonth(today.slice(0, 7));
   const congregations = await prisma().congregation.findMany({ where: { churchId }, select: { id: true, name: true, scoreWithId: true }, orderBy: { name: 'asc' } });
   const { teams } = teamsOf(congregations);
@@ -294,9 +293,17 @@ const champion = async (user, { now = new Date() } = {}) => {
   const points = Math.max(...teams.map((t) => sumOf(totals, t.ids)));
   if (points <= 0) return null;
   const ids = teams.filter((t) => sumOf(totals, t.ids) === points).flatMap((t) => t.ids);
-  const mine = await prisma().pointEvent.aggregate({ where: { userId: user.id, churchId, day: monthBounds(month), congregationId: { in: ids } }, _sum: { points: true } });
   const label = (id) => shortName(congregations.find((c) => c.id === id).name, congregations.find((c) => c.id !== id).name);
-  return { month, churches: ids.map(label), points, mine: mine._sum.points || 0 };
+  return { month, ids, churches: ids.map(label), points };
+};
+
+/** A mesma campeã, para quem está vendo o feed. mine: o que a própria pessoa somou para ela. */
+const champion = async (user, { now = new Date() } = {}) => {
+  const found = await championOf(user?.churchId, now);
+  if (!found) return null;
+  const { ids, ...champ } = found;
+  const mine = await prisma().pointEvent.aggregate({ where: { userId: user.id, churchId: user.churchId, day: monthBounds(champ.month), congregationId: { in: ids } }, _sum: { points: true } });
+  return { ...champ, mine: mine._sum.points || 0 };
 };
 
 /**
@@ -393,4 +400,4 @@ const memberDetail = async (user, memberId, { now = new Date() } = {}) => {
   };
 };
 
-module.exports = { RULES, MISSION, award, revoke, claimForCongregation, scoreboard, champion, reset, me, members, memberDetail, dayOf, monthOf, monthBounds, seasonOf, teamsOf };
+module.exports = { RULES, MISSION, award, revoke, claimForCongregation, scoreboard, champion, championOf, reset, me, members, memberDetail, dayOf, monthOf, monthBounds, seasonOf, teamsOf };

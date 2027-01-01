@@ -1091,5 +1091,17 @@
   "Conteúdo impróprio": "Inappropriate content",
   "Mentira ou golpe": "Lie or scam",
   "Essa pessoa precisa de ajuda": "This person needs help",
-  "Outro motivo": "Something else"
+  "Outro motivo": "Something else",
+  " e ": " and ",
+  "🏆 {0}, campeãs de {1}": "🏆 {0}, {1} champions",
+  "🏆 {0}, campeã de {1}": "🏆 {0}, {1} champion",
+  "Parabéns, {0}! Você somou {1} dos {2} pontos. Toque para ver a festa.": "Congratulations, {0}! You scored {1} of the {2} points. Tap to see the party.",
+  "Parabéns, {0}! Sua igreja fez {1} pontos. Toque para ver a festa.": "Congratulations, {0}! Your church scored {1} points. Tap to see the party.",
+  "(nome)": "(name)",
+  "(os pontos dele)": "(their points)",
+  "Só o líder pode mandar este aviso": "Only the leader can send this notice",
+  "A festa da campeã é só nos 3 primeiros dias do mês": "The champion party is only on the first 3 days of the month",
+  "Este aviso só sai das 8h às 21h": "This notice only goes out from 8 a.m. to 9 p.m.",
+  "O aviso deste mês já foi enviado": "This month's notice has already been sent",
+  "{0}, o placar zerou e a corrida de {1} começou. Toque para ver a festa.": "{0}, the score is back to zero and the {1} race is on. Tap to see the party."
 }

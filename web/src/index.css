@@ -5398,6 +5398,19 @@ span.story-music-credit { text-decoration: none; }
 .champion-next { margin: 10px 0 0; color: rgba(255, 255, 255, .88); font-size: 14px; }
 .champion-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 14px; padding: 8px 20px; border: 0; border-radius: 999px; background: #ffd447; color: #2a1a6e; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform 160ms var(--ease-out); }
 .champion-btn:active { transform: scale(.95); }
+/* Só para o líder: avisar os jovens, com o texto de cada grupo antes de mandar */
+.champion-tell { display: grid; justify-items: center; gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .22); width: 100%; color: rgba(255, 255, 255, .88); font-size: 14px; }
+.champion-tell button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px; border: 2px solid rgba(255, 255, 255, .8); border-radius: 999px; background: rgba(26, 16, 80, .55); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.champion-told { display: inline-flex; align-items: center; gap: 6px; margin: 14px 0 0; color: #fff; font-size: 14px; font-weight: 600; }
+.notice-group + .notice-group { margin-top: 20px; }
+.notice-group h3 { margin: 0; color: var(--text); font-size: 17px; font-weight: 700; }
+.notice-group p { margin: 2px 0 8px; color: var(--text-muted); font-size: 14px; }
+.notice-preview { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--bg-surface); color: var(--text); font-size: 16px; line-height: 1.4; }
+.notice-preview img { flex: none; width: 36px; height: 36px; border-radius: 9px; }
+.notice-preview strong { display: block; }
+.notice-hint { margin: 16px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.45; }
+.notice-actions { display: grid; gap: 10px; width: 100%; }
+.notice-actions .uk-button { width: 100%; margin: 0; }
 /* Movimento reduzido: a festa fica, parada, e sem o botão que a faria voar */
 @media (prefers-reduced-motion: reduce) {
   .champion-btn { display: none; }

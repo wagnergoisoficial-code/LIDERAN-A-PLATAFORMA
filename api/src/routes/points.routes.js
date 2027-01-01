@@ -2,6 +2,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const points = require('../modules/points/points.service');
+const championNotice = require('../modules/points/champion-notice.service');
 const { getChapter } = require('../modules/bible/bible-text');
 const { ValidationError } = require('../shared/errors/AppError');
 const { tr, trKey } = require('../shared/i18n');
@@ -22,7 +23,12 @@ router.get('/scoreboard', handle(async (req, res) => {
 // A igreja campeã do mês que acabou (só nos 3 primeiros dias do mês; depois, null)
 router.get('/champion', handle(async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ success: true, data: await points.champion(req.user) });
+  const [champ, notice] = await Promise.all([points.champion(req.user), championNotice.preview(req.user)]);
+  res.json({ success: true, data: champ && { ...champ, notice } });
+}));
+// O líder avisa da festa no celular dos jovens: todos (all) ou só os da campeã. Cada grupo, uma vez por mês
+router.post('/champion/notice', handle(async (req, res) => {
+  res.json({ success: true, data: await championNotice.send(req.user, { all: req.body?.all === true }) });
 }));
 
 // Os pontos do mês de quem vê (para o aviso "+3 pontos")
