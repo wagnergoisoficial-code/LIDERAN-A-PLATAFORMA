@@ -154,7 +154,6 @@ const ChampionCard: React.FC = () => {
           {champ.mine > 0 && <> · {champ.mine === 1 ? tr('1 é seu') : tr('{0} são seus', champ.mine.toLocaleString(LOCALE))}</>}
         </p>
         <button type="button" className="champion-btn" onClick={party}><Icon name="sparkles" size={18} /> {tr('Soltar confete')}</button>
-        <p className="champion-next">{tr('O placar zerou e a corrida recomeçou!')}</p>
         {champ.notice && <TellYouth notice={champ.notice} names={names} />}
       </div>
     </section>

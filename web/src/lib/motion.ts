@@ -187,9 +187,9 @@ export function party() {
   Promise.allSettled(done).then(() => layer.remove());
 }
 
-/** Conta até ao valor (relatórios, números de destaque). Parte do valor anterior. */
-export function useCountUp(target: number, duration = 800) {
-  const [value, setValue] = useState(() => (prefersReducedMotion() ? target : 0));
+/** Conta até ao valor (relatórios, números de destaque). Parte do valor anterior; da primeira vez, de "from". */
+export function useCountUp(target: number, duration = 800, from = 0) {
+  const [value, setValue] = useState(() => (prefersReducedMotion() ? target : from));
   const current = useRef(value);
 
   useEffect(() => {
@@ -198,13 +198,13 @@ export function useCountUp(target: number, duration = 800) {
       setValue(target);
       return;
     }
-    const from = current.current;
+    const before = current.current;
     const start = performance.now();
     let frame = 0;
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - t, 4);
-      const next = Math.round(from + (target - from) * eased);
+      const next = Math.round(before + (target - before) * eased);
       current.current = next;
       setValue(next);
       if (t < 1) frame = requestAnimationFrame(tick);

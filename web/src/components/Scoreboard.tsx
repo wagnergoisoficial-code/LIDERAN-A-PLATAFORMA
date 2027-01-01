@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
+import { useCountUp } from '../lib/motion';
+import { pull, raceLine, spokenName } from '../lib/race';
 import { tr, trx, lang, LOCALE } from '../lib/i18n';
 
 // Outras telas avisam que deram pontos (ex.: ler um capítulo): o placar atualiza na hora
@@ -94,17 +96,54 @@ const shortNames = (names: string[]) => {
   return words.map(w => w.slice(common).join(' '));
 };
 
-/** Placar do campeonato das igrejas: faixa de uma linha no meio do feed (um toque abre o completo) ou completo (Comunidade). */
-// bar: uma linha no feed. full: na página da Comunidade. window: aberto pelo ☰ (onClose)
+// O que o topo do feed precisa do placar. Fica guardado neste aparelho: a pessoa entra, vê o último placar que viu e,
+// quando chega o de agora, os números e a cor andam à frente dela
+type Race = Pick<Board, 'month' | 'churches' | 'myCongregationId'>;
+const raceKey = (userId: string) => `fourux:placar:${userId}`;
+const lastRace = (userId?: string): Race | null => {
+  try {
+    const last = JSON.parse(localStorage.getItem(raceKey(userId || '')) || 'null') as Race | null;
+    const month = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).slice(0, 7);
+    return last?.month === month ? last : null;
+  } catch { return null; /* sem armazenamento */ }
+};
+const keepRace = (userId: string, { month, churches, myCongregationId }: Board) => {
+  try { localStorage.setItem(raceKey(userId), JSON.stringify({ month, churches, myCongregationId })); } catch { /* sem armazenamento */ }
+};
+
+interface Side { id: string; label: string; points: number }
+const Points: React.FC<{ value: number }> = ({ value }) => <strong>{useCountUp(value, 900, value).toLocaleString(LOCALE)}</strong>;
+
+/** Duas igrejas: cabo de guerra. Cada uma fica sempre do mesmo lado, e a cor avança com os pontos. Um toque abre o placar. */
+// plays: a pessoa soma pontos (a administração só olha, e ninguém lhe pergunta a igreja)
+const Duel: React.FC<{ sides: Side[]; mine: string | null; plays: boolean; label: string; onOpen: () => void }> = ({ sides, mine, plays, label, onOpen }) => {
+  const [left, right] = [...sides].sort((a, b) => a.label.localeCompare(b.label));
+  const own = left.id === mine ? left : right.id === mine ? right : null;
+  const line = own || plays ? raceLine(own && own.points, (own === left ? right : left).points) : tr('Ver o placar completo');
+  return (
+    <button type="button" className="duel" onClick={onOpen} aria-label={`${label}. ${line}`}>
+      <span className={`duel-bar${Math.max(left.points, right.points) > 999 ? ' is-long' : ''}`} style={{ '--pull': `${pull(left.points, right.points)}%` } as React.CSSProperties}>
+        <span className="duel-pull" />
+        <span className="duel-side"><Points value={left.points} /> <span>{spokenName(left.label)}</span></span>
+        <span className="duel-side"><span>{spokenName(right.label)}</span> <Points value={right.points} /></span>
+      </span>
+      <span className="duel-line">{line} <Icon name="chevron-right" size={16} /></span>
+    </button>
+  );
+};
+
+/** Placar do campeonato das igrejas: no topo do feed (um toque abre o completo) ou completo (Comunidade). */
+// bar: no topo do feed. full: na página da Comunidade. window: aberto pelo ☰ (onClose)
 const Scoreboard: React.FC<{ variant?: 'bar' | 'full' | 'window'; onClose?: () => void }> = ({ variant = 'bar', onClose = () => {} }) => {
   const { user, refreshUser } = useAuth();
   const [board, setBoard] = useState<Board | null>(null);
+  const [last] = useState(() => lastRace(user?.id));
   const [open, setOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
 
   const load = useCallback(() => {
-    api.getScoreboard().then(res => setBoard(res.data)).catch(() => {});
-  }, []);
+    api.getScoreboard().then(res => { setBoard(res.data); if (res.data && user) keepRace(user.id, res.data); }).catch(() => {});
+  }, [user?.id]);
 
   // Pontos "ao vivo": atualiza a cada minuto, ao voltar à aba e quando a própria pessoa ganha pontos
   useEffect(() => {
@@ -117,16 +156,23 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' | 'window'; onClose?: () =
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onFocus); window.removeEventListener(POINTS_EVENT, load); };
   }, [user?.churchId, load]);
 
+  const race: Race | null = board || last;
+  const mine = race?.myCongregationId || user?.congregationId || null;
+  const short = shortNames((race?.churches || []).map(c => c.name));
+  const summary = race ? tr('Placar das igrejas em {0}: {1}. Ver detalhes', monthName(race.month), race.churches.map(c => tr('{0} {1} pontos', c.name, c.points)).join(', ')) : '';
+  const duel = variant === 'bar' && race?.churches.length === 2
+    ? <Duel sides={race.churches.map((c, i) => ({ id: c.id, label: short[i] || c.name, points: c.points }))} mine={mine} plays={user?.role !== 'admin'} label={summary} onOpen={() => setOpen(true)} />
+    : null;
+
   if (!board || board.churches.length < 2) {
-    return variant !== 'window' ? null : (
+    // O placar de agora ainda não chegou: mostra o último que a pessoa viu
+    return variant !== 'window' ? (board ? null : duel) : (
       <Modal title={tr('Placar')} onClose={onClose} width={520}>
         {board ? <p>{tr('O placar começa quando a comunidade tem duas igrejas ou mais.')}</p> : <div className="loading-block"><span uk-spinner="ratio: 0.8"></span></div>}
       </Modal>
     );
   }
-  const short = shortNames(board.churches.map(c => c.name));
   const leader = board.churches[0].points > 0 ? board.churches[0].id : null;
-  const mine = board.myCongregationId || user?.congregationId || null;
   const max = Math.max(1, ...board.churches.map(c => c.points));
 
   const choose = async (id: string) => {
@@ -226,14 +272,14 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' | 'window'; onClose?: () =
     );
   }
 
-  // Uma linha: as 3 primeiras; se a igreja da pessoa ficou de fora, ela entra no lugar da terceira
+  // Três igrejas ou mais, uma linha: as 3 primeiras; se a da pessoa ficou de fora, ela entra no lugar da terceira
   const ranked = board.churches.map((c, i) => ({ ...c, label: short[i] || c.name, position: i + 1 }));
   const own = ranked.find(c => c.id === mine);
   const line = own && own.position > 3 ? [...ranked.slice(0, 2), own] : ranked.slice(0, 3);
 
   return (
     <>
-      <button type="button" className="scoreline" onClick={() => setOpen(true)} aria-label={tr('Placar das igrejas em {0}: {1}. Ver detalhes', monthName(board.month), board.churches.map(c => tr('{0} {1} pontos', c.name, c.points)).join(', '))}>
+      {duel || <button type="button" className="scoreline" onClick={() => setOpen(true)} aria-label={summary}>
         <Icon name="award" size={18} />
         <span className="scoreline-list">
           {line.map(c => (
@@ -245,7 +291,7 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' | 'window'; onClose?: () =
           ))}
         </span>
         <Icon name="chevron-right" size={16} />
-      </button>
+      </button>}
       {open && (
         <Modal title={tr('Campeonato das igrejas · {0}', monthName(board.month))} onClose={() => setOpen(false)} width={520}>
           {details}

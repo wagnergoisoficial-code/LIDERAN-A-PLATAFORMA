@@ -4565,6 +4565,29 @@ button.year-event:hover { background: var(--bg-surface); }
 @media (max-width: 379px) { .scoreline > .icon:last-child { display: none; } }
 .scoreline-item.is-mine .scoreline-name { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 
+/* ─── Placar no topo do feed, com duas igrejas: cabo de guerra ─── */
+.duel { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: center; cursor: pointer; }
+.duel-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 46px; padding: 0 12px; overflow: hidden; border-radius: 14px; background: #c2410c; color: #fff; font-size: 14px; font-weight: 700; line-height: 1.1; }
+.duel-pull { position: absolute; inset: 0 auto 0 -16px; width: calc(var(--pull) + 16px); border-right: 4px solid #fff; background: #1d4ed8; transform: skewX(-16deg); transition: width 900ms var(--ease-out); }
+.duel-side { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; text-align: left; }
+.duel-side:last-child { text-align: right; }
+.duel-side > span { display: -webkit-box; max-width: 5.6em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.duel-side strong { flex: none; font-size: 23px; font-weight: 900; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* Passou de mil: letra menor, para o nome e os pontos caberem na cor da igreja */
+.duel-bar.is-long { font-size: 13px; }
+.duel-bar.is-long .duel-side { gap: 6px; }
+.duel-bar.is-long strong { font-size: 18px; }
+.duel-line { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.duel-line .icon { flex: none; color: var(--text-muted); }
+@media (max-width: 359px) {
+  .duel-bar { gap: 6px; padding: 0 10px; font-size: 12.5px; }
+  .duel-side { gap: 6px; }
+  .duel-side strong { font-size: 20px; }
+  .duel-bar.is-long { font-size: 11.5px; }
+  .duel-bar.is-long strong { font-size: 16px; }
+  .duel-line { font-size: 13px; }
+}
+
 .score-card { padding: 16px 18px; }
 .score-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
 .score-row { display: flex; align-items: center; gap: 10px; }
@@ -5083,7 +5106,7 @@ button.year-event:hover { background: var(--bg-surface); }
 .tree-page .tree-profile { margin-top: 12px; }
 
 /* ─── Stories de 24 horas ────────────────────────────────────── */
-.stories-bar { margin: 0 0 14px; }
+.stories-bar { margin: 0 0 8px; }
 .stories-scroll { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; }
 .stories-scroll::-webkit-scrollbar { display: none; }
 .story-bubble { position: relative; flex: none; display: grid; justify-items: center; gap: 5px; width: 70px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
@@ -5346,14 +5369,13 @@ span.story-music-credit { text-decoration: none; }
 @keyframes champion-spin { to { transform: rotate(360deg); } }
 @keyframes champion-rise { 0% { transform: translate3d(0, 0, 0) rotate(-5deg); } 25% { transform: translate3d(9px, -115px, 0) rotate(4deg); } 50% { transform: translate3d(-4px, -230px, 0) rotate(-4deg); } 75% { transform: translate3d(8px, -345px, 0) rotate(5deg); } 100% { transform: translate3d(0, -460px, 0) rotate(-5deg); } }
 @keyframes champion-fall { 50% { transform: translate3d(var(--sway), 180px, 0) rotate(260deg) rotateX(400deg); } 100% { transform: translate3d(0, 360px, 0) rotate(520deg) rotateX(800deg); } }
-.champion-body { position: relative; display: grid; justify-items: center; padding: 16px 16px 14px; text-align: center; }
-.champion-trophy { width: 92px; height: 84px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); }
-.champion-month { margin: 10px 0 0; color: #ffe08a; font-size: 14px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.champion-body { position: relative; display: grid; justify-items: center; padding: 12px 16px; text-align: center; }
+.champion-trophy { width: 80px; height: 73px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); }
+.champion-month { margin: 8px 0 0; color: #ffe08a; font-size: 14px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .champion-title { margin: 4px 0 0; color: #fff; font-size: 22px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
 .champion-title strong { display: block; color: #ffd447; font-size: 34px; font-weight: 900; letter-spacing: -.02em; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
 .champion-points { margin: 8px 0 0; font-size: 16px; font-weight: 600; }
-.champion-next { margin: 10px 0 0; color: rgba(255, 255, 255, .88); font-size: 14px; }
-.champion-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 14px; padding: 8px 20px; border: 0; border-radius: 999px; background: #ffd447; color: #2a1a6e; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform 160ms var(--ease-out); }
+.champion-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 12px; padding: 8px 20px; border: 0; border-radius: 999px; background: #ffd447; color: #2a1a6e; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform 160ms var(--ease-out); }
 .champion-btn:active { transform: scale(.95); }
 /* Só para o líder: avisar os jovens, com o texto de cada grupo antes de mandar */
 .champion-tell { display: grid; justify-items: center; gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .22); width: 100%; color: rgba(255, 255, 255, .88); font-size: 14px; }

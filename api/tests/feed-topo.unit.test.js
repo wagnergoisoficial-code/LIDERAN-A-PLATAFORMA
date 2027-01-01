@@ -1,4 +1,4 @@
-// O topo do feed: "Hoje" (Chama Viva, Desafio do dia e os botões do dia), depois as pessoas, com os outros cartões no meio delas; e o ☰, com tudo
+// O topo do feed: o placar das igrejas, "Hoje" (Chama Viva, Desafio do dia e os botões do dia), depois as pessoas, com os outros cartões no meio delas; e o ☰, com tudo
 const fs = require('fs');
 const path = require('path');
 const ts = require('typescript');
@@ -13,19 +13,19 @@ const loadTs = (file, stubs = {}) => {
 
 describe('cartões no meio das publicações', () => {
   const { weave } = loadTs('lib/feedSlots.ts');
-  const slots = [{ after: 1, card: 'placar' }, { after: 2, card: 'versiculo' }, { after: 4, card: 'chama' }];
+  const slots = [{ after: 1, card: 'versiculo' }, { after: 2, card: 'radio' }, { after: 4, card: 'ideias' }];
   const show = (items) => weave(items, slots).map((e) => ('item' in e ? e.item : e.card));
 
-  test('o primeiro é sempre uma publicação, e o placar vem logo depois dela', () => {
-    expect(show(['a', 'b', 'c', 'd', 'e'])).toEqual(['a', 'placar', 'b', 'versiculo', 'c', 'd', 'chama', 'e']);
+  test('o primeiro é sempre uma publicação, e cada cartão vem depois do número certo delas', () => {
+    expect(show(['a', 'b', 'c', 'd', 'e'])).toEqual(['a', 'versiculo', 'b', 'radio', 'c', 'd', 'ideias', 'e']);
   });
   test('com poucas publicações, ou nenhuma, nenhum cartão some', () => {
-    expect(show(['a'])).toEqual(['a', 'placar', 'versiculo', 'chama']);
-    expect(show([])).toEqual(['placar', 'versiculo', 'chama']);
+    expect(show(['a'])).toEqual(['a', 'versiculo', 'radio', 'ideias']);
+    expect(show([])).toEqual(['versiculo', 'radio', 'ideias']);
   });
   test('todas as publicações continuam na página, na mesma ordem (as visualizações dependem disso)', () => {
     const items = Array.from({ length: 60 }, (_, i) => `p${i}`);
-    expect(show(items).filter((x) => x[0] === 'p' && x !== 'placar')).toEqual(items);
+    expect(show(items).filter((x) => x[0] === 'p')).toEqual(items);
   });
 });
 
@@ -60,6 +60,32 @@ describe('os botões de "Hoje"', () => {
     // Lido há dias: não volta hoje
     opened.clear();
     expect(readDevotional([{ id: 'velho', createdAt: old, user: { id: 'lider' } }], 'eu', new Set(['devotional_open:velho']))).toBeUndefined();
+  });
+});
+
+describe('o placar no topo: cabo de guerra entre as duas igrejas', () => {
+  const t = (text, ...args) => args.reduce((s, a, i) => s.replace(`{${i}}`, a), text);
+  const { raceLine, pull, spokenName } = loadTs('lib/race.ts', { './i18n': { tr: t, LOCALE: 'pt-BR' } });
+
+  test('atrás: diz quantos pontos faltam para passar (empatar não basta)', () => {
+    expect(raceLine(418, 522)).toBe('Faltam 105 pontos para a sua igreja passar');
+    expect(raceLine(521, 522)).toBe('Faltam 2 pontos para a sua igreja passar');
+    expect(raceLine(5000, 7992)).toBe('Faltam 2.993 pontos para a sua igreja passar');
+  });
+  test('na frente, empatada, no zero a zero e sem igreja escolhida', () => {
+    expect(raceLine(522, 418)).toBe('A sua igreja está 104 pontos na frente');
+    expect(raceLine(523, 522)).toBe('A sua igreja está 1 ponto na frente');
+    expect(raceLine(522, 522)).toBe('Empate! Mais 1 ponto e a sua igreja passa');
+    expect(raceLine(0, 0)).toBe('Começou agora! O primeiro ponto pode ser seu');
+    expect(raceLine(null, 522)).toBe('Qual é a sua igreja? Toque para escolher');
+  });
+  test('a cor avança com os pontos; quem está longe encolhe só até caber o nome', () => {
+    expect(pull(418, 522)).toBe(44.5);
+    expect(pull(448, 522)).toBeGreaterThan(pull(418, 522));
+    expect([pull(0, 0), pull(10, 990), pull(990, 10), pull(0, 30)]).toEqual([50, 42, 58, 42]);
+  });
+  test('as igrejas que somam juntas aparecem como se fala', () => {
+    expect([spokenName('Sede + Chicopee'), spokenName('Waterbury')]).toEqual(['Sede e Chicopee', 'Waterbury']);
   });
 });
 
@@ -161,8 +187,8 @@ describe('o que aparece primeiro', () => {
   const feed = web('pages/Feed.tsx');
   const top = feed.slice(feed.indexOf('<div className="feed-main"'));
 
-  test('stories, a campeã (no começo do mês), "Hoje", os avisos do celular e os vídeos, nesta ordem', () => {
-    const order = ['<StoriesBar />', '<ChampionCard />', '<Today ', '<PushPrompt />', '<VideoStrip '].map((tag) => top.indexOf(tag));
+  test('stories, a campeã (no começo do mês), o placar, "Hoje", os avisos do celular e os vídeos, nesta ordem', () => {
+    const order = ['<StoriesBar />', '<ChampionCard />', '<Scoreboard />', '<Today ', '<PushPrompt />', '<VideoStrip '].map((tag) => top.indexOf(tag));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
@@ -173,6 +199,7 @@ describe('o que aparece primeiro', () => {
     expect(challenge).toBeGreaterThan(flame);
     expect(row).toBeGreaterThan(challenge);
     expect(feed).not.toMatch(/<FlameTile|<ChallengeCard|<DailyQuestionCard/);
+    expect(feed.match(/<Scoreboard/g)).toHaveLength(1);
   });
   test('caixa, meta e "Doar" ficam na Comunidade e o "Mais" tem um atalho; no feed e no cabeçalho, nada de valores', () => {
     const community = web('pages/Community.tsx');

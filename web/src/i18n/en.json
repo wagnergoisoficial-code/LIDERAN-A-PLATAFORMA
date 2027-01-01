@@ -2450,7 +2450,6 @@
   "Soltar confete": "Throw confetti",
   "{0} pontos": "{0} points",
   "Parabéns,": "Congratulations,",
-  "O placar zerou e a corrida recomeçou!": "The board is back to zero and the race is on again!",
   "1 é seu": "1 is yours",
   "Aviso enviado para {0}": "Notice sent to {0}",
   "Não foi possível mandar o aviso": "Could not send the notice",
@@ -2504,5 +2503,12 @@
   "{0} jovens já fizeram": "{0} young people have done it",
   "Acenda a sua": "Light yours",
   "Meu dia · +{0}": "My Day · +{0}",
-  "Começa hoje": "Starts today"
+  "Começa hoje": "Starts today",
+  "Qual é a sua igreja? Toque para escolher": "Which church is yours? Tap to choose",
+  "Começou agora! O primeiro ponto pode ser seu": "Just started! The first point could be yours",
+  "Faltam {0} pontos para a sua igreja passar": "{0} points to put your church in the lead",
+  "Empate! Mais 1 ponto e a sua igreja passa": "Tied! 1 more point puts your church in the lead",
+  "A sua igreja está 1 ponto na frente": "Your church leads by 1 point",
+  "A sua igreja está {0} pontos na frente": "Your church leads by {0} points",
+  "Ver o placar completo": "See the full scoreboard"
 }

@@ -1,4 +1,4 @@
-// Depois de "Hoje" e dos vídeos, o feed é das pessoas; os outros cartões (placar, versículo, árvore, rádio…) entram
+// Depois de "Hoje" e dos vídeos, o feed é das pessoas; os outros cartões (versículo, árvore, rádio, ideias…) entram
 // no meio das publicações, cada grupo depois de um certo número delas.
 
 /** Um grupo de cartões e quantas publicações vêm antes dele. */

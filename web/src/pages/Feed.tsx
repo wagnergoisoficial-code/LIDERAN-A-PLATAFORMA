@@ -900,7 +900,6 @@ const Feed = () => {
   // Os cartões que ficavam no topo, agora no meio do conteúdo. "after": quantas publicações vêm antes.
   // Cada um continua a decidir sozinho se tem algo a mostrar (a maioria só aparece de vez em quando).
   const cards: FeedSlot<React.ReactNode>[] = [
-    { after: 1, card: <Scoreboard key="card:score" /> },
     { after: 2, card: (
       <React.Fragment key="card:today">
         {/* Português ou inglês? Só para quem ainda não escolheu */}
@@ -943,11 +942,13 @@ const Feed = () => {
       <h1 className="visually-hidden">{tr('Feed')}</h1>
 
       <div className="feed-main" ref={feedRef}>
-        {/* Topo: stories, a campeã do mês que acabou (só nos 3 primeiros dias do mês) e "Hoje" (Chama Viva, Desafio do dia,
-            pergunta, Bíblia, Quiz e devocional: tudo o que se faz todo dia, a um toque). Depois, as pessoas. Placar,
-            versículo e os outros cartões entram no meio das publicações (ver "cards", acima). O resto está no ☰. */}
+        {/* Topo: stories, a campeã do mês que acabou (só nos 3 primeiros dias do mês), o placar das igrejas e, logo embaixo
+            dele, "Hoje" (Chama Viva, Desafio do dia, pergunta, Bíblia, Quiz e devocional: é o que dá ponto, a um toque).
+            Depois, as pessoas. O versículo e os outros cartões entram no meio das publicações (ver "cards", acima). O
+            resto está no ☰. */}
         {youth && <StoriesBar />}
         {youth && <ChampionCard />}
+        <Scoreboard />
         <Today userId={user.id} youth={youth} devotionals={extras.devotionals} seen={seen} onOpened={openedDevotional} onAmen={handleLikeDevotional} />
         {/* Avisos no celular: uma linha, até a pessoa ligar */}
         {user.role !== 'admin' && <PushPrompt />}
