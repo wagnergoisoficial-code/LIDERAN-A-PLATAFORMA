@@ -11,7 +11,7 @@ import { tr, trx } from '../lib/i18n';
 export interface Counselor { id: string; name: string; profileImage?: string | null; title?: string | null }
 
 // Emergência: 911. Crise: 988 (ligação ou mensagem, grátis, 24 horas; na ligação há intérprete de português)
-const CrisisNote = () => (
+export const CrisisNote = () => (
   <div className="counsel-crisis" role="note">
     <strong>{tr('É uma emergência?')}</strong>
     <p>{trx('Em perigo agora: ligue {0}. Pensando em se machucar ou numa crise: ligue ou mande mensagem para o {1} (grátis, 24 horas). Na ligação, dá para pedir intérprete em português.', <a href="tel:911">911</a>, <a href="tel:988">988</a>)}</p>

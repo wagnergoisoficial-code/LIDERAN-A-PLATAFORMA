@@ -799,7 +799,7 @@ export const api = {
   deleteVideoComment: (id: string, commentId: string) => request(`/videos/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' }),
 
   // Denúncias
-  createReport: (data: { targetType: 'conversation' | 'community_chat' | 'post' | 'prayer_request' | 'video' | 'profile'; targetId: string; details?: string }) =>
+  createReport: (data: { targetType: 'conversation' | 'community_chat' | 'post' | 'prayer_request' | 'video' | 'profile'; targetId: string; reason?: string; details?: string }) =>
     request('/reports', { method: 'POST', body: JSON.stringify(data) }),
 
   getReports: (churchId: string, status?: string) =>

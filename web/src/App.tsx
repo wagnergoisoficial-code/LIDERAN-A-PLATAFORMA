@@ -10,6 +10,7 @@ import Icon, { IconName } from './components/Icon';
 import { useDismiss, moveFocus } from './components/MoreMenu';
 import { ComposerProvider, useComposer } from './components/Composer';
 import DonateHost from './components/DonateButton';
+import { ReportHost } from './components/ReportButton';
 import { CARGO_TITLES, titlesOf } from './lib/cargoTitles';
 import { COMMUNITY_TABS } from './components/SectionTabs';
 
@@ -675,6 +676,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         {!immersive && <RadioMiniPlayer />}
         <BottomNav items={items} guardian={guardian} />
         {!guardian && <DonateHost />}
+        <ReportHost />
       </div>
     </RadioProvider>
     </ComposerProvider>

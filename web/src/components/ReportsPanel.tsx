@@ -3,6 +3,7 @@ import UIkit from 'uikit';
 import { api } from '../services/api';
 import Icon from './Icon';
 import Modal from './Modal';
+import { REPORT_REASONS, URGENT_REASONS } from './ReportButton';
 import { tr, trx, trData, LOCALE } from '../lib/i18n';
 
 interface Person { id: string; name: string; role?: string; isMinor?: boolean }
@@ -10,6 +11,8 @@ interface ReportSummary {
   id: string;
   targetType: 'conversation' | 'community_chat' | 'post' | 'prayer_request' | 'video' | 'profile';
   status: 'open' | 'resolved' | 'dismissed';
+  // Chave de REPORT_REASONS; 'quick' quando a pessoa não disse
+  reason?: string | null;
   details?: string | null;
   createdAt: string;
   resolution?: string | null;
@@ -35,6 +38,9 @@ const formatDateTime = (value: string) =>
 
 const name = (p?: Person | null) =>
   p ? `${p.name}${p.isMinor ? tr(' (menor)') : p.role === 'guardian' ? tr(' (responsável)') : ''}` : tr('Membro');
+
+// Motivo com possível perigo (ameaça, pedido de foto ou encontro, alguém a precisar de ajuda): vermelho, para não passar batido
+const whyClass = (reason?: string | null) => `report-why${URGENT_REASONS.includes(reason || '') ? ' is-urgent' : ''}`;
 
 // O resultado fica gravado em português ("Membro suspenso por 7 dias"): mostra-se no idioma de quem lê
 const resolutionText = (text: string) => {
@@ -235,6 +241,7 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
                 <span className="conversation-preview" style={{ display: 'block' }}>
                   {trx('Enviada por {0} · {1}', name(r.reporter), formatDateTime(r.createdAt))}
                 </span>
+                {r.reason && REPORT_REASONS[r.reason] && <span className={whyClass(r.reason)}>{REPORT_REASONS[r.reason]}</span>}
               </span>
               <span className="tag">{STATUS_LABELS[r.status]}</span>
             </button>
@@ -248,6 +255,7 @@ const ReportsPanel: React.FC<{ churchId: string }> = ({ churchId }) => {
               <span className="tag">{STATUS_LABELS[detail.status]}</span>
               <span>{trx('Enviada por {0} em {1}', <strong style={{ color: 'var(--text)' }}>{name(detail.reporter)}</strong>, formatDateTime(detail.createdAt))}</span>
             </div>
+            <p className={`${whyClass(detail.reason)} is-detail`}>{tr('Motivo: {0}', REPORT_REASONS[detail.reason || ''] || tr('não disse'))}</p>
             {detail.details && <p style={{ margin: '10px 0 0', fontSize: '14px' }}>“{detail.details}”</p>}
             {detail.resolution && <p className="muted" style={{ margin: '10px 0 0', fontSize: '14px' }}>{trx('Resultado: {0}', resolutionText(detail.resolution))}</p>}
 

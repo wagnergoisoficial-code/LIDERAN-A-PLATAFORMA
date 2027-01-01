@@ -15,6 +15,16 @@ const TYPE_LABELS = {
   video: trKey('um vídeo'),
   profile: trKey('um perfil'),
 };
+// Por que a pessoa denunciou (opcional; sem resposta fica 'quick'). A chave vem do site; a frase é traduzida para quem lê.
+const REASONS = {
+  desconforto: trKey('Me deixou desconfortável'),
+  ofensa: trKey('Ofensa ou ameaça'),
+  pedido: trKey('Pediu foto, segredo ou encontro'),
+  improprio: trKey('Conteúdo impróprio'),
+  mentira: trKey('Mentira ou golpe'),
+  ajuda: trKey('Essa pessoa precisa de ajuda'),
+  outro: trKey('Outro motivo'),
+};
 const USER_BRIEF = { id: true, name: true, profileImage: true, role: true, birthDate: true, age: true, status: true };
 // Denúncias iguais seguidas não se repetem no painel do líder
 const DEDUPE_MS = 10 * 60 * 1000;
@@ -179,11 +189,12 @@ class ReportService {
     };
   }
 
-  // Denúncia com um toque: vai direto para os líderes da comunidade
-  async create(user, { targetType, targetId, details }) {
+  // Vai direto para os líderes da comunidade. O site pergunta antes de enviar; o motivo e o texto são opcionais.
+  async create(user, { targetType, targetId, details, reason }) {
     if (!TARGET_TYPES.includes(targetType)) throw new ValidationError(tr('Tipo de denúncia inválido'));
     if (!targetId) throw new ValidationError(tr('Indique o que está denunciando'));
     const note = typeof details === 'string' ? details.trim().slice(0, 1000) : null;
+    const why = typeof reason === 'string' && Object.hasOwn(REASONS, reason) ? reason : null;
 
     const { churchId, viewerIds } = user.role === 'guardian'
       ? await this.guardianScope(user, targetType, targetId)
@@ -199,7 +210,9 @@ class ReportService {
       },
     });
     if (recent) {
-      if (note) await this.prisma.report.update({ where: { id: recent.id }, data: { details: note } });
+      if (note || why) {
+        await this.prisma.report.update({ where: { id: recent.id }, data: { ...(note && { details: note }), ...(why && { reason: why }) } });
+      }
       return { id: recent.id, status: recent.status, duplicate: true };
     }
 
@@ -215,6 +228,7 @@ class ReportService {
         targetType,
         targetId,
         targetUserId,
+        ...(why && { reason: why }),
         details: note || null,
         snapshot: JSON.stringify(snapshot),
       },
@@ -257,10 +271,14 @@ class ReportService {
     await notifyUsers(recipients.filter((id) => id !== reporter.id), perLang(() => ({
         type: 'report',
         title: tr('Nova denúncia'),
-        body: tr('{0}{1} denunciou {2}', reporter.name, reporter.role === 'guardian' ? tr(' (responsável)') : '', trData(TYPE_LABELS[report.targetType])),
+        body: `${this.reportedText(report, reporter)}${REASONS[report.reason] ? `: “${trData(REASONS[report.reason])}”` : ''}`,
         linkId: report.id,
         linkType: 'report',
       })));
+  }
+
+  reportedText(report, reporter) {
+    return tr('{0}{1} denunciou {2}', reporter.name, reporter.role === 'guardian' ? tr(' (responsável)') : '', trData(TYPE_LABELS[report.targetType]));
   }
 
   async findManageable(user, reportId) {
@@ -283,6 +301,7 @@ class ReportService {
       targetType: report.targetType,
       targetId: report.targetId,
       status: report.status,
+      reason: report.reason,
       details: report.details,
       createdAt: report.createdAt,
       resolvedAt: report.resolvedAt,

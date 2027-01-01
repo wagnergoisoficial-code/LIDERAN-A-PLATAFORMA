@@ -4840,6 +4840,20 @@ button.year-event:hover { background: var(--bg-surface); }
 .counsel-setup { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 12px 16px; color: var(--text); text-decoration: none; border: 1.5px dashed var(--border-strong); }
 .counsel-who { display: grid; min-width: 0; flex: 1; }
 .counsel-who .muted { font-size: .85rem; }
+/* Denunciar: a pergunta antes de enviar, e o motivo no painel do líder */
+.report-text { margin: 0 0 16px; font-size: 16px; line-height: 1.5; }
+.report-text p { margin: 0; }
+.report-reasons .chip { min-height: 44px; padding: 8px 16px; font-size: 15px; animation: none; }
+.report-reasons .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.report-more { margin-top: 16px; }
+/* Celular pequeno ou com o teclado aberto: os botões ficam sempre à vista */
+@media (max-width: 639px) {
+  .report-actions { position: sticky; bottom: calc(-20px - var(--safe-bottom)); z-index: 1; margin: 16px -16px calc(-20px - var(--safe-bottom)); padding: 12px 16px calc(20px + var(--safe-bottom)); background: var(--bg); border-top: 1px solid var(--border); }
+}
+.report-why { display: block; margin: 3px 0 0; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.report-why.is-detail { margin-top: 10px; font-size: 16px; }
+.report-why.is-urgent { color: var(--danger); }
+[data-theme="dark"] .report-why.is-urgent { color: #ff8a80; }
 .counsel-crisis { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--bg-surface); font-size: .9rem; }
 .counsel-crisis p { margin: 4px 0 0; color: var(--text-muted); }
 .counsel-crisis a { font-weight: 800; }
