@@ -13,10 +13,9 @@ import { tr, trx, LOCALE } from '../lib/i18n';
 export interface Person { id: string; name: string; profileImage?: string | null }
 // counts: a missão desta pessoa já conta hoje (quem entra com a chama acesa conta a partir de amanhã)
 export interface FlamePerson extends Person { done: boolean; counts: boolean; away: boolean }
-/** Uma chama: grupo de 4 ou dupla de antes dos grupos. people: todos, com quem está a ver em primeiro.
-    forming: o grupo ainda não tem 4 e a chama não começou. */
+/** Uma chama: de 2 a 4 pessoas. people: todos, com quem está a ver em primeiro. */
 export interface FlamePair {
-  id: string; forming: boolean; people: FlamePerson[]; count: number; record: number; litToday: boolean;
+  id: string; people: FlamePerson[]; count: number; record: number; litToday: boolean;
   meDone: boolean; out: { day: string; count: number } | null; atRisk: string[];
   graceLeft: boolean; since: string; days: { day: string; state: 'lit' | 'grace' | 'out' }[]; today: string;
   hoursLeft: number; nudgesLeft: number; endCooldown: boolean;
@@ -211,15 +210,15 @@ export const useFlameActions = (reload: () => void) => {
 export const PairFaces: React.FC<{ pair: FlamePair; size?: number; onInvite?: () => void }> = ({ pair, size = 44, onInvite }) => (
   <div className="flame-faces">
     {pair.people.map((p, i) => {
-      const status = pair.forming ? '' : p.done ? tr('já fez a missão de hoje') : p.counts ? tr('ainda não fez a missão de hoje') : tr('conta a partir de amanhã');
+      const status = p.done ? tr('já fez a missão de hoje') : p.counts ? tr('ainda não fez a missão de hoje') : tr('conta a partir de amanhã');
       return (
-        <span key={p.id} className={`flame-face${pair.forming ? ' is-in' : p.done && p.counts ? ' is-done' : ''}`}>
+        <span key={p.id} className={`flame-face${p.done && p.counts ? ' is-done' : ''}`}>
           <span className="flame-face-avatar">
             <Avatar name={p.name} profileImage={p.profileImage} size={size} />
-            {!pair.forming && <span className="flame-face-mark" aria-hidden="true">{p.done && p.counts ? <Icon name="check" size={13} /> : '…'}</span>}
+            <span className="flame-face-mark" aria-hidden="true">{p.done && p.counts ? <Icon name="check" size={13} /> : '…'}</span>
           </span>
           <span className="flame-face-name">{i === 0 ? tr('Você') : firstName(p.name)}</span>
-          {!p.counts && !pair.forming && <span className="flame-face-note" aria-hidden="true">{tr('amanhã')}</span>}
+          {!p.counts && <span className="flame-face-note" aria-hidden="true">{tr('amanhã')}</span>}
           <span className="visually-hidden">{status}</span>
         </span>
       );
@@ -234,11 +233,7 @@ export const PairFaces: React.FC<{ pair: FlamePair; size?: number; onInvite?: ()
 );
 
 // O recado de hoje da chama
-export const todayLine = (pair: FlamePair, groupSize = 4) => {
-  if (pair.forming) {
-    const left = groupSize - pair.people.length;
-    return left === 1 ? tr('Falta 1 pessoa para a chama começar.') : tr('Faltam {0} pessoas para a chama começar.', left);
-  }
+export const todayLine = (pair: FlamePair) => {
   if (pair.out) return tr('A chama apagou no dia {0}. Recorde de vocês: {1} {2}.', shortDate(pair.out.day), pair.record, pair.record === 1 ? tr('dia') : tr('dias'));
   const missing = missingOf(pair);
   if (!pair.people[0].counts) return tr('Você entrou hoje. A sua missão conta a partir de amanhã.');
@@ -290,67 +285,77 @@ export const FlameWaiting: React.FC<{ list: { id: string; to: Person }[]; busy: 
   </>
 );
 
-/* ─── Cartão do feed ────────────────────────────────────────── */
-export const FlameCard: React.FC = () => {
+/* ─── Topo do feed, ao lado do Desafio do dia ───────────────── */
+type TileAct = 'mission' | 'nudge' | 'accept' | 'invite' | 'relight' | 'open';
+/** O que o meio cartão diz e o que o botão dele faz agora: sempre uma coisa só. */
+export const tileOf = (state: FlameState): { line: string; label: string; act: TileAct } => {
+  const { pair, invites, waiting } = state;
+  const open = { label: tr('Ver a chama'), act: 'open' as const };
+  if (!pair) {
+    if (invites.length) return { line: tr('{0} te chamou!', firstName(invites[0].from.name)), label: tr('Aceitar'), act: 'accept' };
+    if (state.cooldown) return { line: tr('Amanhã você já pode entrar em outra'), ...open };
+    if (waiting.length) {
+      const line = tr('Esperando {0}', nameList(waiting.map(w => w.to)));
+      return waiting.length < state.groupSize - 1 ? { line, label: tr('Chamar mais'), act: 'invite' } : { line, ...open };
+    }
+    return { line: tr('1 minuto por dia, com um amigo'), label: tr('Chamar amigo'), act: 'invite' };
+  }
+  if (pair.out) return { line: tr('Apagou. Recorde: {0}', pair.record), label: tr('Reacender'), act: 'relight' };
+  // Entrou com a chama acesa: hoje ainda não conta
+  if (!pair.people[0].counts) return { line: tr('A sua missão conta a partir de amanhã'), ...open };
+  const missing = missingOf(pair);
+  if (!state.mission.done) {
+    const did = othersOf(pair).filter(p => p.counts && p.done);
+    return { line: did.length && !missing.length ? tr('{0} já fez. Falta você!', nameList(did)) : tr('Falta a sua missão de hoje'), label: tr('Fazer · 1 min'), act: 'mission' };
+  }
+  if (!missing.length) return { line: tr('Acesa hoje!'), ...open };
+  const line = missing.length === 1 ? tr('Falta {0}', nameList(missing)) : tr('Faltam {0}', nameList(missing));
+  return pair.nudgesLeft > 0 ? { line, label: tr('Chamar'), act: 'nudge' } : { line, ...open };
+};
+
+/** A chama de hoje em meio cartão: os dias, com quem, o que falta e um botão. O resto está a um toque, em /chama. */
+export const FlameTile: React.FC = () => {
   const navigate = useNavigate();
-  const { state, reload } = useFlame();
+  const { state, failed, reload } = useFlame();
   const { busy, run } = useFlameActions(reload);
   const [mission, setMission] = useState(false);
   const { burst, clear } = useFlameBurst(state?.pair || null);
   useEffect(() => { if (burst) announcePoints(); }, [burst]);
 
-  if (!state) return null;
-  const pair = state.pair;
+  // Guarda o lugar enquanto carrega: o resto do topo não salta
+  if (!state) return failed ? null : <section className="half-card flame-half is-loading" aria-hidden="true" />;
+  const { pair } = state;
+  const { line, label, act } = tileOf(state);
 
-  // Sem chama: convites recebidos, convite enviado ou o chamado para formar
-  if (!pair) {
-    return (
-      <section className="card flame-card is-empty" aria-labelledby="flame-title">
-        <div className="flame-card-row">
-          <FlameIcon size={46} out />
-          <div className="flame-card-text">
-            <h2 id="flame-title">{tr('Chama Viva')}</h2>
-            <p>{tr('Monte um grupo de {0} e acenda a chama. Missão de 1 minuto por dia, todos juntos.', state.groupSize)}</p>
-          </div>
-        </div>
-        <FlameInvites state={state} busy={busy} run={run} />
-        <FlameWaiting list={state.waiting} busy={busy} run={run} />
-        {state.cooldown ? (
-          <p className="flame-sent">{tr('Você saiu de uma chama hoje. Amanhã já pode entrar em outra.')}</p>
-        ) : state.waiting.length < state.groupSize - 1 && (
-          <button type="button" className="flame-cta" onClick={() => navigate('/chama/convidar')}><Icon name="user-plus" size={18} /> {state.waiting.length ? tr('Convidar mais alguém') : tr('Convidar amigos')}</button>
-        )}
-      </section>
-    );
-  }
+  const go = async () => {
+    if (act === 'mission') setMission(true);
+    else if (act === 'invite') navigate('/chama/convidar');
+    else if (act === 'open') navigate('/chama');
+    else if (act === 'accept') await run('accept', () => api.flameAction(state.invites[0].id, 'accept'));
+    else if (pair && act === 'nudge') await run('nudge', () => api.flameAction(pair.id, 'nudge'), calledText(pair));
+    else if (pair && act === 'relight') {
+      await run('relight', () => api.flameAction(pair.id, 'relight'), relightText(pair));
+      if (!state.mission.done) setMission(true);
+    }
+  };
 
   return (
     <>
-      <section className={`card flame-card${pair.out ? ' is-out' : pair.litToday ? ' is-lit' : ''}`} aria-labelledby="flame-title">
-        <Link to="/chama" className="flame-card-main" aria-label={tr('Chama Viva: {0} dias com {1}. Abrir a chama', pair.count, nameList(othersOf(pair)))}>
-          <span className="flame-card-fire">
-            <FlameIcon size={52} out={!!pair.out || pair.count === 0} />
-            {!pair.forming && <span className="flame-card-count">{pair.count}</span>}
+      <section className={`half-card flame-half${pair?.out ? ' is-out' : pair?.litToday ? ' is-lit' : ''}`} aria-labelledby="flame-title">
+        <Link to="/chama" className="half-main">
+          <span id="flame-title" className="half-name">{tr('Chama Viva')}</span>
+          <span className="flame-half-row">
+            <FlameIcon size={38} out={!!pair?.out} />
+            {pair && (pair.count || pair.out) ? <span className="flame-half-days"><strong>{pair.count}</strong> {pair.count === 1 ? tr('dia') : tr('dias')}</span>
+              : pair ? <span className="flame-half-start">{tr('Começa hoje')}</span>
+              : !state.invites.length && <span className="flame-half-start">{tr('Acenda a sua')}</span>}
+            <span className="flame-half-faces" aria-hidden="true">
+              {(pair ? othersOf(pair) : state.invites.slice(0, 1).map(i => i.from)).map(p => <Avatar key={p.id} name={p.name} profileImage={p.profileImage} size={32} />)}
+            </span>
           </span>
-          <span className="flame-card-text">
-            <span id="flame-title" className="flame-card-title">{pair.forming ? tr('Chama Viva · grupo com {0} de {1}', pair.people.length, state.groupSize) : tr('Chama Viva · {0} {1}', pair.count, pair.count === 1 ? tr('dia') : tr('dias'))}</span>
-            <span className="flame-card-line">{todayLine(pair, state.groupSize)}</span>
-          </span>
-          <Icon name="chevron-right" size={20} />
+          <span className="half-line">{line}</span>
         </Link>
-        <div className="flame-card-bottom">
-          <PairFaces pair={pair} size={36} onInvite={pair.forming ? () => navigate('/chama/convidar') : undefined} />
-          <span className="flame-card-actions">
-            {pair.out && <button type="button" className="form-btn primary" disabled={!!busy} onClick={async () => {
-              await run('relight', () => api.flameAction(pair.id, 'relight'), relightText(pair));
-              if (!state.mission.done) setMission(true);
-            }}>{tr('Reacender')}</button>}
-            {!pair.out && !pair.forming && !state.mission.done && <button type="button" className="form-btn primary" onClick={() => setMission(true)}>{tr('Fazer a missão')}</button>}
-            {!pair.forming && state.mission.done && missingOf(pair).length > 0 && !pair.out && pair.nudgesLeft > 0 && (
-              <button type="button" className="form-btn flame-nudge" disabled={!!busy} onClick={() => run('nudge', () => api.flameAction(pair.id, 'nudge'), calledText(pair))}>{tr('Chamar')}</button>
-            )}
-          </span>
-        </div>
+        <button type="button" className="half-btn" disabled={!!busy} onClick={() => void go()}>{label}</button>
       </section>
       {mission && <MissionDialog state={state} onClose={() => { setMission(false); reload(); }} />}
       {burst !== null && <FlameBurst count={burst} onDone={clear} />}

@@ -4351,7 +4351,8 @@ button.year-event:hover { background: var(--bg-surface); }
 @media (max-width: 384px) { .app-header .brand-name { display: none; } }
 /* Com o botão "⋯ Mais", os ícones do topo ficam mais juntos no celular para caber tudo */
 @media (max-width: 440px) { .app-header .header-actions { gap: 4px; } }
-@media (max-width: 400px) { .app-header .header-actions .icon-btn { width: 34px; } }
+@media (max-width: 400px) { .app-header .header-actions .icon-btn { width: 40px; } }
+@media (max-width: 359px) { .app-header .header-actions .icon-btn { width: 34px; } }
 
 .donate-lead { margin: 0 0 16px; color: var(--text-muted); font-size: 15px; line-height: 1.5; }
 .donate-amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; }
@@ -4647,75 +4648,48 @@ button.year-event:hover { background: var(--bg-surface); }
 .prophetic-bubble-verse { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.25); font-style: italic; font-size: 14px; opacity: .95; }
 .prophetic-bubble-verse strong { font-style: normal; }
 
-/* ─── Continue de onde parou: devocional de hoje e capítulo da Bíblia, lado a lado ─── */
-.continue-row { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
-.continue-tile {
-  --tile: #0369a1;
-  display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 52px; padding: 7px 10px;
-  border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
-  color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+/* ─── Hoje, no topo do feed: Chama Viva e Desafio em meio cartão cada, e embaixo os botões do dia ─── */
+.today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.today-head h2 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.2; }
+.today-head a { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; color: var(--accent-text); font-size: 15px; font-weight: 600; }
+.today-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.half-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 168px; margin: 0; padding: 12px; border: 0; border-radius: 20px; color: #fff; }
+.half-main { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; color: inherit; text-decoration: none; }
+.half-main:hover { color: inherit; text-decoration: none; }
+.half-name { font-size: 13px; font-weight: 800; letter-spacing: .01em; }
+.half-line { display: -webkit-box; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.half-btn { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: auto; padding: 6px 10px; border: 0; border-radius: 13px; background: #fff; color: var(--half-ink); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+.half-btn:disabled { opacity: .7; cursor: default; }
+/* Chama Viva: noite com fogo, para o laranja da chama aparecer */
+.flame-half { --half-ink: #7c2d12; background: radial-gradient(120% 90% at 15% 30%, #b4410b 0%, #6b2110 52%, #2c1020 100%); }
+.flame-half.is-lit { background: radial-gradient(120% 90% at 15% 30%, #ea580c 0%, #9a3412 55%, #4c1526 100%); }
+.flame-half.is-out { --half-ink: #1f2937; background: linear-gradient(160deg, #4b5563, #1f2937); }
+.half-card.is-loading { background: var(--bg-elevated); }
+.flame-half-row { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.flame-half-row .flame-svg { flex: none; }
+.flame-half-days { font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.flame-half-days strong { display: block; margin-bottom: 2px; font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.flame-half-start { font-size: 17px; font-weight: 800; line-height: 1.2; text-wrap: balance; }
+.flame-half-faces { display: flex; flex: none; margin-left: auto; }
+.flame-half-faces > * + * { margin-left: -10px; }
+/* Com um cartão só (sem desafio hoje), ou com o desafio aberto, cada um ocupa a linha */
+.today-halves > :only-child, .today-halves > .is-open, .today-halves:has(> .is-open) > * { grid-column: 1 / -1; }
+.today-halves > .is-open { order: -1; }
+.today-row { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.today-tile {
+  --tile: #0d9488;
+  display: grid; align-content: start; justify-items: center; gap: 2px; width: 100%; height: 100%; min-height: 92px; padding: 10px 4px 8px;
+  border: 0; border-radius: 16px; background: var(--bg); color: var(--text); font: inherit; text-align: center; cursor: pointer;
 }
-.continue-tile.is-devotional { --tile: #7c3aed; }
-.continue-tile:hover { border-color: var(--tile); color: var(--text); text-decoration: none; }
-.continue-tile > .icon { flex: none; color: var(--text-faint); }
-.continue-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--tile); color: #fff; }
-.continue-text { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
-.continue-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.continue-text span { color: var(--text-muted); font-size: 12px; }
-.continue-text strong { font-size: 14.5px; }
-/* Dois lado a lado no celular: sem a seta e com o ícone menor, para o nome caber */
-@media (max-width: 479px) {
-  .continue-tile:not(:only-child) { gap: 8px; padding: 7px 8px; }
-  .continue-tile:not(:only-child) > .icon { display: none; }
-  .continue-tile:not(:only-child) .continue-icon { width: 30px; height: 30px; }
-  .continue-tile:not(:only-child) .continue-text strong { font-size: 14px; }
-}
-
-/* ─── Meu dia: barra fina com o que já foi feito hoje; um toque abre os cartões ─── */
-.today-bar {
-  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px;
-  overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
-  color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
-}
-.today-bar-title { display: inline-flex; align-items: center; gap: 5px; flex: none; font-weight: 800; white-space: nowrap; }
-.today-bar > .icon { flex: none; margin-left: auto; color: var(--text-faint); }
-.today-marks { display: flex; flex: 1; flex-wrap: wrap; gap: 0 10px; min-width: 0; }
-.today-mark { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.today-mark.is-done { color: var(--text-muted); }
-.today-mark .icon, .today-bar.is-done .today-bar-title .icon { color: var(--success); }
-[data-theme="dark"] .today-mark .icon, [data-theme="dark"] .today-bar.is-done .today-bar-title .icon { color: #4ade80; }
-.today-ring { width: 11px; height: 11px; border: 2px solid var(--text-faint); border-radius: 50%; }
-@media (max-width: 479px) {
-  .today-bar { gap: 7px; padding: 6px 10px; font-size: 12.5px; letter-spacing: -.01em; }
-  .today-marks { gap: 0 6px; }
-  .today-mark { gap: 2px; }
-  .today-mark .icon { width: 12px; height: 12px; }
-  .today-ring { width: 10px; height: 10px; margin-left: 2px; }
-}
-.today-progress { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: var(--border); }
-.today-progress span { display: block; height: 100%; background: #16a34a; transition: width .4s; }
-.today-bar.is-done { min-height: 40px; border-color: transparent; background: none; color: var(--text-muted); }
-.today-bar.is-done .today-bar-title { font-weight: 600; }
-.today-cards { margin-top: 8px; padding: 12px; }
-.today-cards ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.today-cards > .section-link { display: inline-block; margin-top: 10px; padding: 4px 2px; }
-.today-card {
-  --today: #f97316;
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 12px;
-  border: 1.5px solid color-mix(in srgb, var(--today) 40%, transparent); border-radius: 14px;
-  background: color-mix(in srgb, var(--today) 9%, var(--bg)); color: var(--text); font: inherit; text-align: left; cursor: pointer;
-}
-.today-card.is-question { --today: #0d9488; }
-.today-card.is-devotional { --today: #7c3aed; }
-.today-card:hover { border-color: var(--today); }
-.today-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--today); color: #fff; }
-.today-text { display: grid; flex: 1; min-width: 0; line-height: 1.3; }
-.today-text strong { font-size: .98rem; }
-.today-text > span { display: -webkit-box; overflow: hidden; color: var(--text-muted); font-size: .88rem; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.today-action { flex: none; padding: 7px 12px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: .85rem; font-weight: 700; }
-.today-card.is-done { border-color: var(--border); background: none; }
-.today-card.is-done .today-icon { background: var(--success); }
-.today-card.is-done .today-action { background: none; color: var(--text-muted); }
+.today-tile.is-bible { --tile: #0369a1; }
+.today-tile.is-quiz { --tile: #be185d; }
+.today-tile.is-devotional { --tile: #7c3aed; }
+.today-tile-icon { position: relative; display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 3px; border-radius: 13px; background: var(--tile); color: #fff; }
+.today-tile.is-done .today-tile-icon { background: color-mix(in srgb, var(--tile) 16%, var(--bg)); color: var(--tile); }
+[data-theme="dark"] .today-tile.is-done .today-tile-icon { background: color-mix(in srgb, var(--tile) 34%, var(--bg)); color: #fff; }
+.today-tile-check { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid var(--bg); border-radius: 50%; background: #15803d; color: #fff; }
+.today-tile strong { font-size: 14px; line-height: 1.25; }
+.today-tile-hint { max-width: 100%; overflow: hidden; color: var(--text-muted); font-size: 13px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 .today-question .dq-card { margin: 0; }
 .today-devotional { margin-top: 12px; font-size: 1.02rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 
@@ -4873,15 +4847,14 @@ button.year-event:hover { background: var(--bg-surface); }
 .counsel-stat.is-bad { background: color-mix(in srgb, var(--danger) 16%, transparent); }
 
 /* ─── Notificações no celular ───────────────────────────────── */
-.push-card { display: flex; gap: 14px; margin: 0 0 16px; padding: 16px; }
-.push-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-light); color: var(--accent); }
-[data-theme="dark"] .push-icon { background: color-mix(in srgb, var(--accent) 20%, transparent); }
-.push-body { min-width: 0; flex: 1; }
-.push-body h2 { margin: 0 0 6px; font-size: 1.05rem; }
-.push-body p { margin: 0; color: var(--text-muted); }
+.push-bar { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; border-radius: 16px; background: var(--accent-light); color: var(--text); }
+.push-bar-icon { flex: none; display: grid; color: var(--accent-text); }
+.push-bar-text { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.push-bar-btn { flex: none; min-height: 44px; padding: 6px 18px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.push-bar-btn:disabled { opacity: .6; cursor: default; }
+.push-bar-close { flex: none; display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
 .push-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .push-share { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--bg-surface); vertical-align: middle; }
-.push-actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
 
 /* ─── Idioma ────────────────────────────────────────────────── */
 .lang-switch { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); }
@@ -4909,22 +4882,7 @@ button.year-event:hover { background: var(--bg-surface); }
 @keyframes flame-flicker { 0%, 100% { transform: scale(1, 1) skewX(0); } 30% { transform: scale(1.03, .97) skewX(-1.5deg); } 60% { transform: scale(.98, 1.04) skewX(1.5deg); } }
 @media (prefers-reduced-motion: reduce) { .flame-svg .flame-outer, .flame-svg .flame-inner { animation: none !important; } }
 
-.flame-card { margin: 0 0 16px; padding: 14px 16px; border: 2px solid color-mix(in srgb, #f97316 35%, transparent); background: linear-gradient(160deg, color-mix(in srgb, #f97316 10%, var(--bg)) 0%, var(--bg) 70%); }
-.flame-card.is-lit { border-color: #f97316; box-shadow: 0 8px 26px rgba(249, 115, 22, .22); }
-.flame-card.is-out, .flame-card.is-empty { border-color: var(--border-strong); background: var(--bg); }
-.flame-card-row { display: flex; align-items: center; gap: 14px; }
-.flame-card-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.flame-card-text h2 { margin: 0; font-size: 1.1rem; }
-.flame-card-text p { margin: 0; color: var(--text-muted); }
-.flame-card-main { display: flex; align-items: center; gap: 14px; color: var(--text); text-decoration: none; }
-.flame-card-main:hover { color: var(--text); text-decoration: none; }
-.flame-card-fire { position: relative; flex: none; display: grid; place-items: center; width: 60px; }
-.flame-card-count { position: absolute; bottom: 4px; font-weight: 900; font-size: 1.15rem; color: #7c2d12; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
-.flame-card.is-out .flame-card-count, .flame-card .flame-svg.is-out + .flame-card-count { color: #374151; }
-.flame-card-title { font-weight: 800; font-size: 1.05rem; }
-.flame-card-line { color: var(--text-muted); font-size: .92rem; }
-.flame-card-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
-.flame-card-actions, .flame-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.flame-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .flame-nudge { border-color: #f97316 !important; color: #c2410c !important; font-weight: 700; }
 [data-theme="dark"] .flame-nudge { color: #fdba74 !important; }
 .flame-cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 12px; min-height: 46px; border: 0; border-radius: 12px; background: linear-gradient(120deg, #ea580c, #f59e0b); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
@@ -4939,7 +4897,6 @@ button.year-event:hover { background: var(--bg-surface); }
 .flame-face.is-done .flame-face-avatar { border: 2px solid #f97316; }
 .flame-face-mark { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--bg-surface); color: var(--text-muted); font-size: 11px; font-weight: 800; border: 2px solid var(--bg); }
 .flame-face.is-done .flame-face-mark { background: #f97316; color: #fff; }
-.flame-face.is-in .flame-face-avatar { border: 2px solid var(--border-strong); }
 .flame-face-note { font-size: .7rem; color: var(--text-faint); }
 .flame-face-add { padding: 0; border: 0; background: none; font: inherit; font-size: .8rem; color: var(--text-muted); cursor: pointer; }
 .flame-face-plus { display: grid; place-items: center; border-radius: 50%; background: var(--bg-surface); color: #ea580c; font-size: 1.5rem; font-weight: 700; }
@@ -5418,12 +5375,18 @@ span.story-music-credit { text-decoration: none; }
   .champion .confetti:nth-child(odd) { transform: translateY(var(--rest)) rotate(35deg); }
 }
 
-/* Desafio do dia: o cartão em destaque no topo do feed */
-.challenge-card { position: relative; overflow: hidden; padding: 18px 18px 14px; border: 0; color: #fff; background: linear-gradient(135deg, #ff6a00 0%, #ee0979 55%, #7b2ff7 100%); box-shadow: 0 10px 28px rgba(238, 9, 121, .28); }
+/* Desafio do dia: meio cartão no topo do feed; aberto, na largura toda */
+.challenge-card { --half-ink: #a3124f; position: relative; overflow: hidden; border: 0; color: #fff; background: linear-gradient(135deg, #ff6a00 0%, #ee0979 55%, #7b2ff7 100%); box-shadow: 0 10px 28px rgba(238, 9, 121, .28); }
 .challenge-card::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255, 255, 255, .12); pointer-events: none; }
+.challenge-card.is-open { margin: 0; padding: 18px 18px 14px; border-radius: 20px; }
+.challenge-card.half-card { box-shadow: none; }
+.challenge-card.half-card .challenge-title { display: -webkit-box; margin: 0; overflow: hidden; font-size: 17px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.challenge-count { font-size: 14px; opacity: .92; }
+.challenge-close { position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -10px -10px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
 .challenge-card.is-done { background: linear-gradient(135deg, #11998e 0%, #38b26a 100%); box-shadow: 0 10px 24px rgba(17, 153, 142, .25); }
 .challenge-card.is-closed, .challenge-card.is-waiting { background: linear-gradient(135deg, #434343 0%, #2b2b40 100%); box-shadow: none; }
-.challenge-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.challenge-top { display: flex; align-items: center; gap: 10px; }
+.challenge-top .challenge-points { margin-left: auto; }
 .challenge-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .2); font-size: .8rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
 .challenge-points { font-size: 1.6rem; font-weight: 900; text-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
 .challenge-title { margin: 10px 0 4px; color: #fff; font-size: 1.45rem; font-weight: 900; line-height: 1.2; text-wrap: balance; }
@@ -5439,14 +5402,11 @@ span.story-music-credit { text-decoration: none; }
 .challenge-timer { position: relative; z-index: 1; }
 .challenge-clock { margin: 4px 0 0; font-size: 2.6rem; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
 .challenge-clock span { display: block; font-size: .85rem; font-weight: 500; opacity: .9; }
-/* Fechado: só o título e um botão */
-.challenge-btn.is-start { margin-top: 8px; }
-/* Antes das 6h, cumprido ou encerrado: uma linha, para as pessoas aparecerem logo */
-.challenge-card.is-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 14px; box-shadow: none; }
-.challenge-card.is-line::after { content: none; }
-.challenge-card.is-line .challenge-badge { flex: none; }
-.challenge-line { min-width: 0; font-size: .95rem; font-weight: 700; line-height: 1.35; }
-.challenge-streak { flex-basis: 100%; font-size: .95rem; font-weight: 700; line-height: 1.35; }
+/* Antes das 6h, cumprido ou encerrado: sem botão, só o estado */
+.challenge-card.is-line { gap: 8px; box-shadow: none; }
+.challenge-state { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .22); }
+.challenge-line { font-size: 17px; font-weight: 800; line-height: 1.25; }
+.challenge-streak { margin-top: auto; font-size: 14px; font-weight: 700; line-height: 1.3; }
 .challenge-foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin: 12px 0 0; font-size: .85rem; opacity: .92; }
 .challenge-foot span { display: inline-flex; align-items: center; gap: 4px; }
 .challenge-admin-box { padding: 14px 16px; margin-bottom: 18px; }
@@ -5554,6 +5514,7 @@ span.story-music-credit { text-decoration: none; }
 .my-day-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 12px; font-weight: 700; text-transform: capitalize; }
 .my-day-total { display: grid; justify-items: center; gap: 2px; padding: 20px 16px; text-align: center; }
 .my-day-total strong { font-size: 2.6rem; font-weight: 900; color: var(--accent); line-height: 1; }
+.my-day > .card + .card { margin-top: 10px; }
 .my-day-list { padding: 14px 16px; }
 .my-day-list .list-label { margin-top: 0; }
 .my-day-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -5562,6 +5523,9 @@ span.story-music-credit { text-decoration: none; }
 .my-day-check.is-done { border-color: #38b26a; background: #38b26a; color: #fff; }
 .my-day-what { flex: 1; min-width: 0; }
 .my-day-pts { white-space: nowrap; }
+/* O que falta hoje: a linha toda é o botão */
+.my-day-go { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: -5px 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.my-day-go .icon { flex: none; color: var(--text-muted); }
 
 /* Versículo do dia: um cartão só para todos, no meio das publicações */
 .verse-card { padding: 18px 20px 16px; border-left: 4px solid var(--accent); }
@@ -5584,12 +5548,21 @@ span.story-music-credit { text-decoration: none; }
 .push-after-text + .push-steps { margin-top: 12px; }
 
 /* "⋯ Mais" no topo */
-.more-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.more-tile { display: grid; align-content: start; justify-items: start; gap: 4px; width: 100%; height: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-elevated); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.more-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.more-tile { --tile: var(--accent); display: grid; align-content: start; justify-items: center; gap: 8px; width: 100%; height: 100%; min-height: 104px; padding: 14px 6px 12px; border: 0; border-radius: 18px; background: var(--bg-surface); color: var(--text); font: inherit; text-align: center; cursor: pointer; }
+.more-tile:hover { background: var(--bg-elevated); }
 .more-tile:disabled { opacity: .6; cursor: default; }
-.more-tile strong { font-size: .95rem; }
-.more-tile > span:last-child { font-size: .8rem; color: var(--text-muted); line-height: 1.3; }
-.more-tile-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 4px; border-radius: 12px; color: #fff; }
+.more-tile strong { font-size: 15px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.more-tile-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--tile); color: #fff; }
+.more-tile.is-flame { --tile: #ea580c; }
+.more-tile.is-score { --tile: #b45309; }
+.more-tile.is-day { --tile: #15803d; }
+.more-tile.is-community { --tile: #0058d6; }
+.more-tile.is-events { --tile: #4f46e5; }
+.more-tile.is-videos { --tile: #c81e1e; }
+.more-tile.is-radio { --tile: #9333ea; }
+.more-tile.is-ideas { --tile: #be123c; }
+.more-tile.is-tree { --tile: #0f766e; }
 .more-tile.is-prophetic .more-tile-icon { background: linear-gradient(135deg, #7b2ff7, #ee0979); }
 .more-tile.is-counsel .more-tile-icon { background: linear-gradient(135deg, #11998e, #38b26a); }
 .more-tile.is-give .more-tile-icon { background: var(--success); }

@@ -139,7 +139,7 @@ const pairUp = async (a, b, now) => {
   [a, b].forEach((u, i) => tables.flameMember.push({ id: `fm-${id}-${i + 1}`, pairId: id, userId: u.id, activeUserId: u.id, status: 'active', seat: i + 1, fromDay: today, base: 0, record: 0, joinedAt: now, createdAt: now }));
   return id;
 };
-/** Um grupo novo: convites e aceites. Com 4, a chama começa. */
+/** Um grupo novo: convites e aceites. A chama começa com o primeiro que aceita; os outros entram no mesmo dia. */
 const group = async (people, day) => {
   const invites = [];
   for (const p of people.slice(1)) invites.push([p, (await flame.invite(people[0], p.id, at(day, 9))).id]);
@@ -312,7 +312,7 @@ test('11. encerrar: qualquer um, o recorde fica, o outro recebe aviso simples e 
   await expect(flame.invite(ana, 'caio', at(16, 19))).rejects.toThrow('Amanhã já pode');
   const fromBia = await flame.invite(bia, 'caio', at(16, 19));
   await flame.accept(caio, fromBia.id, at(16, 19));
-  expect((await flame.state(bia, at(16, 19))).pair).toMatchObject({ forming: true, count: 0, partner: { id: 'caio' } });
+  expect((await flame.state(bia, at(16, 19))).pair).toMatchObject({ forming: false, count: 0, partner: { id: 'caio' } });
   await expect(flame.invite(ana, 'leo', at(17))).resolves.toHaveProperty('id');
 });
 
@@ -431,22 +431,47 @@ test('a missão de quem entrou hoje não muda a chama de hoje', async () => {
   expect(await pairOf(bia, 15)).toMatchObject({ count: 1, out: null });
 });
 
-test('a chama de um grupo novo só começa com o quarto, e a missão feita nesse dia já conta', async () => {
+test('a chama começa com o primeiro amigo que aceita, e a missão feita nesse dia já conta; cabem mais dois', async () => {
   const ids = [];
   for (const p of [bia, caio, leo]) ids.push((await flame.invite(ana, p.id, at(14))).id);
-  await flame.accept(bia, ids[0], at(14));
-  await all([ana, bia, caio, leo], 14);
+  expect(notifyUser).toHaveBeenCalledWith('bia', expect.objectContaining({ title: '🔥 Ana Souza te chamou para a Chama Viva', push: true }));
+  await all([ana, bia], 14);
+  expect(await flame.accept(bia, ids[0], at(14, 15))).toMatchObject({ started: true });
+  // Um aviso só, para quem convidou
+  expect(notifyUser).toHaveBeenCalledWith('ana', expect.objectContaining({ title: '🔥 Bia aceitou! A chama começa hoje', push: true }));
+  expect(notifyUsers).not.toHaveBeenCalled();
+  expect(await pairOf(ana, 14)).toMatchObject({ forming: false, count: 1, litToday: true, since: '2026-12-14', seatsLeft: 0 });
+  expect(points.award).toHaveBeenCalledTimes(2);
+  // O terceiro entra com a chama acesa: conta amanhã, e a chama não volta ao zero
   await all([ana, bia], 15);
   await flame.accept(caio, ids[1], at(16));
-  expect(await pairOf(ana, 16)).toMatchObject({ forming: true, count: 0, litToday: false, out: null, seatsLeft: 0, endCooldown: false });
-  expect(points.award).not.toHaveBeenCalled();
-  expect(await flame.ranking(ana, at(16))).toEqual([]);
-  expect(await flame.runReminders(at(16, 20))).toEqual({ sent: 0 });
-  await all([ana, bia, caio, leo], 17);
-  expect(await flame.accept(leo, ids[2], at(17, 15))).toMatchObject({ started: true });
-  expect(notifyUsers).toHaveBeenCalledWith(['ana', 'bia', 'caio', 'leo'], expect.objectContaining({ title: '🔥 Grupo completo! A chama de vocês começa hoje' }));
-  expect(await pairOf(leo, 17)).toMatchObject({ forming: false, count: 1, litToday: true, since: '2026-12-17' });
-  expect(points.award).toHaveBeenCalledTimes(4);
+  await all([ana, bia], 16);
+  expect(await pairOf(caio, 16)).toMatchObject({ count: 3, litToday: true });
+  await all([ana, bia], 17);
+  expect(await pairOf(ana, 17)).toMatchObject({ litToday: false });
+  await all([caio], 17);
+  expect(await pairOf(ana, 17)).toMatchObject({ count: 4, litToday: true });
+});
+
+test('grupo que ficou à espera do quarto (regra de 29/12): a chama começa quando alguém dele abre a Fourux, uma vez só', async () => {
+  tables.flamePair.push({ id: 'espera', churchId: 'c1', status: 'forming', inviterId: 'ana', inviteeId: 'bia', runStart: null, evaluatedUntil: null, acceptedAt: null, createdAt: at(12), count: 0, record: 0, outDay: null });
+  [ana, bia, caio].forEach((u, i) => tables.flameMember.push({ id: `fe-${i + 1}`, pairId: 'espera', userId: u.id, activeUserId: u.id, status: 'active', seat: i + 1, fromDay: null, base: 0, record: 0, joinedAt: at(12), createdAt: at(12) }));
+  expect(await pairOf(caio, 14)).toMatchObject({ forming: false, count: 0, since: '2026-12-14', seatsLeft: 1 });
+  expect(await pairOf(ana, 14)).toMatchObject({ forming: false });
+  expect(notifyUsers).toHaveBeenCalledTimes(1);
+  expect(notifyUsers).toHaveBeenCalledWith(['ana', 'bia', 'caio'], expect.objectContaining({ title: '🔥 A chama de vocês começa hoje' }));
+  await all([ana, bia, caio], 14);
+  expect(await pairOf(bia, 14)).toMatchObject({ count: 1, litToday: true });
+});
+
+test('a chama que começa sozinha de noite fica no sininho: o celular só toca das 8h às 21h', async () => {
+  for (const [hour, push] of [[23, false], [7, false], [8, true], [20, true], [21, false]]) {
+    tables.flamePair.length = 0; tables.flameMember.length = 0; notifyUsers.mockClear();
+    tables.flamePair.push({ id: 'espera', churchId: 'c1', status: 'forming', inviterId: 'ana', inviteeId: 'bia', runStart: null, evaluatedUntil: null, acceptedAt: null, createdAt: at(12), count: 0, record: 0, outDay: null });
+    [ana, bia].forEach((u, i) => tables.flameMember.push({ id: `fe-${i + 1}`, pairId: 'espera', userId: u.id, activeUserId: u.id, status: 'active', seat: i + 1, fromDay: null, base: 0, record: 0, joinedAt: at(12), createdAt: at(12) }));
+    await flame.state(ana, at(14, hour));
+    expect([hour, notifyUsers.mock.calls.map((c) => c[1].push)]).toEqual([hour, [push]]);
+  }
 });
 
 test('o primeiro dia do grupo não gasta folga de ninguém', async () => {
@@ -457,16 +482,14 @@ test('o primeiro dia do grupo não gasta folga de ninguém', async () => {
   expect((await pairOf(bia, 16)).graceLeft).toBe(true);
 });
 
-test('sair antes de a chama começar não custa nada; com uma pessoa só, o grupo desfaz-se e os convites ficam', async () => {
+test('encerrar no próprio dia: quem ficou já pode chamar outra pessoa; quem saiu, amanhã', async () => {
   const b = await flame.invite(ana, 'bia', at(14));
-  await flame.invite(ana, 'caio', at(14));
   await flame.accept(bia, b.id, at(14));
   const { id } = await pairOf(bia, 14);
-  expect(await flame.end(bia, id, at(14))).toEqual({ record: 0, cooldown: false, left: true });
-  const s = await flame.state(ana, at(14));
-  expect(s.pair).toBe(null);
-  expect(s.waiting.map((w) => w.to.id)).toEqual(['caio']);
-  await expect(flame.invite(bia, 'leo', at(14))).resolves.toHaveProperty('id');
+  expect(await flame.end(bia, id, at(14))).toEqual({ record: 0, cooldown: true });
+  expect((await flame.state(ana, at(14))).pair).toBe(null);
+  await expect(flame.invite(ana, 'caio', at(14))).resolves.toHaveProperty('id');
+  await expect(flame.invite(bia, 'leo', at(14))).rejects.toThrow('Amanhã já pode');
 });
 
 test('grupo de 4 com um lugar vago continua, e quem ocupa o lugar conta amanhã', async () => {
@@ -525,7 +548,7 @@ test('três convites de uma vez: o primeiro abre o grupo, os outros passam para 
   await flame.decline(leo, l.id);
   const p = await pairOf(ana, 14);
   expect(p.people.map((x) => x.id)).toEqual(['ana', 'caio', 'bia']);
-  expect(p).toMatchObject({ forming: true, invited: [], seatsLeft: 1 });
+  expect(p).toMatchObject({ forming: false, invited: [], seatsLeft: 1 });
 });
 
 test('bloqueio com qualquer pessoa do grupo impede a entrada; convite só para quem é da comunidade', async () => {

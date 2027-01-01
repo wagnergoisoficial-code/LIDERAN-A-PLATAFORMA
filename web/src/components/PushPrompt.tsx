@@ -19,13 +19,13 @@ const IosSteps: React.FC = () => (
   <ol className="push-steps">
     <li>{trx('Toque em {0} {1} no navegador', <strong>{tr('Compartilhar')}</strong>, <span className="push-share" aria-hidden="true"><ShareGlyph /></span>)}</li>
     <li>{trx('Escolha {0}', <strong>{tr('Adicionar à Tela de Início')}</strong>)}</li>
-    <li>{trx('Abra a Fourux pelo ícone e toque em {0}', <strong>{tr('Ativar')}</strong>)}</li>
+    <li>{trx('Abra a Fourux pelo ícone e toque em {0}', <strong>{tr('Ligar')}</strong>)}</li>
   </ol>
 );
 
 /**
  * Se dá para oferecer as notificações agora: 'ios' ensina a pôr a Fourux na tela de início (sem isso o iPhone
- * não recebe nada), 'ask' mostra o botão "Ativar". Com a permissão dada, guarda o aparelho em silêncio.
+ * não recebe nada), 'ask' mostra o botão "Ligar". Com a permissão dada, guarda o aparelho em silêncio.
  * "Agora não" vale por 3 dias, no cartão e na pergunta depois de publicar.
  */
 const usePushOffer = () => {
@@ -69,34 +69,23 @@ const usePushOffer = () => {
   return { mode, busy, later, enable };
 };
 
-/** Cartão do feed para as notificações no celular. */
+/** Uma linha no topo do feed, para quem ainda não ligou os avisos do celular. No iPhone, abre o passo a passo. */
 const PushPrompt: React.FC = () => {
   const { mode, busy, later, enable } = usePushOffer();
+  const [steps, setSteps] = useState(false);
   if (mode !== 'ios' && mode !== 'ask') return null;
 
   return (
-    <section className="card push-card" aria-labelledby="push-title">
-      <span className="push-icon" aria-hidden="true"><Icon name="bell" size={22} /></span>
-      <div className="push-body">
-        {mode === 'ios' ? (
-          <>
-            <h2 id="push-title">{tr('Receba os avisos no iPhone')}</h2>
-            <IosSteps />
-            <div className="push-actions">
-              <button type="button" className="link-btn" onClick={later}>{tr('Agora não')}</button>
-            </div>
-          </>
-        ) : (
-          <>
-            <h2 id="push-title">{tr('Ative as notificações')}</h2>
-            <p>{tr('Saiba na hora quando um amigo comentar, quando a liderança postar e quando chegar mensagem no seu PV.')}</p>
-            <div className="push-actions">
-              <button type="button" className="uk-button uk-button-primary" disabled={busy} onClick={enable}>{busy ? tr('Ativando…') : tr('Ativar')}</button>
-              <button type="button" className="link-btn" onClick={later}>{tr('Agora não')}</button>
-            </div>
-          </>
-        )}
-      </div>
+    <section className="push-bar" aria-label={tr('Avisos no celular')}>
+      <span className="push-bar-icon" aria-hidden="true"><Icon name="bell" size={20} /></span>
+      <span className="push-bar-text">{tr('Saiba na hora quando falarem com você')}</span>
+      <button type="button" className="push-bar-btn" disabled={busy} onClick={() => (mode === 'ios' ? setSteps(true) : void enable())}>{busy ? tr('Ligando…') : tr('Ligar')}</button>
+      <button type="button" className="push-bar-close" aria-label={tr('Agora não')} onClick={later}><Icon name="close" size={18} /></button>
+      {steps && (
+        <Modal title={tr('Receba os avisos no iPhone')} onClose={() => setSteps(false)} width={420}>
+          <IosSteps />
+        </Modal>
+      )}
     </section>
   );
 };
@@ -111,7 +100,7 @@ export const PushAfterPost: React.FC<{ onClose: () => void }> = ({ onClose }) =>
     <Modal title={tr('Quer saber quando comentarem?')} onClose={later} width={420} footer={(
       <>
         <button type="button" className="uk-button uk-button-default" onClick={later}>{tr('Agora não')}</button>
-        {mode === 'ask' && <button type="button" className="uk-button uk-button-primary" disabled={busy} onClick={enable}>{busy ? tr('Ativando…') : tr('Ativar')}</button>}
+        {mode === 'ask' && <button type="button" className="uk-button uk-button-primary" disabled={busy} onClick={enable}>{busy ? tr('Ligando…') : tr('Ligar')}</button>}
       </>
     )}>
       <p className="push-after-text">{tr('O celular avisa quando um amigo comentar ou orar por você. Só das 8h às 21h.')}</p>

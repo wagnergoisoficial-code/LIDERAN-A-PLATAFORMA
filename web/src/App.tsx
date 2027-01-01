@@ -482,17 +482,14 @@ const AccountMenu: React.FC = () => {
 };
 
 /* ─── Cabeçalho ─────────────────────────────────────────────── */
-/* ─── Quadradinhos do cabeçalho (telemóvel): igual ao computador ─── */
-// Quem tem painel vai direto para os cartões do painel; quem não tem vai para a Comunidade.
-// A Agenda e os Membros continuam na Comunidade (abas) e a Secretaria tem os seus próprios (cadastro e calendário).
+/* ─── Quadradinhos do cabeçalho (telemóvel): o painel, só para quem tem um ─── */
+// A Comunidade (com a Agenda e os Membros) está no ☰, com nome: quatro ícones sem nome confundiam e ficavam apertados.
 const AppsButton: React.FC = () => {
   const { user } = useAuth();
   const location = useLocation();
-  const panel = hasPanel(user);
-  const label = panel ? panelLabel(user) : tr('Comunidade');
-  const active = panel ? isPanelPath(location.pathname) : isCommunityPath(location.pathname);
+  if (!hasPanel(user)) return null;
   return (
-    <Link to={panel ? '/painel' : '/comunidade'} className={`icon-btn hide-wide${active ? ' is-active' : ''}`} aria-label={label} title={label}>
+    <Link to="/painel" className={`icon-btn hide-wide${isPanelPath(location.pathname) ? ' is-active' : ''}`} aria-label={panelLabel(user)} title={panelLabel(user)}>
       <Icon name="dashboard" />
     </Link>
   );
@@ -549,7 +546,7 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
             </Link>
           )}
           {!guardian && <AppsButton />}
-          {/* "⋯ Mais": o que for novo entra aqui, em vez de lotar o feed */}
+          {/* ☰: tudo o que há na Fourux, com nome. O que for novo entra aqui, em vez de lotar o feed */}
           {!guardian && <MoreButton />}
           <Notifications />
           <AccountMenu />

@@ -13,17 +13,14 @@ import Scoreboard, { announcePoints } from '../components/Scoreboard';
 import { rankSegment, pickTop, scoreOf, RankInfo } from '../lib/feedRank';
 import { useFeedViews, markDevotionalOpened } from '../lib/feedViews';
 import { weave, FeedSlot } from '../lib/feedSlots';
-import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
-import MyDayCards from '../components/MyDayCards';
-import ContinueCard from '../components/ContinueCard';
+import { LiveCodeCard } from '../components/Engage';
+import Today from '../components/Today';
 import PushPrompt from '../components/PushPrompt';
 import { LanguageQuestion } from '../components/Language';
-import { FlameCard } from '../components/Flame';
 import { TreeFeedCard } from '../components/Tree';
 import StoriesBar from '../components/Stories';
 import { RadioStrip } from '../components/Radio';
 import VideoStrip from '../components/VideoStrip';
-import ChallengeCard from '../components/Challenge';
 import ChampionCard from '../components/Champion';
 import VerseCard from '../components/VerseCard';
 import Avatar from '../components/Avatar';
@@ -263,7 +260,6 @@ const Feed = () => {
   const [posts, setPosts] = useState<Post[]>(restored?.posts || []);
   const [nextCursor, setNextCursor] = useState<string | null>(restored?.nextCursor ?? null);
   const [extras, setExtras] = useState<Extras>(restored?.extras || EMPTY_EXTRAS);
-  const [devotionalsReady, setDevotionalsReady] = useState(false);
   const [members, setMembers] = useState<Member[]>(restored?.members || []);
   const [active, setActive] = useState<MemberStat[]>([]);
   const [loading, setLoading] = useState(!restored);
@@ -330,7 +326,7 @@ const Feed = () => {
     const patch = (change: Partial<Extras>) => setExtras(prev => ({ ...prev, ...change }));
     await Promise.allSettled([
       want('prayer') && api.getPrayerRequests().then(res => patch({ prayers: res.data || [] })),
-      want('devotional') && api.getDevotionals().then(res => { patch({ devotionals: (res.data || []).filter((d: Devotional) => d.isActive) }); setDevotionalsReady(true); }),
+      want('devotional') && api.getDevotionals().then(res => patch({ devotionals: (res.data || []).filter((d: Devotional) => d.isActive) })),
       want('video') && api.getVideos().then(res => patch({ videos: res.data?.videos || [], waiting: res.data?.waiting || [] })),
       want('poll') && api.getPolls().then(res => patch({ polls: res.data || [] })),
       want('event') && api.getEvents().then(res => patch({ events: res.data || [] })),
@@ -918,18 +914,9 @@ const Feed = () => {
       </React.Fragment>
     ) },
     { after: 4, card: (
-      <React.Fragment key="card:flame">
-        {/* Chama Viva: a dupla ou o grupo do dia */}
-        {youth && <FlameCard />}
+      <React.Fragment key="card:tree">
         {/* Árvore da Mocidade: "Você trouxe…?" ou "Quem te trouxe?" (some depois de respondido) */}
         {youth && <TreeFeedCard />}
-        {/* Notificações no celular (no iPhone, o passo a passo da tela de início) */}
-        {user.role !== 'admin' && <PushPrompt />}
-      </React.Fragment>
-    ) },
-    { after: 6, card: (
-      <React.Fragment key="card:question">
-        <DailyQuestionCard />
         {/* Rádio Fourux: "Ouvir agora" (só aparece com o link da rádio posto pela administração) */}
         <RadioStrip />
       </React.Fragment>
@@ -956,17 +943,14 @@ const Feed = () => {
       <h1 className="visually-hidden">{tr('Feed')}</h1>
 
       <div className="feed-main" ref={feedRef}>
-        {/* Topo: stories, a campeã do mês que acabou (só nos 3 primeiros dias do mês), o Desafio do dia (o que fazer agora),
-            continue de onde parou, a barra do "Meu dia" e, logo a seguir, o conteúdo das pessoas. Placar, versículo e os outros cartões entram no meio das publicações (ver "cards", acima).
-            O caixa, a meta e o "Doar" ficam na Comunidade. */}
+        {/* Topo: stories, a campeã do mês que acabou (só nos 3 primeiros dias do mês) e "Hoje" (Chama Viva, Desafio do dia,
+            pergunta, Bíblia, Quiz e devocional: tudo o que se faz todo dia, a um toque). Depois, as pessoas. Placar,
+            versículo e os outros cartões entram no meio das publicações (ver "cards", acima). O resto está no ☰. */}
         {youth && <StoriesBar />}
         {youth && <ChampionCard />}
-        {youth && <ChallengeCard />}
-        <ContinueCard userId={user.id} devotionals={extras.devotionals} seen={seen} onOpened={openedDevotional} onAmen={handleLikeDevotional} />
-        {youth && (
-          <MyDayCards userId={user.id} devotionals={extras.devotionals} devotionalsReady={devotionalsReady} loading={loading} seen={seen}
-            onOpened={openedDevotional} onAmen={handleLikeDevotional} />
-        )}
+        <Today userId={user.id} youth={youth} devotionals={extras.devotionals} seen={seen} onOpened={openedDevotional} onAmen={handleLikeDevotional} />
+        {/* Avisos no celular: uma linha, até a pessoa ligar */}
+        {user.role !== 'admin' && <PushPrompt />}
 
         {/* Vídeos mais novos lado a lado: nenhum some no meio das publicações */}
         <VideoStrip videos={extras.videos} />

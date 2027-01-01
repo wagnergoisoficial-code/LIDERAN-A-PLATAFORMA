@@ -1,7 +1,7 @@
-// Chama Viva: sequência de dias em grupo de 4 (e as duplas que já existiam).
-// - Grupo novo: 4 jovens da mesma comunidade (convite + aceite). A chama começa no dia em que o quarto entra;
-//   até lá o grupo está a montar-se (status forming). Uma chama por pessoa.
-// - As duplas de antes dos grupos continuam como eram e podem chamar mais dois.
+// Chama Viva: sequência de dias com um amigo, e cabem até 4.
+// - A chama começa no dia em que o primeiro amigo aceita (convite + aceite, só da mesma comunidade). Depois dá para
+//   chamar mais dois. Uma chama por pessoa. Entre 29/12/2026 e 01/01/2027 só começava com o quarto: os grupos que
+//   ficaram à espera (status forming) começam quando alguém deles abre a Fourux.
 // - Se alguém sai, a chama continua com quem fica, e o lugar abre para outra pessoa.
 // - Missão do dia (1 minuto): o versículo do dia (ler ou ouvir) + a pergunta do dia (a que já existe).
 // - Todos fizeram no mesmo dia: a chama sobe 1 (e pontos no campeonato para cada um).
@@ -33,6 +33,11 @@ const REMINDER_HOUR = 20;
 // Marcos: selo no perfil dos dois e pontos extras
 const MILESTONES = [7, 21, 40, 100];
 const GROUP_SIZE = 4;
+// Com quantos a chama começa
+const START_SIZE = 2;
+// O celular só toca a estas horas quando ninguém chamou ninguém (a chama que começa sozinha): há menores no grupo
+const RING_FROM = 8;
+const RING_TO = 21;
 // Rostos no cartão do versículo do dia
 const VERSE_FACES = 5;
 // Com lugar ocupado: a chama a correr ou o grupo ainda a montar-se
@@ -452,6 +457,8 @@ const state = async (user, now = new Date()) => {
   const churchId = requireChurch(user);
   const today = dayOf(now);
   let pair = await activePairOf(user.id);
+  // Ficou à espera do quarto, quando a chama pedia 4 para começar: começa agora
+  if (pair?.status === 'forming' && await startIfReady(pair.id, now)) pair = await activePairOf(user.id);
   if (pair) pair = await evaluate(pair, today);
   const [toPair, toGroup, sent, cooldown, mission] = await Promise.all([
     prisma().flamePair.findMany({ where: { churchId, status: 'pending', inviteeId: user.id }, include: { inviter: { select: PERSON } }, orderBy: { createdAt: 'desc' } }),
@@ -540,7 +547,7 @@ const invite = async (user, toUserId, now = new Date()) => {
   await notifyUser(other.id, perLang(() => ({
     type: 'flame',
     title: tr('🔥 {0} te chamou para a Chama Viva', user.name),
-    body: tr('Aceite para entrar no grupo. A chama começa quando forem {0}.', GROUP_SIZE),
+    body: tr('Aceite e a chama de vocês começa hoje. É 1 minuto por dia.'),
     linkId: pair.id,
     linkType: 'flame',
     push: true,
@@ -573,25 +580,29 @@ const assertFree = async (user, today) => {
   if (await inCooldown(user.id, today)) throw new ValidationError(tr('Você saiu de uma chama hoje. Amanhã já pode aceitar.'));
 };
 
-// O quarto entrou: a chama começa hoje. Só uma vez, mesmo com dois a entrar ao mesmo tempo.
-const startIfComplete = async (pairId, now) => {
+// Já são os que bastam: a chama começa hoje. Só uma vez, mesmo com dois a entrar ao mesmo tempo.
+// notice: falso quando quem chama já avisa (o primeiro amigo aceitou).
+const startIfReady = async (pairId, now, { notice = true } = {}) => {
   const today = dayOf(now);
   const pair = await prisma().flamePair.findUnique({ where: { id: pairId }, include: WITH_MEMBERS });
-  if (pair.status !== 'forming' || pair.members.length < GROUP_SIZE) return false;
+  if (pair.status !== 'forming' || pair.members.length < START_SIZE) return false;
   const start = { status: 'active', runStart: today, evaluatedUntil: addDays(today, -1), acceptedAt: now, count: 0 };
   const { count } = await prisma().flamePair.updateMany({ where: { id: pairId, status: 'forming' }, data: start });
   if (!count) return true;
   await prisma().flameMember.updateMany({ where: { pairId, status: 'active' }, data: { fromDay: today, base: 0 } });
   const started = { ...pair, ...start, members: pair.members.map((m) => ({ ...m, fromDay: today, base: 0 })) };
-  await notifyUsers(idsOf(pair.members), perLang(() => ({
-    type: 'flame',
-    title: tr('🔥 Grupo completo! A chama de vocês começa hoje'),
-    body: tr('Façam todos a missão de hoje (1 minuto).'),
-    linkId: pairId,
-    linkType: 'flame',
-    push: true,
-  })));
-  // Os quatro já tinham feito a missão de hoje
+  if (notice) {
+    const { hour } = clockOf(now);
+    await notifyUsers(idsOf(pair.members), perLang(() => ({
+      type: 'flame',
+      title: tr('🔥 A chama de vocês começa hoje'),
+      body: tr('Façam todos a missão de hoje (1 minuto).'),
+      linkId: pairId,
+      linkType: 'flame',
+      push: hour >= RING_FROM && hour < RING_TO,
+    })));
+  }
+  // Todos já tinham feito a missão de hoje
   if (isLit(started, await doneSet(idsOf(started.members), today), today)) await lightDay(started, today, now, null);
   return true;
 };
@@ -633,14 +644,12 @@ const joinGroup = async (user, row, now) => {
     }
   }
   await closeInvites([user.id]);
-  if (pair.status === 'forming' && await startIfComplete(pair.id, now)) return { id: pair.id, started: true };
+  if (pair.status === 'forming' && await startIfReady(pair.id, now)) return { id: pair.id, started: true };
   const people = pair.members.length + 1;
   await notifyUsers(idsOf(pair.members), perLang(() => ({
     type: 'flame',
     title: tr('🔥 {0} entrou no grupo de vocês', user.name),
-    body: pair.status !== 'forming'
-      ? tr('Agora são {0} pessoas. A chama sobe quando todos fizerem a missão.', people)
-      : people === GROUP_SIZE - 1 ? tr('Falta 1 pessoa para a chama começar.') : tr('Faltam {0} pessoas para a chama começar.', GROUP_SIZE - people),
+    body: tr('Agora são {0} pessoas. A chama sobe quando todos fizerem a missão.', people),
     linkId: pair.id,
     linkType: 'flame',
     push: true,
@@ -660,7 +669,7 @@ const accept = async (user, id, now = new Date()) => {
     await prisma().flamePair.update({ where: { id: pair.id }, data: { status: 'canceled' } });
     throw new ValidationError(tr('{0} já está em outra chama', firstName(pair.inviter.name)));
   }
-  // O primeiro a aceitar abre o grupo; a chama só começa com 4
+  // O primeiro a aceitar acende a chama, e ela começa hoje
   const member = (userId, seat) => prisma().flameMember.create({
     data: { pairId: pair.id, userId, status: 'active', seat, activeUserId: userId, joinedAt: now },
   });
@@ -681,15 +690,16 @@ const accept = async (user, id, now = new Date()) => {
   for (const other of more.slice(0, GROUP_SIZE - 2)) {
     await prisma().flameMember.create({ data: { id: other.id, pairId: pair.id, userId: other.inviteeId, status: 'invited', invitedById: pair.inviterId } });
   }
+  await startIfReady(pair.id, now, { notice: false });
   await notifyUser(pair.inviterId, perLang(() => ({
     type: 'flame',
-    title: tr('🔥 {0} entrou no grupo de vocês', user.name),
-    body: tr('Faltam {0} pessoas para a chama começar.', GROUP_SIZE - 2),
+    title: tr('🔥 {0} aceitou! A chama começa hoje', firstName(user.name)),
+    body: tr('Façam a missão de hoje (1 minuto). Cabem até {0} na chama.', GROUP_SIZE),
     linkId: pair.id,
     linkType: 'flame',
     push: true,
   })));
-  return { id: pair.id };
+  return { id: pair.id, started: true };
 };
 
 const decline = async (user, id) => {
@@ -909,7 +919,7 @@ const candidates = async (user) => {
   const churchId = requireChurch(user);
   const mine = await activePairOf(user.id);
   const [members, pairs, sent] = await Promise.all([
-    prisma().user.findMany({ where: { churchId, status: 'active', role: { notIn: ['guardian', 'admin'] }, id: { not: user.id } }, select: PERSON, orderBy: { name: 'asc' } }),
+    prisma().user.findMany({ where: { churchId, status: 'active', role: { notIn: ['guardian', 'admin'] }, id: { not: user.id } }, select: { ...PERSON, lastActiveAt: true }, orderBy: { name: 'asc' } }),
     prisma().flamePair.findMany({ where: { churchId, status: { in: LIVE } }, include: WITH_MEMBERS }),
     mine
       ? prisma().flameMember.findMany({ where: { pairId: mine.id, status: 'invited' }, select: { userId: true } })
@@ -917,11 +927,14 @@ const candidates = async (user) => {
   ]);
   const taken = new Set(pairs.flatMap((p) => [p.inviterId, p.inviteeId, ...idsOf(p.members)]));
   const invited = new Set(sent.map((s) => s.userId || s.inviteeId));
-  return members.map((m) => ({
+  // Primeiro quem dá para chamar e entrou há menos tempo: o convite para quem sumiu fica sem resposta
+  const seen = new Map(members.map((m) => [m.id, m.lastActiveAt ? new Date(m.lastActiveAt).getTime() : 0]));
+  const free = (m) => m.available && !m.note;
+  return members.map(({ lastActiveAt, ...m }) => ({
     ...m,
     available: !taken.has(m.id),
     note: taken.has(m.id) ? tr('Já está numa chama') : invited.has(m.id) ? tr('Convite enviado') : null,
-  }));
+  })).sort((a, b) => Number(free(b)) - Number(free(a)) || seen.get(b.id) - seen.get(a.id));
 };
 
 /** As maiores chamas da comunidade, de duplas e de grupos. */

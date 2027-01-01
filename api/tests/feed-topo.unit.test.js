@@ -1,11 +1,11 @@
-// O topo do feed: conteúdo primeiro, cartões no meio dele, barra do "Meu dia" e "Continue de onde parou"
+// O topo do feed: "Hoje" (Chama Viva, Desafio do dia e os botões do dia), depois as pessoas, com os outros cartões no meio delas; e o ☰, com tudo
 const fs = require('fs');
 const path = require('path');
 const ts = require('typescript');
 
 const web = (file) => fs.readFileSync(path.join(__dirname, '../../web/src', file), 'utf8');
 const loadTs = (file, stubs = {}) => {
-  const { outputText } = ts.transpileModule(web(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019 } });
+  const { outputText } = ts.transpileModule(web(file), { fileName: file, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019, jsx: ts.JsxEmit.React } });
   const mod = { exports: {} };
   new Function('module', 'exports', 'require', outputText)(mod, mod.exports, (name) => stubs[name] ?? require(name));
   return mod.exports;
@@ -29,42 +29,94 @@ describe('cartões no meio das publicações', () => {
   });
 });
 
-describe('barra do Meu dia', () => {
+describe('os botões de "Hoje"', () => {
   const opened = new Set();
-  const { dayTasks, unreadDevotional, readDevotional, devotionalOfToday } = loadTs('lib/myDay.ts', {
+  const { dayTasks, unreadDevotional, readDevotional } = loadTs('lib/myDay.ts', {
     './feedViews': { devotionalOpened: (id, seen) => opened.has(id) || !!seen?.has(`devotional_open:${id}`) },
   });
   beforeEach(() => opened.clear());
-  const flame = (done, pair = { forming: false, people: [{ counts: true }] }) => ({ mission: { done }, pair });
-  const question = (myAnswer) => ({ options: ['a', 'b'], myAnswer });
+  const question = (myAnswer, options = ['a', 'b']) => ({ options, myAnswer });
   const marks = (tasks) => tasks.map((t) => `${t.kind}${t.done ? ' ✓' : ' ○'}`);
   const now = new Date().toISOString();
   const old = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
+  const nobody = new Set();
 
-  test('conta só o que existe para a pessoa hoje', () => {
-    expect(marks(dayTasks(flame(true), question(1), { id: 'd' }, null))).toEqual(['flame ✓', 'question ✓', 'devotional ○']);
-    expect(marks(dayTasks(flame(false, null), question(null), undefined, undefined))).toEqual(['question ○']);
-    expect(dayTasks(flame(false, null), null, undefined, undefined)).toEqual([]);
+  test('sempre na mesma ordem; o feito é o que já deu pontos hoje', () => {
+    expect(marks(dayTasks(question(null), undefined, undefined, nobody))).toEqual(['question ○', 'bible ○', 'quiz ○']);
+    expect(marks(dayTasks(question(1), undefined, undefined, new Set(['biblia', 'quiz', 'curtida'])))).toEqual(['question ✓', 'bible ✓', 'quiz ✓']);
   });
-  test('grupo por completar, ou quem entrou hoje, não deve a missão', () => {
-    expect(dayTasks(flame(false, { forming: true, people: [{}] }), null)).toEqual([]);
-    expect(dayTasks(flame(false, { forming: false, people: [{ counts: false }] }), null)).toEqual([]);
+  test('enquanto a pergunta não chega, o lugar dela fica guardado; sem pergunta hoje, sai', () => {
+    expect(marks(dayTasks(undefined, undefined, undefined, nobody))).toEqual(['question ○', 'bible ○', 'quiz ○']);
+    for (const none of [null, question(null, [])]) expect(marks(dayTasks(none, undefined, undefined, nobody))).toEqual(['bible ○', 'quiz ○']);
   });
-  test('devocional: falta até abrir; depois conta como feito', () => {
+  test('devocional: só entra quando há um; falta até abrir, e depois conta como feito', () => {
     const list = [{ id: 'meu', createdAt: now, user: { id: 'eu' } }, { id: 'hoje', createdAt: now, user: { id: 'lider' } }];
-    expect(unreadDevotional(list, 'eu', null)).toBeUndefined();
+    const today = (seen) => { const unread = unreadDevotional(list, 'eu', seen); return marks(dayTasks(null, unread, unread || readDevotional(list, 'eu', seen), nobody)); };
+    expect(today(null)).toEqual(['bible ○', 'quiz ○']);
     expect(unreadDevotional(list, 'eu', new Set()).id).toBe('hoje');
-    expect(readDevotional(list, 'eu', new Set())).toBeUndefined();
+    expect(today(new Set())).toEqual(['bible ○', 'quiz ○', 'devotional ○']);
     opened.add('hoje');
-    expect(unreadDevotional(list, 'eu', new Set())).toBeUndefined();
-    expect(marks(dayTasks(null, null, undefined, readDevotional(list, 'eu', new Set())))).toEqual(['devotional ✓']);
+    expect(today(new Set())).toEqual(['bible ○', 'quiz ○', 'devotional ✓']);
+    // Lido há dias: não volta hoje
+    opened.clear();
+    expect(readDevotional([{ id: 'velho', createdAt: old, user: { id: 'lider' } }], 'eu', new Set(['devotional_open:velho']))).toBeUndefined();
   });
-  test('"Continue de onde parou" só traz o devocional publicado hoje', () => {
-    const list = [{ id: 'velho', createdAt: old, user: { id: 'lider' } }];
-    expect(devotionalOfToday(list, 'eu', new Set())).toBeUndefined();
-    expect(unreadDevotional(list, 'eu', new Set()).id).toBe('velho');
-    // Lido há dias: não enche a contagem de hoje
-    expect(readDevotional(list, 'eu', new Set(['devotional_open:velho']))).toBeUndefined();
+});
+
+describe('a Chama Viva no topo: uma frase e um botão só', () => {
+  const t = (text, ...args) => args.reduce((s, a, i) => s.replace(`{${i}}`, a), text);
+  const react = { createContext: () => ({}), useState: () => [], useEffect: () => {}, useRef: () => ({}), useCallback: (f) => f };
+  const { tileOf } = loadTs('components/Flame.tsx', {
+    react: { default: react, ...react }, 'react-router-dom': {}, uikit: {}, '../services/api': {}, './Scoreboard': {}, './Engage': {}, './Avatar': {}, './Icon': {}, './Modal': {},
+    '../lib/i18n': { tr: t, trx: t, LOCALE: 'pt-BR' },
+  });
+  const me = (extra) => ({ id: 'eu', name: 'Eu de Teste', counts: true, done: false, ...extra });
+  const friend = (name, extra) => ({ id: name, name: `${name} de Teste`, counts: true, done: false, ...extra });
+  const state = (extra = {}) => ({ pair: null, invites: [], waiting: [], cooldown: false, groupSize: 4, mission: { done: false }, ...extra });
+  const withPair = (people, done = false, extra = {}) => state({ mission: { done }, pair: { people, count: 5, record: 7, out: null, nudgesLeft: 2, ...extra } });
+  const says = (s) => { const { line, label, act } = tileOf(s); return [line, label, act]; };
+
+  test('quem não tem chama: chamar um amigo, aceitar o convite ou esperar', () => {
+    expect(says(state())).toEqual(['1 minuto por dia, com um amigo', 'Chamar amigo', 'invite']);
+    expect(says(state({ invites: [{ id: '1', from: friend('Bruna') }], waiting: [{ to: friend('Ana') }] }))).toEqual(['Bruna te chamou!', 'Aceitar', 'accept']);
+    expect(says(state({ waiting: [{ to: friend('Ana') }] }))).toEqual(['Esperando Ana', 'Chamar mais', 'invite']);
+    expect(says(state({ waiting: ['Ana', 'Bia', 'Caio'].map((n) => ({ to: friend(n) })) }))).toEqual(['Esperando Ana, Bia e Caio', 'Ver a chama', 'open']);
+    expect(says(state({ cooldown: true }))).toEqual(['Amanhã você já pode entrar em outra', 'Ver a chama', 'open']);
+  });
+  test('falta a minha missão: o botão abre a missão de 1 minuto', () => {
+    expect(says(withPair([me(), friend('Tiago', { done: true })]))).toEqual(['Tiago já fez. Falta você!', 'Fazer · 1 min', 'mission']);
+    expect(says(withPair([me(), friend('Tiago')]))).toEqual(['Falta a sua missão de hoje', 'Fazer · 1 min', 'mission']);
+  });
+  test('já fiz: chamar quem falta, enquanto houver chamadas; todos fizeram, acesa', () => {
+    const mine = me({ done: true });
+    expect(says(withPair([mine, friend('Helena')], true))).toEqual(['Falta Helena', 'Chamar', 'nudge']);
+    expect(says(withPair([mine, friend('Ana'), friend('Bia'), friend('Caio', { done: true })], true))).toEqual(['Faltam Ana e Bia', 'Chamar', 'nudge']);
+    expect(says(withPair([mine, friend('Helena')], true, { nudgesLeft: 0 }))).toEqual(['Falta Helena', 'Ver a chama', 'open']);
+    expect(says(withPair([mine, friend('Helena', { done: true })], true))).toEqual(['Acesa hoje!', 'Ver a chama', 'open']);
+  });
+  test('apagada: reacender, sem culpar ninguém; quem entrou hoje só conta amanhã', () => {
+    expect(says(withPair([me(), friend('Júlia')], false, { out: { day: '2026-12-30', count: 7 } }))).toEqual(['Apagou. Recorde: 7', 'Reacender', 'relight']);
+    expect(says(withPair([me({ counts: false }), friend('Ana'), friend('Bia')]))).toEqual(['A sua missão conta a partir de amanhã', 'Ver a chama', 'open']);
+  });
+});
+
+describe('☰ "Tudo na Fourux" e "Meu dia": nenhum botão leva a uma página que não existe', () => {
+  const routes = new Set([...web('App.tsx').matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]));
+  test('o ☰ tem tudo, com nome', () => {
+    const more = web('components/MoreButton.tsx');
+    for (const name of ['Chama Viva', 'Placar', 'Meu dia', 'Comunidade', 'Agenda', 'Vídeos', 'Rádio', 'Ideias', 'Minha árvore', 'Palavra profética', 'Precisa conversar?', 'Doar']) expect(more).toContain(`label: tr('${name}')`);
+    const places = [...more.matchAll(/go\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(places.length).toBeGreaterThanOrEqual(9);
+    // As páginas do painel estão escritas sem o "/painel/" da frente
+    for (const to of places) expect([to, routes.has(to.replace('/painel/', ''))]).toEqual([to, true]);
+  });
+  test('"Meu dia": o que ainda falta hoje leva direto ao lugar', () => {
+    const page = web('pages/MyDay.tsx');
+    const where = new Function(`return ${page.match(/const WHERE[^=]*= (\{[^}]*\})/)[1]}`)();
+    // A missão do dia é a soma de outras, e publicar abre a janela
+    const daily = require('../src/modules/points/day.service').DAILY.map((d) => d.key).filter((k) => !['missao', 'publicacao'].includes(k));
+    for (const key of daily) expect([key, routes.has(where[key])]).toEqual([key, true]);
+    expect(page).toContain("i.key === 'publicacao' ? () => openComposer()");
   });
 });
 
@@ -109,11 +161,18 @@ describe('o que aparece primeiro', () => {
   const feed = web('pages/Feed.tsx');
   const top = feed.slice(feed.indexOf('<div className="feed-main"'));
 
-  test('stories, Desafio do dia, "Continue de onde parou" e "Meu dia", nesta ordem, e um desafio só na página', () => {
-    const order = ['<StoriesBar />', '<ChallengeCard />', '<ContinueCard ', '<MyDayCards ', '<VideoStrip '].map((tag) => top.indexOf(tag));
+  test('stories, a campeã (no começo do mês), "Hoje", os avisos do celular e os vídeos, nesta ordem', () => {
+    const order = ['<StoriesBar />', '<ChampionCard />', '<Today ', '<PushPrompt />', '<VideoStrip '].map((tag) => top.indexOf(tag));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(feed.split('<ChallengeCard />')).toHaveLength(2);
+  });
+  test('a Chama Viva e o desafio abrem "Hoje", lado a lado, e não se repetem no meio do feed', () => {
+    const today = web('components/Today.tsx');
+    const [flame, challenge, row] = ['<FlameTile />', '<ChallengeCard />', 'className="today-row"'].map((tag) => today.indexOf(tag));
+    expect(flame).toBeGreaterThan(0);
+    expect(challenge).toBeGreaterThan(flame);
+    expect(row).toBeGreaterThan(challenge);
+    expect(feed).not.toMatch(/<FlameTile|<ChallengeCard|<DailyQuestionCard/);
   });
   test('caixa, meta e "Doar" ficam na Comunidade e o "Mais" tem um atalho; no feed e no cabeçalho, nada de valores', () => {
     const community = web('pages/Community.tsx');

@@ -7,8 +7,8 @@ import Icon from './Icon';
 import { announcePoints } from './Scoreboard';
 import { tr, trx } from '../lib/i18n';
 
-// Desafio do dia: o primeiro cartão do feed, logo depois dos stories. Sai às 6h e vale até as 21h.
-// Aberto, mostra o título e um botão só; o toque abre o resto. Antes das 6h, cumprido ou encerrado, é uma linha fina.
+// Desafio do dia: meio cartão no topo do feed, ao lado da Chama Viva. Sai às 6h e vale até as 21h.
+// Mostra o título e um botão só; o toque abre o resto, na largura toda.
 interface Challenge {
   day: string; phase: 'cedo' | 'aberto' | 'encerrado'; opensAt: string; closesAt: string; points: number;
   id?: string; kind?: 'livre' | 'mensagem' | 'oracao' | 'biblia'; kindLabel?: string; title?: string; text?: string | null; minutes?: number | null;
@@ -31,13 +31,14 @@ const mmss = (ms: number) => {
 
 export const ChallengeCard: React.FC = () => {
   const navigate = useNavigate();
-  const [c, setC] = useState<Challenge | null>(null);
+  // undefined: ainda não chegou
+  const [c, setC] = useState<Challenge | null | undefined>(undefined);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [open, setOpen] = useState(false);
 
-  const load = useCallback(() => { api.getChallenge().then(res => setC(res.data || null)).catch(() => {}); }, []);
+  const load = useCallback(() => { api.getChallenge().then(res => setC(res.data || null)).catch(() => setC(prev => prev ?? null)); }, []);
   useEffect(() => {
     load();
     const onFocus = () => { if (document.visibilityState === 'visible') load(); };
@@ -57,6 +58,7 @@ export const ChallengeCard: React.FC = () => {
     if (edge && now >= new Date(edge).getTime()) load();
   }, [now, c, load]);
 
+  if (c === undefined) return <section className="half-card is-loading" aria-hidden="true" />;
   if (!c) return null;
 
   const run = async (fn: () => Promise<any>) => {
@@ -88,8 +90,9 @@ export const ChallengeCard: React.FC = () => {
   if (c.phase === 'cedo' || c.done || closed) {
     const state = c.done ? 'is-done' : closed ? 'is-closed' : 'is-waiting';
     return (
-      <section className={`card challenge-card is-line ${state}`} aria-label={tr('Desafio do dia')}>
-        <span className="challenge-badge"><Icon name={c.done ? 'check' : 'fire'} size={16} /> {tr('Desafio do dia')}</span>
+      <section className={`half-card challenge-card is-line ${state}`} aria-label={tr('Desafio do dia')}>
+        <span className="half-name">{tr('Desafio do dia')}</span>
+        <span className="challenge-state" aria-hidden="true"><Icon name={c.done ? 'check' : 'clock'} size={24} strokeWidth={2.5} /></span>
         <span className="challenge-line">
           {c.tried ? tr('Você tentou. Valeu! +{0}', c.triedPoints ?? 10)
             : c.done ? tr('Cumprido! +{0}', c.points)
@@ -97,7 +100,7 @@ export const ChallengeCard: React.FC = () => {
             : tr('Sai às 6h e vale {0} pontos', c.points)}
         </span>
         {c.done && !!c.streak && c.streak > 1 && (
-          <span className="challenge-streak">{trx('🔥 {0} dias seguidos{1}', c.streak, c.streak % 7 ? tr(' · faltam {0} para o bônus', 7 - (c.streak % 7)) : '')}</span>
+          <span className="challenge-streak">{tr('🔥 {0} dias seguidos', c.streak)}</span>
         )}
       </section>
     );
@@ -105,20 +108,31 @@ export const ChallengeCard: React.FC = () => {
 
   const prayLeft = c.kind === 'oracao' && c.startedAt ? (c.minutes || 10) * 60000 - (now - new Date(c.startedAt).getTime()) : null;
   // A oração já começou: o relógio aparece sem precisar de tocar
-  const expanded = open || praying || !c.canTake;
+  const expanded = open || praying;
+  if (!expanded) {
+    return (
+      <section className="half-card challenge-card" aria-labelledby="challenge-title">
+        <div className="half-main">
+          <span className="half-name">{tr('Desafio do dia')}</span>
+          <h2 id="challenge-title" className="challenge-title">{c.title}</h2>
+          {!!c.doneCount && <span className="challenge-count">{c.doneCount === 1 ? tr('1 jovem já fez') : tr('{0} jovens já fizeram', c.doneCount)}</span>}
+        </div>
+        <button type="button" className="half-btn" aria-expanded={false} onClick={() => setOpen(true)}>{c.canTake ? tr('Fazer · +{0}', c.points) : tr('Ver o desafio')}</button>
+      </section>
+    );
+  }
 
   return (
-    <section className="card challenge-card" aria-labelledby="challenge-title">
+    <section className="challenge-card is-open" aria-labelledby="challenge-title">
       <div className="challenge-top">
         <span className="challenge-badge"><Icon name="fire" size={16} /> {tr('Desafio do dia')}</span>
         <span className="challenge-points">+{c.points}</span>
+        {!praying && <button type="button" className="challenge-close" aria-label={tr('Fechar')} onClick={() => setOpen(false)}><Icon name="close" size={22} /></button>}
       </div>
       <h2 id="challenge-title" className="challenge-title">{c.title}</h2>
-      {expanded && c.text && <p className="challenge-text">{c.text}</p>}
+      {c.text && <p className="challenge-text">{c.text}</p>}
 
-      {!c.canTake ? null : !expanded ? (
-        <button type="button" className="challenge-btn is-start" aria-expanded={false} onClick={() => setOpen(true)}>{tr('Fazer o desafio')}</button>
-      ) : (
+      {c.canTake && (
         <>
           {c.kind === 'mensagem' && c.target && (
             <div className="challenge-target">
@@ -162,7 +176,7 @@ export const ChallengeCard: React.FC = () => {
       )}
 
       <p className="challenge-foot">
-        <span><Icon name="clock" size={14} /> {expanded ? trx('Termina às 21h · faltam {0}', left(c.closesAt, now)) : tr('Termina às 21h')}</span>
+        <span><Icon name="clock" size={14} /> {trx('Termina às 21h · faltam {0}', left(c.closesAt, now))}</span>
         {!!c.doneCount && <span>{c.doneCount} {c.doneCount === 1 ? tr('jovem já cumpriu') : tr('jovens já cumpriram')}</span>}
         {!!c.triedCount && <span>{c.triedCount} {c.triedCount === 1 ? tr('tentou') : tr('tentaram')}</span>}
       </p>

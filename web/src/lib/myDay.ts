@@ -1,9 +1,8 @@
 import { devotionalOpened } from './feedViews';
 
-// O que conta no "Meu dia" de hoje: só o que existe para esta pessoa (Chama Viva, pergunta do dia, devocional).
-export interface DayTask { kind: 'flame' | 'question' | 'devotional'; done: boolean }
+// Os botões de "Hoje", abaixo da Chama Viva e do Desafio do dia, e se cada um já foi feito.
+export interface DayTask { kind: 'question' | 'bible' | 'quiz' | 'devotional'; done: boolean }
 
-interface FlameToday { mission: { done: boolean }; pair: { forming: boolean; people: { counts?: boolean }[] } | null }
 interface QuestionToday { options: string[]; myAnswer: number | null }
 interface DevotionalToday { id: string; createdAt: string; hasLiked?: boolean; user?: { id: string } | null }
 
@@ -18,19 +17,13 @@ export const readDevotional = <T extends DevotionalToday>(list: T[], userId: str
   (seen === null ? undefined : list.find(d => d.user?.id !== userId && (d.hasLiked || devotionalOpened(d.id, seen))
     && (isToday(d.createdAt) || devotionalOpened(d.id, null))));
 
-/** Para "Continue de onde parou": o devocional publicado hoje e ainda por abrir. */
-export const devotionalOfToday = <T extends DevotionalToday>(list: T[], userId: string, seen: Set<string> | null) =>
-  unreadDevotional(list.filter(d => isToday(d.createdAt)), userId, seen);
-
 /**
- * As tarefas de hoje, na ordem da barra.
- * Chama Viva: só com dupla ou grupo completo que já conta hoje (grupo por completar, ou quem entrou hoje, não deve nada).
+ * Sempre pela mesma ordem, para o dedo decorar o lugar. did: o que já deu pontos hoje.
+ * A pergunta só sai se hoje não houver nenhuma (undefined: ainda não chegou); o devocional só entra quando há um.
  */
-export const dayTasks = (flame: FlameToday | null, question: QuestionToday | null | undefined, unread: unknown, read: unknown): DayTask[] => {
-  const tasks: DayTask[] = [];
-  const pair = flame?.pair;
-  if (flame && pair && !pair.forming && (flame.mission.done || pair.people[0]?.counts !== false)) tasks.push({ kind: 'flame', done: flame.mission.done });
-  if (question && question.options.length > 0) tasks.push({ kind: 'question', done: question.myAnswer !== null });
-  if (unread || read) tasks.push({ kind: 'devotional', done: !unread });
-  return tasks;
-};
+export const dayTasks = (question: QuestionToday | null | undefined, unread: unknown, devotional: unknown, did: Set<string>): DayTask[] => [
+  ...(question === undefined || question?.options.length ? [{ kind: 'question' as const, done: !!question && question.myAnswer !== null }] : []),
+  { kind: 'bible', done: did.has('biblia') },
+  { kind: 'quiz', done: did.has('quiz') },
+  ...(devotional ? [{ kind: 'devotional' as const, done: !unread }] : []),
+];

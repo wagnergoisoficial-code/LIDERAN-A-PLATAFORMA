@@ -95,7 +95,8 @@ const shortNames = (names: string[]) => {
 };
 
 /** Placar do campeonato das igrejas: faixa de uma linha no meio do feed (um toque abre o completo) ou completo (Comunidade). */
-const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' }) => {
+// bar: uma linha no feed. full: na página da Comunidade. window: aberto pelo ☰ (onClose)
+const Scoreboard: React.FC<{ variant?: 'bar' | 'full' | 'window'; onClose?: () => void }> = ({ variant = 'bar', onClose = () => {} }) => {
   const { user, refreshUser } = useAuth();
   const [board, setBoard] = useState<Board | null>(null);
   const [open, setOpen] = useState(false);
@@ -116,7 +117,13 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onFocus); window.removeEventListener(POINTS_EVENT, load); };
   }, [user?.churchId, load]);
 
-  if (!board || board.churches.length < 2) return null;
+  if (!board || board.churches.length < 2) {
+    return variant !== 'window' ? null : (
+      <Modal title={tr('Placar')} onClose={onClose} width={520}>
+        {board ? <p>{tr('O placar começa quando a comunidade tem duas igrejas ou mais.')}</p> : <div className="loading-block"><span uk-spinner="ratio: 0.8"></span></div>}
+      </Modal>
+    );
+  }
   const short = shortNames(board.churches.map(c => c.name));
   const leader = board.churches[0].points > 0 ? board.churches[0].id : null;
   const mine = board.myCongregationId || user?.congregationId || null;
@@ -207,6 +214,9 @@ const Scoreboard: React.FC<{ variant?: 'bar' | 'full' }> = ({ variant = 'bar' })
     </div>
   );
 
+  if (variant === 'window') {
+    return <Modal title={tr('Campeonato das igrejas · {0}', monthName(board.month))} onClose={onClose} width={520}>{details}</Modal>;
+  }
   if (variant === 'full') {
     return (
       <section className="section" aria-labelledby="score-title">

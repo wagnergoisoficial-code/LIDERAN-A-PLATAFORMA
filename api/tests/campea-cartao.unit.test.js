@@ -159,10 +159,10 @@ describe('o líder avisa os jovens', () => {
   });
 });
 
-test('fica logo depois dos stories, antes do Desafio do dia', () => {
+test('fica logo depois dos stories, antes de "Hoje"', () => {
   const feed = web('pages/Feed.tsx');
-  const [stories, champion, challenge] = ['<StoriesBar />', '<ChampionCard />', '<ChallengeCard />'].map((tag) => feed.indexOf(tag));
+  const [stories, champion, today] = ['<StoriesBar />', '<ChampionCard />', '<Today '].map((tag) => feed.indexOf(tag));
   expect(stories).toBeGreaterThan(0);
   expect(champion).toBeGreaterThan(stories);
-  expect(challenge).toBeGreaterThan(champion);
+  expect(today).toBeGreaterThan(champion);
 });

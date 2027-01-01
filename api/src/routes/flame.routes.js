@@ -43,7 +43,7 @@ router.post('/invite', inviteLimiter, handle(async (req, res) => {
 }));
 router.post('/:id/accept', handle(async (req, res) => {
   const data = await flame.accept(req.user, req.params.id);
-  res.json({ success: true, message: data.started ? tr('Grupo completo! A chama de vocês começa hoje') : tr('Você entrou no grupo'), data });
+  res.json({ success: true, message: data.started ? tr('A chama de vocês começa hoje! Façam a missão de 1 minuto.') : tr('Você entrou no grupo'), data });
 }));
 router.post('/:id/decline', handle(async (req, res) => {
   await flame.decline(req.user, req.params.id);

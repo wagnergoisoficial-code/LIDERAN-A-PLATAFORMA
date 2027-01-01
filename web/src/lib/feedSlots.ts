@@ -1,5 +1,5 @@
-// O feed começa pelo conteúdo das pessoas; os cartões (placar, desafio, Chama Viva, pergunta do dia…) entram
-// no meio dele, cada grupo depois de um certo número de publicações.
+// Depois de "Hoje" e dos vídeos, o feed é das pessoas; os outros cartões (placar, versículo, árvore, rádio…) entram
+// no meio das publicações, cada grupo depois de um certo número delas.
 
 /** Um grupo de cartões e quantas publicações vêm antes dele. */
 export interface FeedSlot<T> { after: number; card: T }

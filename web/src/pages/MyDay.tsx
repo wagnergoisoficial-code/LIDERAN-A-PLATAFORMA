@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
+import { useComposer } from '../components/Composer';
 import Icon from '../components/Icon';
 import { tr, trx } from '../lib/i18n';
 
@@ -11,6 +12,8 @@ interface Day { day: string; total: number; done: Item[]; missing: Item[]; today
 const WEEK = [tr('domingo'), tr('segunda'), tr('terça'), tr('quarta'), tr('quinta'), tr('sexta'), tr('sábado')];
 const MONTHS = [tr('janeiro'), tr('fevereiro'), tr('março'), tr('abril'), tr('maio'), tr('junho'),
   tr('julho'), tr('agosto'), tr('setembro'), tr('outubro'), tr('novembro'), tr('dezembro')];
+// Onde se faz cada coisa que falta hoje (a missão do dia é a soma de outras: não leva a lugar nenhum)
+const WHERE: Record<string, string> = { desafio: '/', pergunta: '/', interacao: '/', curtida: '/', story: '/', biblia: '/biblia', quiz: '/jogos/quiz' };
 const shift = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const label = (d: Day) => {
   if (d.isToday) return tr('Hoje');
@@ -22,6 +25,7 @@ const label = (d: Day) => {
 const MyDay = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { openComposer } = useComposer();
   const asked = params.get('d') || undefined;
   const [data, setData] = useState<Day | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,13 +80,17 @@ const MyDay = () => {
             <section className="card my-day-list" aria-labelledby="miss-title">
               <h2 id="miss-title" className="list-label">{data.isToday ? tr('Ainda dá para fazer hoje') : tr('O que faltou')}</h2>
               <ul>
-                {data.missing.map(i => (
-                  <li key={i.key}>
-                    <span className="my-day-check" aria-hidden="true" />
-                    <span className="my-day-what">{i.label}</span>
-                    <span className="my-day-pts muted">{trx('até +{0}', i.max)}</span>
-                  </li>
-                ))}
+                {data.missing.map(i => {
+                  const open = !data.isToday ? undefined : i.key === 'publicacao' ? () => openComposer() : WHERE[i.key] ? () => navigate(WHERE[i.key]) : undefined;
+                  const row = (
+                    <>
+                      <span className="my-day-check" aria-hidden="true" />
+                      <span className="my-day-what">{i.label}</span>
+                      <span className="my-day-pts muted">{trx('até +{0}', i.max)}</span>
+                    </>
+                  );
+                  return <li key={i.key}>{open ? <button type="button" className="my-day-go" onClick={open}>{row}<Icon name="chevron-right" size={18} /></button> : row}</li>;
+                })}
               </ul>
               {data.isToday && <p className="form-hint" style={{ margin: '10px 0 0' }}>{tr('O Desafio do dia vale até as 21h. O resto vale até a meia-noite.')}</p>}
             </section>
