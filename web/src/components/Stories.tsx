@@ -7,6 +7,7 @@ import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Avatar from './Avatar';
 import Icon from './Icon';
+import { RadioBubble } from './Radio';
 import Modal from './Modal';
 import { announcePoints } from './Scoreboard';
 import { MentionInput, MentionText, TagField, TagItem, TagLine, TagPerson, useMentions } from './Tags';
@@ -638,6 +639,7 @@ export const StoriesBar: React.FC = () => {
           <button type="button" className="story-add" aria-label={tr('Novo story')} onClick={() => setComposing(true)}><Icon name="plus" size={14} /></button>
           <span className="story-name">{tr('Seu story')}</span>
         </div>
+        <RadioBubble />
         {others.map(g => (
           <button key={g.author.id} type="button" className="story-bubble" onClick={() => watch(g)} aria-label={tr('Story de {0}{1}', g.author.name, g.allSeen ? '' : tr(', novo'))}>
             <span className={`story-ring${g.allSeen ? ' is-seen' : ''}`}><Avatar name={g.author.name} profileImage={g.author.profileImage} size={58} /></span>

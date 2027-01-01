@@ -192,6 +192,15 @@ describe('o que aparece primeiro', () => {
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
+  test('a rádio é a segunda bolinha dos stories; a faixa no meio do feed fica só para quem não vê stories', () => {
+    const bar = web('components/Stories.tsx').slice(web('components/Stories.tsx').indexOf('export const StoriesBar'));
+    const [mine, radio, others] = ["tr('Seu story')", '<RadioBubble />', 'others.map('].map((x) => bar.indexOf(x));
+    expect(mine).toBeGreaterThan(0);
+    expect(radio).toBeGreaterThan(mine);
+    expect(others).toBeGreaterThan(radio);
+    expect(feed.match(/<RadioStrip/g)).toHaveLength(1);
+    expect(feed).toContain('{!youth && <RadioStrip />}');
+  });
   test('a Chama Viva e o desafio abrem "Hoje", lado a lado, e não se repetem no meio do feed', () => {
     const today = web('components/Today.tsx');
     const [flame, challenge, row] = ['<FlameTile />', '<ChallengeCard />', 'className="today-row"'].map((tag) => today.indexOf(tag));

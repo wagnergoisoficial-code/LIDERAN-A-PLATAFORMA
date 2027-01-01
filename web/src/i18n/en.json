@@ -862,7 +862,6 @@
   "Erro ao fazer login": "Couldn't log in",
   "Escolha {0}": "Choose {0}",
   "Escolha a comunidade": "Choose the community",
-  "Escolha a próxima música": "Pick the next song",
   "Escolha a sua igreja": "Choose your church",
   "Escolha a sua igreja no perfil para os acertos valerem pontos no placar.": "Choose your church in your profile so your correct answers earn points on the scoreboard.",
   "Escolha o capítulo": "Choose a chapter",
@@ -2510,5 +2509,6 @@
   "Empate! Mais 1 ponto e a sua igreja passa": "Tied! 1 more point puts your church in the lead",
   "A sua igreja está 1 ponto na frente": "Your church leads by 1 point",
   "A sua igreja está {0} pontos na frente": "Your church leads by {0} points",
-  "Ver o placar completo": "See the full scoreboard"
+  "Ver o placar completo": "See the full scoreboard",
+  "Mande o seu pedido": "Send your request"
 }

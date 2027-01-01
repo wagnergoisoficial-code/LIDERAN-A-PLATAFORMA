@@ -23,7 +23,25 @@ export const RadioPlayButton: React.FC<{ compact?: boolean }> = ({ compact }) =>
   );
 };
 
-/** Faixa no feed: "Ouvir agora" e os pedidos. Só aparece quando o administrador põe o link da rádio. */
+/** A rádio na segunda bolinha dos stories: um toque e ela toca, sem sair do feed; outro toque pausa. Os pedidos ficam no tocador de baixo. */
+export const RadioBubble: React.FC = () => {
+  const { config, state, toggle } = useRadio();
+  if (!config?.live) return null;
+  const on = state === 'playing' || state === 'loading';
+  return (
+    <button type="button" className={`story-bubble radio-bubble${on ? ' is-on' : ''}`} onClick={toggle} aria-pressed={on} aria-label={on ? tr('Pausar a rádio') : tr('Ouvir a rádio')}>
+      <span className="story-ring">
+        <span className="radio-bubble-disc">
+          {state === 'loading' ? <span uk-spinner="ratio: 0.8"></span> : state === 'playing' ? <span className="radio-bars"><i /><i /><i /><i /></span> : <Icon name="radio" size={30} />}
+        </span>
+      </span>
+      <span className="radio-bubble-tag"><Icon name={on ? 'pause' : 'play'} size={10} strokeWidth={3} /> {on ? tr('Pausar') : tr('Ouvir')}</span>
+      <span className="story-name">{tr('Rádio')}</span>
+    </button>
+  );
+};
+
+/** Faixa no feed, para quem não tem stories (a administração): "Ouvir agora" e os pedidos. Só com o link da rádio posto pelo administrador. */
 export const RadioStrip: React.FC = () => {
   const { config, state } = useRadio();
   if (!config?.live) return null;

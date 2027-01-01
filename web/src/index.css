@@ -5116,6 +5116,23 @@ button.year-event:hover { background: var(--bg-surface); }
 .story-ring.is-empty { background: transparent; border: 2px dashed var(--border-strong); }
 .story-add { position: absolute; top: 48px; right: 2px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 2px solid var(--bg); border-radius: 50%; background: var(--accent); color: #fff; cursor: pointer; }
 .story-name { max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text-muted); }
+/* A rádio na segunda bolinha: o anel gira e as barras mexem enquanto ela toca */
+.radio-bubble .story-ring { position: relative; background: none; }
+.radio-bubble .story-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 210deg, #7c3aed, #ec4899, #f59e0b, #7c3aed); }
+.radio-bubble.is-on .story-ring::before { animation: radio-spin 3.2s linear infinite; }
+.radio-bubble-disc { position: relative; display: grid; place-items: center; width: 62px; height: 62px; background: linear-gradient(135deg, #5b21b6, #db2777 70%, #f59e0b); color: #fff; }
+.radio-bubble-disc .uk-spinner { color: #fff; }
+.radio-bubble-tag { position: absolute; top: 51px; left: 50%; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border: 2px solid var(--page); border-radius: 999px; background: #be185d; color: #fff; font-size: 11px; font-weight: 800; line-height: 1.2; white-space: nowrap; transform: translateX(-50%); }
+.radio-bubble .story-name { color: var(--text); font-weight: 700; }
+.radio-bars { display: flex; align-items: flex-end; gap: 4px; height: 26px; }
+.radio-bars i { width: 5px; height: 100%; border-radius: 3px; background: currentColor; transform-origin: bottom; animation: radio-bar 900ms ease-in-out infinite alternate; }
+.radio-bars i:nth-child(1) { animation-delay: -300ms; }
+.radio-bars i:nth-child(2) { animation-delay: -750ms; animation-duration: 700ms; }
+.radio-bars i:nth-child(3) { animation-delay: -100ms; animation-duration: 1100ms; }
+.radio-bars i:nth-child(4) { animation-delay: -550ms; animation-duration: 800ms; }
+@keyframes radio-bar { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+@keyframes radio-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .radio-bars i, .radio-bubble.is-on .story-ring::before { animation: none; } .radio-bars i:nth-child(odd) { transform: scaleY(.6); } }
 .story-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .story-mode { display: grid; justify-items: center; gap: 8px; padding: 26px 10px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg-surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 .story-mode.is-text { background: linear-gradient(160deg, #7c3aed, #db2777); color: #fff; border-color: transparent; }

@@ -916,8 +916,8 @@ const Feed = () => {
       <React.Fragment key="card:tree">
         {/* Árvore da Mocidade: "Você trouxe…?" ou "Quem te trouxe?" (some depois de respondido) */}
         {youth && <TreeFeedCard />}
-        {/* Rádio Fourux: "Ouvir agora" (só aparece com o link da rádio posto pela administração) */}
-        <RadioStrip />
+        {/* Rádio Fourux: os jovens têm a dela nos stories; a faixa fica para quem não vê stories */}
+        {!youth && <RadioStrip />}
       </React.Fragment>
     ) },
     { after: 8, card: (

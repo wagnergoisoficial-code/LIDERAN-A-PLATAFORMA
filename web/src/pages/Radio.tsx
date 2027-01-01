@@ -50,7 +50,7 @@ const Radio: React.FC = () => {
           </button>
           <button type="button" className="radio-ask" onClick={() => setAsking('louvor')}>
             <Icon name="music" size={24} />
-            <span><strong>{tr('Pedir louvor')}</strong><span>{tr('Escolha a próxima música')}</span></span>
+            <span><strong>{tr('Pedir louvor')}</strong><span>{tr('Mande o seu pedido')}</span></span>
           </button>
         </div>
       )}
