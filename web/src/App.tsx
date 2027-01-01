@@ -773,6 +773,7 @@ export default function App() {
       <Route path="/messages" element={<PrivateRoute><Messages /></PrivateRoute>} />
       <Route path="/biblia" element={<PrivateRoute><Bible /></PrivateRoute>} />
       <Route path="/biblia/minha" element={<PrivateRoute><Bible /></PrivateRoute>} />
+      <Route path="/biblia/plano" element={<PrivateRoute><Bible /></PrivateRoute>} />
       <Route path="/biblia/:book/:chapter" element={<PrivateRoute><Bible /></PrivateRoute>} />
       <Route path="/users" element={<PrivateRoute><Users /></PrivateRoute>} />
       <Route path="/reports" element={<Navigate to="/painel/relatorios" replace />} />

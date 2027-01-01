@@ -13,6 +13,9 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const RULES = {
   presenca: { points: 10, cap: 3, group: 'presenca', label: trKey('Presença no culto') },
   biblia: { points: 2, cap: 10, group: 'biblia', label: trKey('Ler um capítulo da Bíblia') },
+  // Plano de leitura da Bíblia: o bônus de cada semana completa, uma vez por semana (bible/plan.service.js)
+  plano_semana: { points: 10, cap: 1, group: 'plano', label: trKey('Plano de leitura: semana completa do Novo Testamento') },
+  plano_semana_biblia: { points: 20, cap: 1, group: 'plano', label: trKey('Plano de leitura: semana completa da Bíblia toda') },
   voto: { points: 2, cap: 20, group: 'voto', label: trKey('Votar numa ideia ou enquete') },
   publicacao: { points: 3, cap: 2, group: 'publicacao', label: trKey('Publicar no feed') },
   comentario: { points: 1, cap: 5, group: 'interacao', label: trKey('Comentar a publicação de alguém') },

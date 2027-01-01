@@ -16,6 +16,7 @@ import { cargoTitleLabel, titlesOf, MAX_TITLES } from '../lib/cargoTitles';
 import CargoTitleOptions from '../components/CargoTitleOptions';
 import { FlameProfile } from '../components/Flame';
 import { TreeProfile } from '../components/Tree';
+import { BibleMedals } from '../components/ReadingPlan';
 import { ProfileTags } from '../components/Tags';
 import { trx, tr, LOCALE } from '../lib/i18n';
 
@@ -333,6 +334,8 @@ const Profile = () => {
         {!isEditing && <FlameProfile userId={profile.id} />}
 
         {!isEditing && <TreeProfile userId={profile.id} />}
+
+        {!isEditing && <BibleMedals userId={profile.id} />}
 
         {!isEditing && ((profile.skills && profile.skills.length > 0) || profile.socialLinks?.length > 0) && (
           <div style={{ display: 'grid', gap: '16px', marginTop: '20px' }}>

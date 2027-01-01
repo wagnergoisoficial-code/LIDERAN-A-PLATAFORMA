@@ -4,6 +4,7 @@ const { getPrismaClient } = require('../../config/database');
 const { notifyUser } = require('../../shared/utils/notifier');
 const { ValidationError } = require('../../shared/errors/AppError');
 const points = require('./points.service');
+const plan = require('../bible/plan.service');
 const { perLang, tr, trData, trKey } = require('../../shared/i18n');
 
 const prisma = () => getPrismaClient();
@@ -63,11 +64,13 @@ const myDay = async (user, rawDay, now = new Date()) => {
   const today = points.dayOf(now);
   const day = rawDay && /^\d{4}-\d{2}-\d{2}$/.test(String(rawDay)) ? String(rawDay) : today;
   if (day > today || day < shiftDay(today, -(KEEP_DAYS - 1))) throw new ValidationError(tr('Dá para ver só os últimos 7 dias'));
-  const [summary, month] = await Promise.all([
+  const [summary, month, reading] = await Promise.all([
     summaryOf(user.id, day),
     prisma().pointEvent.aggregate({ where: { userId: user.id, day: points.monthBounds(points.monthOf(now)) }, _sum: { points: true } }),
+    // Quem está no plano de leitura: o capítulo que o botão "Bíblia" abre. Sem ele, o dia aparece na mesma
+    plan.nextOf(user, now).catch(() => null),
   ]);
-  return { ...summary, today, isToday: day === today, oldest: shiftDay(today, -(KEEP_DAYS - 1)), monthTotal: month?._sum?.points || 0 };
+  return { ...summary, reading, today, isToday: day === today, oldest: shiftDay(today, -(KEEP_DAYS - 1)), monthTotal: month?._sum?.points || 0 };
 };
 
 /** O texto do aviso: o total e um resumo curto do que fez e do que faltou. */

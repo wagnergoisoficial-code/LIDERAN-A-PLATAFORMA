@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { dayTasks, DayTask, readDevotional, unreadDevotional } from '../lib/myDay';
 import { findBook, loadReadingLang, nameWithChapter, placeToContinue } from '../lib/bible';
+import type { Place } from '../lib/plan';
 import { FlameTile } from './Flame';
 import { ChallengeCard } from './Challenge';
 import { DailyQuestion, DailyQuestionCard } from './Engage';
@@ -32,12 +33,12 @@ const useTodayQuestion = () => {
   return question;
 };
 
-/** O que já deu pontos hoje ("biblia", "quiz"…), que é como se sabe que foi feito, e quantos pontos foram. */
+/** O que já deu pontos hoje ("biblia", "quiz"…), que é como se sabe que foi feito, quantos pontos foram e, no plano de leitura, o próximo capítulo. */
 const usePointsToday = () => {
-  const [today, setToday] = useState<{ done: Set<string>; total: number }>({ done: new Set(), total: 0 });
+  const [today, setToday] = useState<{ done: Set<string>; total: number; reading: Place | null }>({ done: new Set(), total: 0, reading: null });
   useEffect(() => {
     const load = () => {
-      api.getMyDay().then(res => setToday({ done: new Set((res.data?.done || []).map((d: { key: string }) => d.key)), total: res.data?.total || 0 })).catch(() => {});
+      api.getMyDay().then(res => setToday({ done: new Set((res.data?.done || []).map((d: { key: string }) => d.key)), total: res.data?.total || 0, reading: res.data?.reading || null })).catch(() => {});
     };
     load();
     const onVisible = () => { if (document.visibilityState === 'visible') load(); };
@@ -75,8 +76,10 @@ interface Props {
 const Today: React.FC<Props> = ({ userId, youth, devotionals, seen, onOpened, onAmen }) => {
   const navigate = useNavigate();
   const question = useTodayQuestion();
-  const { done, total } = usePointsToday();
-  const [place] = useState(placeToContinue);
+  const { done, total, reading: planned } = usePointsToday();
+  // No plano de leitura, o capítulo do plano; sem plano, o que ficou a meio neste aparelho
+  const [stopped] = useState(placeToContinue);
+  const place = planned || stopped;
   const [asking, setAsking] = useState(false);
   const [reading, setReading] = useState<Devotional | null>(null);
 

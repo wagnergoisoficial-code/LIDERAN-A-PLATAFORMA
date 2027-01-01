@@ -4,6 +4,7 @@ const authMiddleware = require('../shared/middlewares/auth.middleware');
 const points = require('../modules/points/points.service');
 const championNotice = require('../modules/points/champion-notice.service');
 const { getChapter } = require('../modules/bible/bible-text');
+const plan = require('../modules/bible/plan.service');
 const { ValidationError } = require('../shared/errors/AppError');
 const { tr, trKey } = require('../shared/i18n');
 
@@ -51,7 +52,10 @@ router.post('/bible', readLimiter, handle(async (req, res) => {
   if (!found) throw new ValidationError(tr('Livro ou capítulo inválido.'));
   const day = points.dayOf();
   const award = await points.award({ userId: req.user.id, action: 'biblia', refId: `${found.book.id}:${found.chapter}:${day}`, day });
-  res.json({ success: true, data: { points: award?.points || 0, congregation: award?.congregation || null } });
+  // Plano de leitura: a estrela nova no céu da pessoa. Se falhar, os pontos da leitura já entraram
+  const star = await plan.record(req.user, { book: found.book.id, chapter: found.chapter, day })
+    .catch((error) => { console.error('Plano de leitura: a estrela não acendeu:', error.message); return null; });
+  res.json({ success: true, data: { points: award?.points || 0, congregation: award?.congregation || null, star } });
 }));
 
 // Meu dia: o que a própria pessoa fez e o que faltou (?d=AAAA-MM-DD, últimos 7 dias)

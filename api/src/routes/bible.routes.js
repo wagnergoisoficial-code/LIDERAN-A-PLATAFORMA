@@ -2,6 +2,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const authMiddleware = require('../shared/middlewares/auth.middleware');
 const marks = require('../modules/bible/marks.service');
+const readingPlan = require('../modules/bible/plan.service');
 const tts = require('../modules/bible/tts.service');
 const recordings = require('../modules/bible/recordings.service');
 const { trKey, currentLang, inLang, isLang } = require('../shared/i18n');
@@ -33,6 +34,23 @@ router.put('/marks/highlight', handle(async (req, res) => {
 // Anotação de um versículo: { book, chapter, verse, note } (texto vazio apaga)
 router.put('/marks/note', handle(async (req, res) => {
   res.json({ success: true, data: { marks: await marks.annotate(req.user, req.body || {}) } });
+}));
+
+// Plano de leitura do ano: ver, escolher ou trocar ({ kind: 'nt' | 'biblia' }) e sair
+router.get('/plan', handle(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await readingPlan.mine(req.user) });
+}));
+router.put('/plan', handle(async (req, res) => {
+  res.json({ success: true, data: await readingPlan.choose(req.user, String(req.body?.kind || '')) });
+}));
+router.delete('/plan', handle(async (req, res) => {
+  res.json({ success: true, data: await readingPlan.choose(req.user, null) });
+}));
+
+// As medalhas de quem acabou um plano, no perfil da pessoa
+router.get('/medals/:userId', handle(async (req, res) => {
+  res.json({ success: true, data: { medals: await readingPlan.medalsOf(req.user, req.params.userId) } });
 }));
 
 // Limite por pessoa: cada capítulo tem várias partes (o que custa ao Google já tem o limite do mês)

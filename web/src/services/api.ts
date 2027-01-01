@@ -133,6 +133,11 @@ export const api = {
   setMemberCongregation: (memberId: string, congregationId: string | null) =>
     request(`/congregations/members/${memberId}`, { method: 'PUT', body: JSON.stringify({ congregationId }) }),
 
+  // Plano de leitura do ano
+  getBiblePlan: () => request('/bible/plan'),
+  chooseBiblePlan: (kind: 'nt' | 'biblia') => request('/bible/plan', { method: 'PUT', body: JSON.stringify({ kind }) }),
+  leaveBiblePlan: () => request('/bible/plan', { method: 'DELETE' }),
+  getBibleMedals: (userId: string) => request(`/bible/medals/${encodeURIComponent(userId)}`),
   // Bíblia pessoal: grifos e anotações (só a própria pessoa os vê)
   getBibleMarks: (book?: string, chapter?: number) =>
     request(book ? `/bible/marks?book=${encodeURIComponent(book)}&chapter=${chapter}` : '/bible/marks'),

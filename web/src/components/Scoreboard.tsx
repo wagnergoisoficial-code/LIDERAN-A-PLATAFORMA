@@ -88,7 +88,7 @@ const monthShort = (month: string) => lang === 'en'
   : `${new Date(`${month}-15T12:00:00Z`).toLocaleDateString(LOCALE, { month: 'short' }).replace('.', '')}/${month.slice(0, 4)}`;
 
 // "UMADBRÁS Sede", "UMADBRÁS Waterbury"… → "Sede", "Waterbury" (o que todas têm em comum sai, para caber)
-const shortNames = (names: string[]) => {
+export const shortNames = (names: string[]) => {
   if (names.length < 2) return names;
   const words = names.map(n => n.split(' '));
   let common = 0;

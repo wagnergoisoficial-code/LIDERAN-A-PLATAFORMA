@@ -5,16 +5,19 @@ import {
   BIBLE_BOOKS, BibleMark, HIGHLIGHTS, HighlightColor, TEXT_SIZES, VERSIONS, Verse, categoryOf, findBook, lastPlace,
   loadChapter, loadReadingLang, loadTextSize, nameWithChapter, reference, finishPlace, savePlace, saveReadingLang, saveTextSize,
 } from '../lib/bible';
+import { inPlan, portion, Star } from '../lib/plan';
 import { Ambient, AmbientKind, ambientSupported, loadAmbientPrefs, saveAmbientPrefs } from '../lib/ambient';
 import { STORY_THEMES, renderVerseStory, shareVerseStory } from '../lib/verseStory';
 import { api } from '../services/api';
 import { announcePoints } from '../components/Scoreboard';
+import { BookDone, ChapterStar, Earned, PlanInvite, PlanTab, usePlan } from '../components/ReadingPlan';
+import { useAuth } from '../context/AuthContext';
 import { useComposer } from '../components/Composer';
 import BiblePicker from '../components/BiblePicker';
 import MyBible from '../components/MyBible';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
-import Icon from '../components/Icon';
+import Icon, { IconName } from '../components/Icon';
 import { tr, trx, type Lang } from '../lib/i18n';
 
 const notify = (message: string, status: 'success' | 'danger' = 'danger') => UIkit.notification({ message, status, pos: 'top-right', timeout: 6000 });
@@ -72,17 +75,20 @@ const ReadingLang: React.FC<{ value: Lang; onChange: (value: Lang) => void }> = 
   </div>
 );
 
-/** Separadores "Ler" e "Minha Bíblia". */
-const BibleTabs: React.FC<{ mine: boolean; onRead: () => void }> = ({ mine, onRead }) => {
+type Tab = 'ler' | 'plano' | 'minha';
+/** Separadores "Ler", "Plano" e "Minha Bíblia". O plano é dos jovens: a administração e os responsáveis não o veem. */
+const BibleTabs: React.FC<{ tab: Tab; plan: boolean; onRead: () => void }> = ({ tab, plan, onRead }) => {
   const navigate = useNavigate();
+  const item = (id: Tab, icon: IconName, label: string, open: () => void) => (
+    <button type="button" className={`bible-tab${tab === id ? ' is-active' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={open}>
+      <Icon name={icon} size={18} /> {label}
+    </button>
+  );
   return (
-    <nav className="bible-tabs" aria-label={tr('Bíblia')}>
-      <button type="button" className={`bible-tab${!mine ? ' is-active' : ''}`} aria-current={!mine ? 'page' : undefined} onClick={onRead}>
-        <Icon name="book" size={18} /> {tr('Ler')}
-      </button>
-      <button type="button" className={`bible-tab${mine ? ' is-active' : ''}`} aria-current={mine ? 'page' : undefined} onClick={() => navigate('/biblia/minha')}>
-        <Icon name="highlight" size={18} /> {tr('Minha Bíblia')}
-      </button>
+    <nav className={`bible-tabs${plan ? ' has-plan' : ''}`} aria-label={tr('Bíblia')}>
+      {item('ler', 'book', tr('Ler'), onRead)}
+      {plan && item('plano', 'sparkles', tr('Plano'), () => navigate('/biblia/plano'))}
+      {item('minha', 'highlight', tr('Minha Bíblia'), () => navigate('/biblia/minha'))}
     </nav>
   );
 };
@@ -94,7 +100,13 @@ const Bible = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { openComposer } = useComposer();
-  const mine = location.pathname.replace(/\/+$/, '') === '/biblia/minha';
+  const { user } = useAuth();
+  const page = location.pathname.replace(/\/+$/, '');
+  const planned = page === '/biblia/plano';
+  // Nas outras abas não há capítulo aberto
+  const mine = page === '/biblia/minha' || planned;
+  const canPlan = !!user?.churchId && user.role !== 'admin' && user.role !== 'guardian';
+  const { plan } = usePlan(canPlan && !mine);
   const [reading, setReadingLang] = useState(loadReadingLang);
   const fallback = lastPlace();
   const book = (!mine && findBook(params.book, reading)) || findBook(fallback.book, reading)!;
@@ -110,6 +122,12 @@ const Bible = () => {
   const [textSize, setTextSize] = useState(loadTextSize);
   const [flash, setFlash] = useState(0);
 
+  // Plano de leitura: a estrela que acabou de acender, e o livro que acabou
+  const [earned, setEarned] = useState<Earned | null>(null);
+  const [finishedBook, setFinishedBook] = useState<Star | null>(null);
+  const placeRef = useRef('');
+  placeRef.current = mine ? '' : `${book.id}:${chapter}`;
+
   // Campeonato: ler o capítulo até ao fim (pelo menos 30 s no capítulo) ou ouvir a voz até ao fim dá pontos
   const readSent = useRef<Set<string>>(new Set());
   const markRead = useCallback((bookId: string, chapterNumber: number) => {
@@ -118,8 +136,16 @@ const Bible = () => {
     if (readSent.current.has(key)) return;
     readSent.current.add(key);
     api.markBibleRead(bookId, chapterNumber).then(res => {
-      if (!res.data?.points) return;
+      const star = res.data?.star as Star | null;
+      if (!res.data?.points && !star) return;
       announcePoints();
+      if (star) {
+        // Quem está lendo este capítulo vê a estrela acender no fim dele; quem só ouve já foi para o seguinte
+        setEarned({ star, points: res.data.points, congregation: res.data.congregation });
+        if (placeRef.current === key) return;
+        if (star.bookDone) return setFinishedBook(star);
+        return notify(tr('Estrela acesa: {0}', portion([star])[0]), 'success');
+      }
       notify(tr('+{0} pontos{1} por ler a Bíblia', res.data.points, res.data.congregation ? tr(' para a {0}', res.data.congregation) : ''), 'success');
     }).catch(() => readSent.current.delete(key));
   }, []);
@@ -574,21 +600,27 @@ const Bible = () => {
   if (mine) {
     return (
       <div className="page is-narrow">
-        <BibleTabs mine onRead={readRest} />
-        <ReadingLang value={reading} onChange={changeReading} />
-        <MyBible reading={reading} />
+        <BibleTabs tab={planned ? 'plano' : 'minha'} plan={canPlan} onRead={readRest} />
+        {planned && canPlan ? <PlanTab /> : (
+          <>
+            <ReadingLang value={reading} onChange={changeReading} />
+            <MyBible reading={reading} />
+          </>
+        )}
       </div>
     );
   }
 
   const category = categoryOf(book.id);
+  const starred = !!plan?.kind && inPlan(plan.kind, book.id);
   const version = VERSIONS[reading];
   const readingCode = READING_LANGS.find(option => option.value === reading)!.code;
   const ambientLabel = AMBIENT_OPTIONS.find(o => o.id === ambientOn)?.short;
 
   return (
     <div className={`page is-narrow bible-page${selected.length ? ' has-sheet' : ''}`} style={{ '--cat': category.color } as React.CSSProperties}>
-      <BibleTabs mine={false} onRead={() => {}} />
+      <BibleTabs tab="ler" plan={canPlan} onRead={() => {}} />
+      {plan && !plan.kind && !plan.left && <PlanInvite year={plan.year} />}
       <ReadingLang value={reading} onChange={changeReading} />
 
       <header className="bible-hero">
@@ -713,6 +745,11 @@ const Bible = () => {
           </>
         )}
 
+        {starred && verses && (
+          <ChapterStar key={`${book.id}:${chapter}`} plan={plan!} book={book.id} chapter={chapter} earned={earned && placeRef.current === `${earned.star.book}:${earned.star.chapter}` ? earned : null}
+            onBookDone={setFinishedBook} />
+        )}
+
         <nav className="bible-pager" aria-label={tr('Capítulos')}>
           {previous ? (
             <button type="button" className="uk-button uk-button-default" onClick={() => go(previous.book, previous.chapter)}>
@@ -720,7 +757,8 @@ const Bible = () => {
             </button>
           ) : <span />}
           {next && (
-            <button type="button" className="uk-button uk-button-primary" onClick={() => go(next.book, next.chapter)}>
+            // No plano, o botão principal é o da estrela
+            <button type="button" className={`uk-button ${starred ? 'uk-button-default' : 'uk-button-primary'}`} onClick={() => go(next.book, next.chapter)}>
               {label(next)} <Icon name="chevron-right" size={18} />
             </button>
           )}
@@ -764,6 +802,8 @@ const Bible = () => {
           </div>
         </div>
       )}
+
+      {finishedBook && <BookDone star={finishedBook} year={plan?.year || new Date().getFullYear()} onClose={() => setFinishedBook(null)} />}
 
       {picker && (
         <BiblePicker current={{ book: book.id, chapter }} reading={reading} onClose={() => setPicker(false)}

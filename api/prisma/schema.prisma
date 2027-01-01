@@ -153,6 +153,8 @@ model User {
   leaderVerification LeaderVerification?
   videos             Video[]
   bibleMarks         BibleMark[]
+  biblePlans         BiblePlan[]
+  bibleReadings      BibleReading[]
   donationClaims     DonationClaim[]
   ideas              Idea[]             @relation("IdeaAuthor")
   ideaVotes          IdeaVote[]
@@ -915,6 +917,43 @@ model BibleMark {
   @@unique([userId, book, chapter, verse])
   @@index([userId, updatedAt])
   @@map("bible_marks")
+}
+
+// Plano de leitura do ano: o que a pessoa escolheu ler. Trocar ou sair não apaga nada do que já leu
+model BiblePlan {
+  id        String    @id @default(cuid())
+  year      Int
+  kind      String?   // nt (Novo Testamento) | biblia (a Bíblia toda); vazio: saiu do plano
+  ntAt      DateTime? // acabou o Novo Testamento neste ano (medalha no perfil)
+  bibleAt   DateTime? // acabou a Bíblia toda neste ano
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  churchId  String
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year])
+  @@index([churchId, year])
+  @@map("bible_plans")
+}
+
+// Cada capítulo lido (ou ouvido) até o fim, uma vez por ano: é uma estrela acesa no céu da pessoa
+model BibleReading {
+  id        String   @id @default(cuid())
+  year      Int
+  book      String   // código do livro (GEN, JHN…)
+  chapter   Int
+  day       String   // AAAA-MM-DD em Connecticut
+  createdAt DateTime @default(now())
+
+  churchId  String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year, book, chapter])
+  @@index([churchId, year])
+  @@map("bible_readings")
 }
 
 // Áudio dos capítulos com a voz do Google: gravado na primeira vez que alguém ouve e reutilizado por todos

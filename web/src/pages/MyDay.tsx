@@ -7,7 +7,8 @@ import { tr, trx } from '../lib/i18n';
 
 // Meu dia: o que eu fiz e o que faltou (só a própria pessoa vê)
 interface Item { key: string; label: string; times?: number; points?: number; max: number | null }
-interface Day { day: string; total: number; done: Item[]; missing: Item[]; today: string; isToday: boolean; oldest: string; monthTotal: number }
+// reading: o próximo capítulo de quem está no plano de leitura
+interface Day { reading?: { book: string; chapter: number } | null; day: string; total: number; done: Item[]; missing: Item[]; today: string; isToday: boolean; oldest: string; monthTotal: number }
 
 const WEEK = [tr('domingo'), tr('segunda'), tr('terça'), tr('quarta'), tr('quinta'), tr('sexta'), tr('sábado')];
 const MONTHS = [tr('janeiro'), tr('fevereiro'), tr('março'), tr('abril'), tr('maio'), tr('junho'),
@@ -81,7 +82,8 @@ const MyDay = () => {
               <h2 id="miss-title" className="list-label">{data.isToday ? tr('Ainda dá para fazer hoje') : tr('O que faltou')}</h2>
               <ul>
                 {data.missing.map(i => {
-                  const open = !data.isToday ? undefined : i.key === 'publicacao' ? () => openComposer() : WHERE[i.key] ? () => navigate(WHERE[i.key]) : undefined;
+                  const where = i.key === 'biblia' && data.reading ? `/biblia/${data.reading.book}/${data.reading.chapter}` : WHERE[i.key];
+                  const open = !data.isToday ? undefined : i.key === 'publicacao' ? () => openComposer() : where ? () => navigate(where) : undefined;
                   const row = (
                     <>
                       <span className="my-day-check" aria-hidden="true" />
