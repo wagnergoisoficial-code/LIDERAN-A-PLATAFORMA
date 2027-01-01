@@ -88,6 +88,7 @@ class PrayerService {
         body: preview(pr.title),
         linkId: pr.id,
         linkType: 'prayer_request',
+        friend: user,
       })));
     }
 

@@ -142,3 +142,24 @@ test('o notificador só manda para o celular quando pedido (push: true)', async 
   await notifier.notifyUsers(['ana', 'bia'], { type: 'counsel', title: '💬 Ana precisa conversar com você', body: 'Responda no PV', linkType: 'conversation', linkId: 'c9', push: true });
   expect(spy).toHaveBeenCalledWith(['ana', 'bia'], { title: '💬 Ana precisa conversar com você', body: 'Responda no PV', url: '/messages?c=c9', tag: null });
 });
+
+test('no aparelho: o aviso com etiqueta toca; o silencioso (quiet) só troca o texto do que já está na tela', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const shown = [];
+  const on = {};
+  const self = {
+    addEventListener: (name, fn) => { on[name] = fn; }, skipWaiting: () => {}, clients: { claim: async () => {} },
+    registration: { showNotification: async (title, options) => { shown.push({ title, ...options }); } },
+  };
+  new Function('self', fs.readFileSync(path.join(__dirname, '../../public/sw.js'), 'utf8'))(self);
+  const push = (data) => { let done; on.push({ data: { json: () => data }, waitUntil: (p) => { done = p; } }); return done; };
+  await push({ title: 'Bia comentou sua publicação', body: 'Lindo!', url: '/post/1', tag: 'amigos' });
+  await push({ title: 'Caio e Bia falaram com você', body: '2 comentários', url: '/post/1', tag: 'amigos', quiet: true });
+  await push({ title: 'Sem etiqueta' });
+  expect(shown.map((n) => [n.title, n.tag, n.renotify, n.silent, n.data.url])).toEqual([
+    ['Bia comentou sua publicação', 'amigos', true, false, '/post/1'],
+    ['Caio e Bia falaram com você', 'amigos', false, true, '/post/1'],
+    ['Sem etiqueta', undefined, false, false, '/'],
+  ]);
+});

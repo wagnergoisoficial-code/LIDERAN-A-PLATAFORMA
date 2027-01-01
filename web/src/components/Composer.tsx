@@ -14,8 +14,8 @@ import { EventFields, EventDraft, EMPTY_EVENT, eventPayload } from './EventForm'
 import Avatar from './Avatar';
 import Icon from './Icon';
 import Modal from './Modal';
-import Chips from './Chips';
-import { versesOfTheDay, quoteVerse, Verse } from '../lib/verses';
+import { promptOf } from '../lib/prompts';
+import { PushAfterPost } from './PushPrompt';
 import { SECTORS, Sector } from '../lib/sectors';
 import { LocalVideo, MAX_VIDEO_BYTES, formatDuration, putFile, readLocalVideo, videoTypeOf } from '../lib/videoUpload';
 import { tr, trx } from '../lib/i18n';
@@ -47,8 +47,8 @@ interface Draft {
   options: string[];
   expiresAt: string;
   event: EventDraft;
-  // Cor de fundo de um texto curto ou de um pedido de oração
-  background: BackgroundKey;
+  // Cor de fundo de um texto curto ou de um pedido de oração (null: a pessoa não escolheu)
+  background: BackgroundKey | null;
   // Pedido de oração sem mostrar o nome (só a liderança vê)
   anonymous: boolean;
   // Vídeo da liderança fixado no topo do feed
@@ -57,7 +57,7 @@ interface Draft {
 
 const EMPTY_DRAFT: Draft = {
   kind: 'post', content: '', title: '', verse: '', url: '', category: 'culto', place: '', coords: null,
-  question: '', options: ['', ''], expiresAt: '', event: EMPTY_EVENT, background: 'azul', anonymous: false, pin: false,
+  question: '', options: ['', ''], expiresAt: '', event: EMPTY_EVENT, background: null, anonymous: false, pin: false,
 };
 const MAX_CONTENT = 5000;
 const MAX_IMAGE = 5 * 1024 * 1024;
@@ -149,13 +149,11 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   const textarea = useRef<HTMLTextAreaElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
 
-  // Versículos do dia para colar na publicação (mudam todos os dias)
-  const [verses, setVerses] = useState<Verse[]>([]);
-  useEffect(() => {
-    let alive = true;
-    versesOfTheDay().then((list) => { if (alive) setVerses(list); });
-    return () => { alive = false; };
-  }, []);
+  // A pergunta do dia, para a pessoa contar algo seu (quem chega com um texto pronto, ou posta pelo setor, não precisa)
+  const asks = !sector && !initialContent;
+  const [skip, setSkip] = useState(0);
+  // No celular o teclado não abre sozinho: taparia os botões de foto e a pergunta
+  const focusText = !asks || !window.matchMedia?.('(pointer: coarse)').matches;
 
   const set = (patch: Partial<Draft>) => {
     setError(null);
@@ -215,12 +213,17 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     el.style.height = `${el.scrollHeight}px`;
   }, [draft.content, draft.kind]);
 
-  const pickImage = (file?: File | null) => {
+  const pickImage = async (file?: File | null) => {
     if (!file) return;
-    if (!IMAGE_TYPES.includes(file.type)) return setError(tr('Escolha uma imagem JPEG, PNG, GIF ou WebP.'));
-    if (file.size > MAX_IMAGE) return setError(tr('A imagem é muito grande: o máximo é 5 MB.'));
     setError(null);
-    setImage(file);
+    const known = IMAGE_TYPES.includes(file.type);
+    if (known && file.size <= MAX_IMAGE) { setImage(file); return; }
+    // Foto grande (a câmera de muitos celulares passa de 5 MB): diminui aqui, em vez de recusar
+    if (file.type.startsWith('image/') && file.type !== 'image/gif') {
+      const smaller = await filterPhoto(file, 'original', 2048, 0.9, file.name.replace(/\.[^.]+$/, '') + '.jpg').catch(() => null);
+      if (smaller && smaller.size <= MAX_IMAGE) { setImage(smaller); return; }
+    }
+    setError(known ? tr('A imagem é muito grande: o máximo é 5 MB.') : tr('Escolha uma imagem JPEG, PNG, GIF ou WebP.'));
   };
 
   const useMyLocation = () => {
@@ -240,12 +243,14 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   };
 
   const { kind } = draft;
+  // Sem escolha: o pedido de oração, o post do setor e o versículo que vem da Bíblia saem com cor; a publicação da pessoa, não
+  const background: BackgroundKey = draft.background ?? (kind === 'prayer' || !asks ? 'azul' : 'none');
   const withPhoto = kind === 'post' || kind === 'donation';
   const colorOf = (key: BackgroundKey) => BACKGROUNDS.find(b => b.key === key)?.color || null;
   // O texto curto sem foto aparece já sobre a cor, como vai ficar no feed
-  const postColor = kind === 'post' && !image && (!draft.content.trim() || fitsColor(draft.content)) ? colorOf(draft.background) : null;
-  const tooLongForColor = kind === 'post' && !image && draft.background !== 'none' && !!draft.content.trim() && !fitsColor(draft.content);
-  const prayerColor = kind === 'prayer' ? colorOf(draft.background) : null;
+  const postColor = kind === 'post' && !image && (!draft.content.trim() || fitsColor(draft.content)) ? colorOf(background) : null;
+  const tooLongForColor = kind === 'post' && !image && background !== 'none' && !!draft.content.trim() && !fitsColor(draft.content);
+  const prayerColor = kind === 'prayer' ? colorOf(background) : null;
   const videoId = kind === 'video' && !fromPhone ? youtubeId(draft.url) : null;
   const filledOptions = draft.options.map(o => o.trim()).filter(Boolean);
   const canSubmit = {
@@ -281,7 +286,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
       if (kind === 'post' || kind === 'donation') {
         const data = kind === 'donation'
           ? { content: draft.content, type: 'donation', location: draft.place.trim(), ...(draft.coords || {}) }
-          : { content: draft.content, ...(image ? {} : { background: draft.background }), ...(sector && { sector }), ...(tagIds && { tags: tagIds }) };
+          : { content: draft.content, ...(image ? {} : { background }), ...(sector && { sector }), ...(tagIds && { tags: tagIds }) };
         // Com filtro: a foto sai já pintada (JPEG, até 2048 px); sem filtro, vai a original
         const photo = image && canFilter && !isOriginal(photoFilter)
           ? await filterPhoto(image, photoFilter, 2048, 0.9, image.name.replace(/\.[^.]+$/, '') + '.jpg')
@@ -308,7 +313,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
         finish(res.data?.status !== 'approved' ? tr('Vídeo enviado: aparece no feed depois da aprovação do líder')
           : rights.announce ? tr('Vídeo publicado. A mocidade recebe aviso no celular.') : tr('Vídeo publicado'));
       } else if (kind === 'prayer') {
-        const res = await api.createPrayerRequest({ title: draft.title.trim(), content: draft.content.trim(), background: draft.background, anonymous: !!draft.anonymous });
+        const res = await api.createPrayerRequest({ title: draft.title.trim(), content: draft.content.trim(), background, anonymous: !!draft.anonymous });
         announceFeedChange('prayer', res.data);
         finish(tr('Pedido de oração publicado'));
       } else if (kind === 'devotional') {
@@ -347,7 +352,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
   const textField = (label: string, placeholder: string, color: string | null = null) => (
     <>
       <label className="visually-hidden" htmlFor="composer-text">{label}</label>
-      <textarea id="composer-text" ref={textarea} className={`composer-textarea${color ? ' is-colored' : ''}`} data-autofocus rows={4} maxLength={MAX_CONTENT}
+      <textarea id="composer-text" ref={textarea} className={`composer-textarea${color ? ' is-colored' : ''}`} data-autofocus={focusText || undefined} rows={4} maxLength={MAX_CONTENT}
         style={color ? { background: color } : undefined}
         placeholder={placeholder} value={draft.content} onChange={e => set({ content: e.target.value })} />
     </>
@@ -370,11 +375,13 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
     <form className="composer" onSubmit={submit} noValidate>
       <div className="composer-camera">
         <input ref={cameraPhoto} type="file" accept="image/*" capture="environment" hidden onChange={e => { shotPhoto(e.target.files?.[0]); e.target.value = ''; }} />
-        <button type="button" className="composer-camera-btn" onClick={() => cameraPhoto.current?.click()}><Icon name="camera" size={20} /> {tr('Tirar foto')}</button>
+        <button type="button" className="composer-camera-btn" onClick={() => cameraPhoto.current?.click()}><Icon name="camera" size={22} /> {tr('Tirar foto')}</button>
+        <input ref={fileInput} type="file" accept={IMAGE_TYPES.join(',')} hidden onChange={e => { shotPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+        <button type="button" className="composer-camera-btn" onClick={() => fileInput.current?.click()}><Icon name="image" size={22} /> {tr('Galeria')}</button>
         {canVideo && (
           <>
             <input ref={cameraVideo} type="file" accept="video/*" capture="environment" hidden onChange={e => { shotVideo(e.target.files?.[0]); e.target.value = ''; }} />
-            <button type="button" className="composer-camera-btn" onClick={() => cameraVideo.current?.click()}><Icon name="videos" size={20} /> {tr('Gravar vídeo')}</button>
+            <button type="button" className="composer-camera-btn" onClick={() => cameraVideo.current?.click()}><Icon name="videos" size={22} /> {tr('Gravar vídeo')}</button>
           </>
         )}
       </div>
@@ -401,26 +408,14 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
 
       {kind === 'post' && (
         <>
-          {textField(tr('Texto da publicação'), tr('O que você quer compartilhar?'), postColor)}
-          {verses.length > 0 && (
-            <div className="composer-verses">
-              <p className="composer-verses-title">{tr('Versículos de hoje')}</p>
-              <Chips
-                label={tr('Versículos de hoje: toque para colar na publicação')}
-                items={verses.map(v => ({
-                  key: v[0],
-                  title: v[1],
-                  text: quoteVerse(v),
-                  label: <><strong>{v[0]}</strong><span className="chip-preview">{v[1]}</span></>,
-                }))}
-                onPick={verse => {
-                  set({ content: draft.content.trim() ? `${draft.content.trim()}\n\n${verse}` : verse });
-                  textarea.current?.focus();
-                }}
-              />
+          {asks && (
+            <div className="composer-prompt">
+              <p aria-live="polite">{promptOf(skip)}</p>
+              <button type="button" className="link-btn" onClick={() => setSkip(n => n + 1)}>{tr('Outra pergunta')}</button>
             </div>
           )}
-          {!image && <Swatches value={draft.background} onChange={background => set({ background })} />}
+          {textField(tr('Texto da publicação'), asks ? tr('Conte com as suas palavras') : tr('O que você quer compartilhar?'), postColor)}
+          {!image && <Swatches value={background} onChange={value => set({ background: value })} />}
           {tooLongForColor && <p className="form-hint" style={{ margin: 0 }}>{trx('Textos com mais de {0} caracteres aparecem sem cor.', MAX_COLORED)}</p>}
         </>
       )}
@@ -440,7 +435,7 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
                 data-autofocus value={draft.title} onChange={e => set({ title: e.target.value })} />
             )}
           </div>
-          <Swatches value={draft.background} onChange={background => set({ background })} />
+          <Swatches value={background} onChange={value => set({ background: value })} />
           <div>
             <label className="form-label" htmlFor="composer-text">{tr('Conte um pouco mais')}</label>
             <textarea id="composer-text" className="form-input" rows={4} maxLength={2000} aria-required="true"
@@ -639,13 +634,10 @@ export const Composer: React.FC<ComposerProps> = ({ start, sector, initialConten
       )}
 
       <div className="composer-toolbar">
-        {withPhoto ? (
-          <>
-            <input ref={fileInput} type="file" accept={IMAGE_TYPES.join(',')} hidden onChange={e => { pickImage(e.target.files?.[0]); e.target.value = ''; }} />
-            <button type="button" className="ghost-btn" onClick={() => fileInput.current?.click()}>
-              <Icon name="image" size={20} /> {image ? tr('Trocar foto') : tr('Foto')}
-            </button>
-          </>
+        {withPhoto && image ? (
+          <button type="button" className="ghost-btn" onClick={() => fileInput.current?.click()}>
+            <Icon name="image" size={20} /> {tr('Trocar foto')}
+          </button>
         ) : <span />}
         <button ref={submitRef} type="submit" className="uk-button uk-button-primary" disabled={!canSubmit || saving}>
           {saving ? <><span uk-spinner="ratio: 0.5"></span> {tr('Publicando…')}</> : tr('Publicar')}
@@ -663,14 +655,17 @@ export const useComposer = () => useContext(ComposerContext);
 /** Disponibiliza "Publicar" em toda a app: abre o formulário num diálogo, por cima da página atual. */
 export const ComposerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [open, setOpen] = useState<{ start?: ComposerStart; initialContent?: string } | null>(null);
+  // Acabou de publicar: a hora certa de oferecer o aviso de quando um amigo comentar
+  const [posted, setPosted] = useState(false);
   return (
     <ComposerContext.Provider value={{ openComposer: (start, initialContent) => setOpen({ start, initialContent }) }}>
       {children}
       {open && (
         <Modal title={tr('Publicar')} onClose={() => setOpen(null)} width={600}>
-          <Composer start={open.start} initialContent={open.initialContent} onPublished={() => setOpen(null)} />
+          <Composer start={open.start} initialContent={open.initialContent} onPublished={() => { setOpen(null); setPosted(true); }} />
         </Modal>
       )}
+      {posted && <PushAfterPost onClose={() => setPosted(false)} />}
     </ComposerContext.Provider>
   );
 };

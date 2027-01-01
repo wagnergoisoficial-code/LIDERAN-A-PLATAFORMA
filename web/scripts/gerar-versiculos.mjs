@@ -1,5 +1,5 @@
-// Gera public/bible-data/livre/sugestoes.json: versículos para sugerir ao publicar.
-// Saem de capítulos e trechos edificantes (não da Bíblia inteira: genealogias e leis não servem para publicar).
+// Gera public/bible-data/livre/sugestoes.json: de onde sai o versículo do dia (o cartão do feed e a Chama Viva).
+// Saem de capítulos e trechos edificantes (não da Bíblia inteira: genealogias e leis não servem para isso).
 // Uso: node web/scripts/gerar-versiculos.mjs        → Bíblia Livre (português)
 //      node web/scripts/gerar-versiculos.mjs bsb    → Berean Bible (inglês)
 import { readFileSync, writeFileSync } from 'node:fs';

@@ -207,25 +207,27 @@ const DonateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 };
 
-/** Botão "Doar": sempre no cabeçalho, para todos os membros da comunidade. */
-const DonateButton: React.FC = () => {
+/** Abre a janela de doar, de qualquer página. */
+export const openDonate = () => window.dispatchEvent(new Event(OPEN_DONATE_EVENT));
+
+/** Botão "Doar": fica na Comunidade, com o caixa e a meta. No "Mais" há um atalho. */
+export const DonateButton: React.FC = () => (
+  <button type="button" className="uk-button uk-button-success donate-open" onClick={openDonate}>
+    <Icon name="heart" size={18} strokeWidth={2} /> {tr('Doar')}
+  </button>
+);
+
+/** A janela de doar, montada uma vez na moldura da app. */
+const DonateHost: React.FC = () => {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  // Os painéis do caixa (ao lado) também abrem a doação
   useEffect(() => {
     const show = () => setOpen(true);
     window.addEventListener(OPEN_DONATE_EVENT, show);
     return () => window.removeEventListener(OPEN_DONATE_EVENT, show);
   }, []);
-  if (!user?.churchId) return null;
-  return (
-    <>
-      <button type="button" className="uk-button uk-button-success header-donate" onClick={() => setOpen(true)}>
-        <Icon name="heart" size={18} strokeWidth={2} /> {tr('Doar')}
-      </button>
-      {open && <DonateDialog onClose={() => setOpen(false)} />}
-    </>
-  );
+  if (!user?.churchId || !open) return null;
+  return <DonateDialog onClose={() => setOpen(false)} />;
 };
 
-export default DonateButton;
+export default DonateHost;

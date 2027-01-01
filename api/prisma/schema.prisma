@@ -488,6 +488,7 @@ model Notification {
   isRead    Boolean  @default(false)
   linkId    String?  // ID of the related entity
   linkType  String?  // post, event, prayer_request, poll
+  friendId  String?  // quem comentou ou orou: só nestes o celular toca (ver modules/push/friend.service.js)
   createdAt DateTime @default(now())
 
   userId    String

@@ -378,7 +378,7 @@ class VideoService {
       await points.award({ userId: user.id, action: 'comentario', refId: c.id });
       if (video.churchId === user.churchId) {
         await notifyUser(video.userId, perLang(() => ({
-          type: 'new_comment', title: tr('{0} comentou seu vídeo', user.name), body: preview(plainText(text)), linkId: video.id, linkType: 'video',
+          type: 'new_comment', title: tr('{0} comentou seu vídeo', user.name), body: preview(plainText(text)), linkId: video.id, linkType: 'video', friend: user,
         })));
       }
     }

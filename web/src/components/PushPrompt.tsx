@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import UIkit from 'uikit';
 import Icon from './Icon';
+import Modal from './Modal';
 import { enablePush, isIOS, isStandalone, pushSupported, savePush } from '../lib/push';
 import { tr, trx } from '../lib/i18n';
 
@@ -14,28 +15,36 @@ const ShareGlyph = () => (
 );
 const WAIT_MS = 3 * 24 * 60 * 60 * 1000;
 
+const IosSteps: React.FC = () => (
+  <ol className="push-steps">
+    <li>{trx('Toque em {0} {1} no navegador', <strong>{tr('Compartilhar')}</strong>, <span className="push-share" aria-hidden="true"><ShareGlyph /></span>)}</li>
+    <li>{trx('Escolha {0}', <strong>{tr('Adicionar à Tela de Início')}</strong>)}</li>
+    <li>{trx('Abra a Fourux pelo ícone e toque em {0}', <strong>{tr('Ativar')}</strong>)}</li>
+  </ol>
+);
+
 /**
- * Cartão do feed para as notificações no celular.
- * iPhone pelo navegador: ensina a pôr a Fourux na tela de início (sem isso o iPhone não recebe nada).
- * Com a permissão por pedir: botão "Ativar". Com a permissão dada: guarda o aparelho em silêncio.
+ * Se dá para oferecer as notificações agora: 'ios' ensina a pôr a Fourux na tela de início (sem isso o iPhone
+ * não recebe nada), 'ask' mostra o botão "Ativar". Com a permissão dada, guarda o aparelho em silêncio.
+ * "Agora não" vale por 3 dias, no cartão e na pergunta depois de publicar.
  */
-const PushPrompt: React.FC = () => {
-  const [mode, setMode] = useState<'hidden' | 'ios' | 'ask'>('hidden');
+const usePushOffer = () => {
+  const [mode, setMode] = useState<'wait' | 'hidden' | 'ios' | 'ask'>('wait');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (pushSupported() && Notification.permission === 'granted') {
       savePush().catch(() => {});
+      setMode('hidden');
       return;
     }
     let dismissed = 0;
     try { dismissed = Number(localStorage.getItem(DISMISS_KEY) || 0); } catch { /* sem armazenamento */ }
-    if (Date.now() - dismissed < WAIT_MS) return;
-    if (isIOS() && !isStandalone()) setMode('ios');
+    if (Date.now() - dismissed < WAIT_MS) setMode('hidden');
+    else if (isIOS() && !isStandalone()) setMode('ios');
     else if (pushSupported() && Notification.permission === 'default') setMode('ask');
+    else setMode('hidden');
   }, []);
-
-  if (mode === 'hidden') return null;
 
   const later = () => {
     try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* sem armazenamento */ }
@@ -57,6 +66,13 @@ const PushPrompt: React.FC = () => {
       setBusy(false);
     }
   };
+  return { mode, busy, later, enable };
+};
+
+/** Cartão do feed para as notificações no celular. */
+const PushPrompt: React.FC = () => {
+  const { mode, busy, later, enable } = usePushOffer();
+  if (mode !== 'ios' && mode !== 'ask') return null;
 
   return (
     <section className="card push-card" aria-labelledby="push-title">
@@ -65,11 +81,7 @@ const PushPrompt: React.FC = () => {
         {mode === 'ios' ? (
           <>
             <h2 id="push-title">{tr('Receba os avisos no iPhone')}</h2>
-            <ol className="push-steps">
-              <li>{trx('Toque em {0} {1} no navegador', <strong>{tr('Compartilhar')}</strong>, <span className="push-share" aria-hidden="true"><ShareGlyph /></span>)}</li>
-              <li>{trx('Escolha {0}', <strong>{tr('Adicionar à Tela de Início')}</strong>)}</li>
-              <li>{trx('Abra a Fourux pelo ícone e toque em {0}', <strong>{tr('Ativar')}</strong>)}</li>
-            </ol>
+            <IosSteps />
             <div className="push-actions">
               <button type="button" className="link-btn" onClick={later}>{tr('Agora não')}</button>
             </div>
@@ -77,7 +89,7 @@ const PushPrompt: React.FC = () => {
         ) : (
           <>
             <h2 id="push-title">{tr('Ative as notificações')}</h2>
-            <p>{tr('Saiba na hora quando a live começar, quando a liderança postar e quando chegar mensagem no seu PV.')}</p>
+            <p>{tr('Saiba na hora quando um amigo comentar, quando a liderança postar e quando chegar mensagem no seu PV.')}</p>
             <div className="push-actions">
               <button type="button" className="uk-button uk-button-primary" disabled={busy} onClick={enable}>{busy ? tr('Ativando…') : tr('Ativar')}</button>
               <button type="button" className="link-btn" onClick={later}>{tr('Agora não')}</button>
@@ -86,6 +98,25 @@ const PushPrompt: React.FC = () => {
         )}
       </div>
     </section>
+  );
+};
+
+/** Logo depois de publicar: "Quer saber quando comentarem?". Só para quem ainda não ligou as notificações. */
+export const PushAfterPost: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { mode, busy, later, enable } = usePushOffer();
+  useEffect(() => { if (mode === 'hidden') onClose(); }, [mode, onClose]);
+  if (mode !== 'ios' && mode !== 'ask') return null;
+
+  return (
+    <Modal title={tr('Quer saber quando comentarem?')} onClose={later} width={420} footer={(
+      <>
+        <button type="button" className="uk-button uk-button-default" onClick={later}>{tr('Agora não')}</button>
+        {mode === 'ask' && <button type="button" className="uk-button uk-button-primary" disabled={busy} onClick={enable}>{busy ? tr('Ativando…') : tr('Ativar')}</button>}
+      </>
+    )}>
+      <p className="push-after-text">{tr('O celular avisa quando um amigo comentar ou orar por você. Só das 8h às 21h.')}</p>
+      {mode === 'ios' && <IosSteps />}
+    </Modal>
   );
 };
 

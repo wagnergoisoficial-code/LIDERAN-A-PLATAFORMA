@@ -9,8 +9,7 @@ import Avatar from './components/Avatar';
 import Icon, { IconName } from './components/Icon';
 import { useDismiss, moveFocus } from './components/MoreMenu';
 import { ComposerProvider, useComposer } from './components/Composer';
-import DonateButton from './components/DonateButton';
-import CashPanels from './components/CashPanels';
+import DonateHost from './components/DonateButton';
 import { CARGO_TITLES, titlesOf } from './lib/cargoTitles';
 import { COMMUNITY_TABS } from './components/SectionTabs';
 
@@ -501,7 +500,7 @@ const AppsButton: React.FC = () => {
 interface SearchControl {
   open: boolean;
   setOpen: (open: boolean) => void;
-  // Quem abriu a pesquisa recebe o foco ao fechar (ícone do cabeçalho ou "Buscar" em baixo)
+  // Quem abriu a pesquisa (o ícone do cabeçalho) recebe o foco ao fechar
   opener: React.RefObject<HTMLButtonElement | null>;
   openFrom: (button: HTMLButtonElement) => void;
 }
@@ -538,8 +537,6 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
               <Icon name="search" />
             </button>
           )}
-          {!guardian && <DonateButton />}
-          {!guardian && <CashPanels variant="header" />}
           {!guardian && (
             <button type="button" className="uk-button uk-button-primary header-publish" onClick={() => openComposer()}>
               {tr('Publicar')} <Icon name="plus" size={18} strokeWidth={2.25} />
@@ -562,7 +559,7 @@ const Header: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchCont
 };
 
 /* ─── Barra de baixo (telemóvel e tablet) ───────────────────── */
-const BottomNav: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchControl }> = ({ items, guardian, search }) => {
+const BottomNav: React.FC<{ items: NavItem[]; guardian: boolean }> = ({ items, guardian }) => {
   const { user } = useAuth();
   const location = useLocation();
   const { openComposer } = useComposer();
@@ -591,16 +588,12 @@ const BottomNav: React.FC<{ items: NavItem[]; guardian: boolean; search: SearchC
     return <nav className="bottom-nav" aria-label={tr('Principal')} style={{ '--nav-items': 2 } as React.CSSProperties}>{items.map(link)}{profile}</nav>;
   }
 
-  // Feed, Buscar, Publicar, Bíblia, Mensagens (a comunidade está nos quadradinhos e o perfil no avatar, no cabeçalho)
-  const [feed, , bible, messages] = items;
+  // Feed, Jogos, Publicar, Bíblia, Mensagens (a busca, a comunidade nos quadradinhos e o perfil no avatar estão no cabeçalho)
+  const [feed, , games, bible, messages] = items;
   return (
     <nav className="bottom-nav" aria-label={tr('Principal')}>
       {link(feed)}
-      <button type="button" className={`bottom-nav-link${search.open ? ' is-active' : ''}`} aria-expanded={search.open}
-        onClick={e => search.openFrom(e.currentTarget)}>
-        <span className="bottom-nav-icon"><Icon name="search" size={24} strokeWidth={search.open ? 2 : 1.75} /></span>
-        <span className="bottom-nav-label">{tr('Buscar')}</span>
-      </button>
+      {link(games)}
       <button type="button" className="bottom-nav-link" onClick={() => openComposer()}>
         <span className="bottom-nav-icon"><span className="bottom-nav-publish"><Icon name="plus" size={22} strokeWidth={2.25} /></span></span>
         <span className="bottom-nav-label">{tr('Publicar')}</span>
@@ -660,6 +653,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     : [
         { to: '/', label: tr('Feed'), icon: 'home', active: p => p === '/' || p === '/posts', badge: badges.feed },
         { to: '/comunidade', label: tr('Comunidade'), icon: 'users', active: isCommunityPath },
+        { to: '/jogos', label: tr('Jogos'), icon: 'gamepad', active: p => p.startsWith('/jogos') },
         { to: '/biblia', label: tr('Bíblia'), icon: 'book', active: p => p.startsWith('/biblia') },
         { to: '/messages', label: tr('Mensagens'), icon: 'messages', active: p => p === '/messages' || p === '/chat', badge: badges.messages + badges.chat },
       ];
@@ -676,12 +670,11 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         <a className="skip-link" href="#conteudo">{tr('Pular para o conteúdo')}</a>
         <Header items={items} guardian={guardian} search={search} />
         <main id="conteudo" className="app-main" tabIndex={-1}>
-          {/* Celular: o caixa e a meta numa faixa logo abaixo do cabeçalho, só na Comunidade (no feed é uma linha fina, abaixo de "Continue de onde parou") */}
-          {!guardian && location.pathname === '/comunidade' && <CashPanels variant="strip" />}
           {children}
         </main>
         {!immersive && <RadioMiniPlayer />}
-        <BottomNav items={items} guardian={guardian} search={search} />
+        <BottomNav items={items} guardian={guardian} />
+        {!guardian && <DonateHost />}
       </div>
     </RadioProvider>
     </ComposerProvider>

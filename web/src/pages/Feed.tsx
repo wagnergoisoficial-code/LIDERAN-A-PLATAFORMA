@@ -16,7 +16,6 @@ import { weave, FeedSlot } from '../lib/feedSlots';
 import { DailyQuestionCard, LiveCodeCard } from '../components/Engage';
 import MyDayCards from '../components/MyDayCards';
 import ContinueCard from '../components/ContinueCard';
-import CashPanels from '../components/CashPanels';
 import PushPrompt from '../components/PushPrompt';
 import { LanguageQuestion } from '../components/Language';
 import { FlameCard } from '../components/Flame';
@@ -25,6 +24,7 @@ import StoriesBar from '../components/Stories';
 import { RadioStrip } from '../components/Radio';
 import VideoStrip from '../components/VideoStrip';
 import ChallengeCard from '../components/Challenge';
+import VerseCard from '../components/VerseCard';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -912,8 +912,8 @@ const Feed = () => {
         {youth && !user.congregationId && <ChurchAsk />}
         {/* Live no ar: a palavra-código vale só enquanto dura */}
         <LiveCodeCard />
-        {/* Desafio do dia (6h às 21h) */}
-        {youth && <ChallengeCard />}
+        {/* Versículo do dia: um só para todos */}
+        {youth && <VerseCard />}
       </React.Fragment>
     ) },
     { after: 4, card: (
@@ -955,11 +955,12 @@ const Feed = () => {
       <h1 className="visually-hidden">{tr('Feed')}</h1>
 
       <div className="feed-main" ref={feedRef}>
-        {/* Topo: stories, continue de onde parou, a linha do caixa e da meta, a barra do "Meu dia" e, logo a seguir, o conteúdo das pessoas.
-            Placar, desafio e os outros cartões entram no meio das publicações (ver "cards", acima). */}
+        {/* Topo: stories, o Desafio do dia (o que fazer agora), continue de onde parou, a barra do "Meu dia" e, logo a seguir,
+            o conteúdo das pessoas. Placar, versículo e os outros cartões entram no meio das publicações (ver "cards", acima).
+            O caixa, a meta e o "Doar" ficam na Comunidade. */}
         {youth && <StoriesBar />}
+        {youth && <ChallengeCard />}
         <ContinueCard userId={user.id} devotionals={extras.devotionals} seen={seen} onOpened={openedDevotional} onAmen={handleLikeDevotional} />
-        {user.role !== 'guardian' && <CashPanels variant="line" />}
         {youth && (
           <MyDayCards userId={user.id} devotionals={extras.devotionals} devotionalsReady={devotionalsReady} loading={loading} seen={seen}
             onOpened={openedDevotional} onAmen={handleLikeDevotional} />

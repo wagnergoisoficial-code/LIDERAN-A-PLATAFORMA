@@ -22,6 +22,10 @@ router.get('/', handle(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ success: true, data: await flame.state(req.user) });
 }));
+router.get('/verse', handle(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await flame.verseCard(req.user) });
+}));
 router.post('/verse', handle(async (req, res) => {
   res.json({ success: true, data: await flame.readVerse(req.user) });
 }));

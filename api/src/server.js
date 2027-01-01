@@ -37,8 +37,10 @@ class Server {
         require('./modules/stories/story.service').startScheduler();
         // Desafio do dia: aviso às 7h e lembrete às 18h
         require('./modules/engage/challenge.service').startScheduler();
-        // Meu dia: o resumo de cada jovem às 21h30
+        // Meu dia: o resumo de cada jovem às 21h30 (só no sininho)
         require('./modules/points/day.service').startScheduler();
+        // Um amigo falou com a pessoa durante a noite: um aviso só, às 8h
+        require('./modules/push/friend.service').startScheduler();
         // Aviso de retorno: às 16h, quem está há 3 dias sem entrar (no máximo um por semana por pessoa)
         require('./modules/activity/return.service').startScheduler();
         // Conquista de Canaã: a noite passa na hora marcada, com aviso no celular

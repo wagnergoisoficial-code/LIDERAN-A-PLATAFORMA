@@ -1,5 +1,5 @@
 // Notificações no celular (Web Push). Só para o que importa: posts dos setores, live, PV,
-// palavra profética e "Precisa conversar?". O resto fica no sininho.
+// palavra profética, "Precisa conversar?" e quando um amigo fala com a pessoa (friend.service.js). O resto fica no sininho.
 // As chaves do servidor (VAPID) são criadas pelo próprio servidor na primeira vez e guardadas no banco;
 // se VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY existirem no ambiente, valem essas.
 const webpush = require('web-push');
@@ -71,9 +71,13 @@ const urlFor = (linkType, linkId) => {
   return '/';
 };
 
+// iPhone e iPad: o iOS não junta avisos com a mesma etiqueta (falha conhecida, WebKit 258922); cada envio vira mais um na tela
+const isApple = (endpoint) => /^https:\/\/[a-z0-9.-]*push\.apple\.com\//i.test(endpoint);
+
 /**
  * Envia para todos os aparelhos das pessoas. Nunca faz falhar a ação principal.
- * payload: { title, body, url, tag } — tag junta notificações da mesma conversa numa só.
+ * payload: { title, body, url, tag, quiet } — tag junta notificações da mesma conversa numa só; quiet atualiza sem tocar
+ * (e não vai para o iPhone, onde apareceria como um aviso a mais).
  * Com perLang, cada pessoa recebe no idioma da sua conta.
  */
 const sendToUsers = async (userIds, payload) => {
@@ -88,7 +92,8 @@ const sendToUsers = async (userIds, payload) => {
 
 const sendGroup = async (ids, payload) => {
   try {
-    const subs = await prisma().pushSubscription.findMany({ where: { userId: { in: ids } } });
+    const all = await prisma().pushSubscription.findMany({ where: { userId: { in: ids } } });
+    const subs = payload.quiet ? all.filter((s) => !isApple(s.endpoint)) : all;
     if (!subs.length) return { sent: 0 };
     const { publicKey: pub, privateKey } = await keys();
     const body = JSON.stringify({
@@ -96,6 +101,7 @@ const sendGroup = async (ids, payload) => {
       body: String(payload.body || '').slice(0, 200),
       url: payload.url || '/',
       ...(payload.tag && { tag: String(payload.tag).slice(0, 100) }),
+      ...(payload.quiet && { quiet: true }),
     });
     let sent = 0;
     await Promise.all(subs.map(async (s) => {

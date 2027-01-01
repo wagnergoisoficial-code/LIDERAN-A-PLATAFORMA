@@ -1,5 +1,5 @@
-// "Meu dia": cada jovem vê o que fez e o que faltou no dia, e às 21h30 recebe o resumo no celular.
-// Só a própria pessoa vê o seu dia.
+// "Meu dia": cada jovem vê o que fez e o que faltou no dia, e às 21h30 o resumo aparece no sininho.
+// O celular não toca a essa hora: é perto de dormir. Só a própria pessoa vê o seu dia.
 const { getPrismaClient } = require('../../config/database');
 const { notifyUser } = require('../../shared/utils/notifier');
 const { ValidationError } = require('../../shared/errors/AppError');
@@ -81,8 +81,8 @@ const messageOf = (s) => {
 };
 
 /**
- * Às 21h30 de Connecticut: cada jovem que pontuou no dia recebe o seu resumo (uma vez por dia por comunidade).
- * Quem não pontuou não recebe nada, para o aviso não virar incômodo.
+ * Às 21h30 de Connecticut: cada jovem que pontuou no dia encontra o seu resumo no sininho, sem tocar no celular
+ * (uma vez por dia por comunidade). Quem não pontuou não recebe nada, para o aviso não virar incômodo.
  */
 const summaryTick = async (now = new Date()) => {
   const challenge = require('../engage/challenge.service');
@@ -101,7 +101,7 @@ const summaryTick = async (now = new Date()) => {
     for (const { id } of active) {
       const s = await summaryOf(id, day);
       if (!s.total) continue;
-      await notifyUser(id, perLang(() => ({ type: 'points_day', ...messageOf(s), linkId: day, linkType: 'meu_dia', push: true, tag: `meu-dia-${day}` })));
+      await notifyUser(id, perLang(() => ({ type: 'points_day', ...messageOf(s), linkId: day, linkType: 'meu_dia' })));
       sent += 1;
     }
   }

@@ -15,7 +15,9 @@ self.addEventListener('push', (event) => {
     icon: '/icons/icon-192.png?v=2',
     badge: '/icons/badge-72.png?v=2',
     tag: data.tag || undefined,
-    renotify: Boolean(data.tag),
+    // quiet: o aviso muda de texto sem tocar nem vibrar outra vez
+    renotify: Boolean(data.tag) && !data.quiet,
+    silent: Boolean(data.quiet),
     data: { url: data.url || '/' },
   }));
 });

@@ -1,4 +1,4 @@
-// Meu dia: cada jovem vê o que fez e o que faltou; às 21h30 quem pontuou recebe o resumo (uma vez só).
+// Meu dia: cada jovem vê o que fez e o que faltou; às 21h30 quem pontuou encontra o resumo no sininho (uma vez só).
 jest.mock('../src/config/database', () => {
   const db = { events: [], users: [], challenges: [], notifications: [] };
   const inDay = (e, w) => (typeof w.day === 'string' ? e.day === w.day : e.day >= w.day.gte && e.day < w.day.lt);
@@ -75,10 +75,10 @@ test('Meu dia: só os últimos 7 dias, e o total do mês junto', async () => {
   await expect(day.myDay({ id: 'ana' }, '2026-12-26', now)).rejects.toThrow('últimos 7 dias');
 });
 
-test('resumo às 21h30: só quem pontuou recebe, no celular, e uma vez só', async () => {
+test('resumo às 21h30: só quem pontuou recebe, no sininho, uma vez só, e o celular não toca', async () => {
   expect(await day.summaryTick(AT(21, 25))).toBe(0);
   expect(await day.summaryTick(AT(21, 30))).toBe(1);
-  expect(push.__sent).toEqual([expect.objectContaining({ ids: ['ana'], title: '🏁 Seu dia na Fourux: +45 pontos', url: 'meu_dia:2026-12-25' })]);
-  expect(db.notifications).toEqual([expect.objectContaining({ userId: 'ana', type: 'points_day', linkType: 'meu_dia', linkId: '2026-12-25' })]);
+  expect(push.__sent).toEqual([]);
+  expect(db.notifications).toEqual([expect.objectContaining({ userId: 'ana', type: 'points_day', title: '🏁 Seu dia na Fourux: +45 pontos', linkType: 'meu_dia', linkId: '2026-12-25' })]);
   expect(await day.summaryTick(AT(21, 35))).toBe(0);
 });

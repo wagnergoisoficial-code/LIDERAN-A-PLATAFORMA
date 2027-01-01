@@ -33,6 +33,8 @@ const REMINDER_HOUR = 20;
 // Marcos: selo no perfil dos dois e pontos extras
 const MILESTONES = [7, 21, 40, 100];
 const GROUP_SIZE = 4;
+// Rostos no cartão do versículo do dia
+const VERSE_FACES = 5;
 // Com lugar ocupado: a chama a correr ou o grupo ainda a montar-se
 const LIVE = ['active', 'forming'];
 const PERSON = { id: true, name: true, profileImage: true };
@@ -418,6 +420,31 @@ const readVerse = async (user, now = new Date()) => {
   });
   await prisma().flameMission.updateMany({ where: { userId: user.id, day, verseAt: null }, data: { verseAt: now } });
   return progress(user, now);
+};
+
+/**
+ * O cartão do versículo do dia no feed: o mesmo para todos, com quem já disse "Amém, li".
+ * É a mesma leitura da missão da Chama Viva: dizer aqui conta lá, e vice-versa. O rosto de quem a pessoa bloqueou não aparece.
+ */
+const verseCard = async (user, now = new Date()) => {
+  const churchId = requireChurch(user);
+  const day = dayOf(now);
+  const [read, blocks] = await Promise.all([
+    prisma().flameMission.findMany({
+      where: { day, verseAt: { not: null }, user: { churchId, status: 'active' } },
+      select: { userId: true, user: { select: PERSON } },
+      orderBy: { verseAt: 'desc' },
+    }),
+    prisma().blockedUser.findMany({ where: { blockerId: user.id }, select: { blockedId: true } }),
+  ]);
+  const blocked = new Set(blocks.map((b) => b.blockedId));
+  return {
+    day,
+    verse: verseOfDay(day),
+    mine: read.some((r) => r.userId === user.id),
+    count: read.length,
+    people: read.filter((r) => !blocked.has(r.userId)).slice(0, VERSE_FACES).map((r) => r.user),
+  };
 };
 
 /* ─── O estado do jovem ──────────────────────────────────────── */
@@ -983,6 +1010,6 @@ const startScheduler = () => {
 
 module.exports = {
   MILESTONES, NUDGES_PER_DAY, GROUP_SIZE,
-  state, readVerse, progress, invite, accept, decline, cancel, end, remove, leaveGroupOf, relight, nudge, candidates, ranking, profile,
+  state, readVerse, verseCard, progress, invite, accept, decline, cancel, end, remove, leaveGroupOf, relight, nudge, candidates, ranking, profile,
   runReminders, startScheduler, evaluate, verseOfDay, hoursLeft, weekOf, addDays,
 };

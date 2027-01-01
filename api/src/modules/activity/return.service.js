@@ -16,7 +16,7 @@ const { perLang, tr } = require('../../shared/i18n');
 const prisma = () => getPrismaClient();
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-const SEND_HOUR = 16;       // depois da escola e antes dos avisos das 18h, 20h e 21h30
+const SEND_HOUR = 16;       // depois da escola e antes dos avisos das 18h e 20h
 const LAST_HOUR = 20;       // se o servidor esteve parado, ainda sai até as 20h; de noite, não
 const AWAY_FROM = 3;
 const AWAY_TO = 6;

@@ -13,15 +13,15 @@ const loadTs = (file, stubs = {}) => {
 
 describe('cartões no meio das publicações', () => {
   const { weave } = loadTs('lib/feedSlots.ts');
-  const slots = [{ after: 1, card: 'placar' }, { after: 2, card: 'desafio' }, { after: 4, card: 'chama' }];
+  const slots = [{ after: 1, card: 'placar' }, { after: 2, card: 'versiculo' }, { after: 4, card: 'chama' }];
   const show = (items) => weave(items, slots).map((e) => ('item' in e ? e.item : e.card));
 
   test('o primeiro é sempre uma publicação, e o placar vem logo depois dela', () => {
-    expect(show(['a', 'b', 'c', 'd', 'e'])).toEqual(['a', 'placar', 'b', 'desafio', 'c', 'd', 'chama', 'e']);
+    expect(show(['a', 'b', 'c', 'd', 'e'])).toEqual(['a', 'placar', 'b', 'versiculo', 'c', 'd', 'chama', 'e']);
   });
   test('com poucas publicações, ou nenhuma, nenhum cartão some', () => {
-    expect(show(['a'])).toEqual(['a', 'placar', 'desafio', 'chama']);
-    expect(show([])).toEqual(['placar', 'desafio', 'chama']);
+    expect(show(['a'])).toEqual(['a', 'placar', 'versiculo', 'chama']);
+    expect(show([])).toEqual(['placar', 'versiculo', 'chama']);
   });
   test('todas as publicações continuam na página, na mesma ordem (as visualizações dependem disso)', () => {
     const items = Array.from({ length: 60 }, (_, i) => `p${i}`);
@@ -105,18 +105,57 @@ describe('capítulo da Bíblia em andamento', () => {
   });
 });
 
-describe('doação', () => {
-  test('a faixa grande do caixa fica só na Comunidade; o botão "Doar" continua no cabeçalho', () => {
-    const app = web('App.tsx');
-    expect(app).toContain(`{!guardian && location.pathname === '/comunidade' && <CashPanels variant="strip" />}`);
-    expect(app).toContain('{!guardian && <DonateButton />}');
-    expect(web('pages/Feed.tsx')).not.toContain('variant="strip"');
+describe('o que aparece primeiro', () => {
+  const feed = web('pages/Feed.tsx');
+  const top = feed.slice(feed.indexOf('<div className="feed-main"'));
+
+  test('stories, Desafio do dia, "Continue de onde parou" e "Meu dia", nesta ordem, e um desafio só na página', () => {
+    const order = ['<StoriesBar />', '<ChallengeCard />', '<ContinueCard ', '<MyDayCards ', '<VideoStrip '].map((tag) => top.indexOf(tag));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(feed.split('<ChallengeCard />')).toHaveLength(2);
   });
-  test('no feed, caixa e meta voltam numa linha fina: depois de "Continue de onde parou" e antes do "Meu dia"', () => {
-    const feed = web('pages/Feed.tsx');
-    const line = feed.indexOf(`{user.role !== 'guardian' && <CashPanels variant="line" />}`);
-    expect(line).toBeGreaterThan(feed.indexOf('<ContinueCard '));
-    expect(line).toBeLessThan(feed.indexOf('<MyDayCards '));
-    expect(line).toBeLessThan(feed.indexOf('<VideoStrip '));
+  test('caixa, meta e "Doar" ficam na Comunidade e o "Mais" tem um atalho; no feed e no cabeçalho, nada de valores', () => {
+    const community = web('pages/Community.tsx');
+    expect(community).toContain('<CashPanels />');
+    expect(community).toContain('<DonateButton />');
+    expect(web('components/MoreButton.tsx')).toContain('openDonate()');
+    for (const file of ['pages/Feed.tsx', 'App.tsx']) expect(web(file)).not.toMatch(/<CashPanels|<DonateButton/);
+    // A janela de doar está montada em toda a app: o atalho funciona em qualquer página
+    expect(web('App.tsx')).toContain('{!guardian && <DonateHost />}');
+  });
+  test('barra de baixo: Feed, Jogos, Publicar, Bíblia, Mensagens; a busca fica no cabeçalho, também no celular', () => {
+    const app = web('App.tsx');
+    const bar = app.slice(app.indexOf('const [feed, , games, bible, messages] = items;'), app.indexOf('const AppShell'));
+    const order = ['{link(feed)}', '{link(games)}', 'bottom-nav-publish', '{link(bible)}', '{link(messages)}'].map((x) => bar.indexOf(x));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(bar).not.toContain('search');
+    expect(app).toContain('className="icon-btn search-toggle"');
+    expect(web('index.css')).not.toMatch(/search-toggle \{ display: none/);
+  });
+});
+
+describe('publicar com as próprias palavras', () => {
+  const { PROMPTS, promptOf } = loadTs('lib/prompts.ts', { './i18n': { tr: (s) => s } });
+
+  test('uma pergunta por dia, igual para todos; "Outra pergunta" passa por todas e volta à primeira', () => {
+    const day = (d, h) => new Date(2027, 0, d, h);
+    expect(promptOf(0, day(4, 1))).toBe(promptOf(0, day(4, 23)));
+    expect(promptOf(0, day(5, 1))).toBe(promptOf(1, day(4, 1)));
+    const seen = PROMPTS.map((_, i) => promptOf(i, day(4, 1)));
+    expect(new Set(seen).size).toBe(PROMPTS.length);
+    expect(promptOf(PROMPTS.length, day(4, 1))).toBe(seen[0]);
+  });
+  test('são perguntas curtas, e nenhuma pergunta onde a pessoa está, a escola ou um segredo', () => {
+    for (const q of PROMPTS) {
+      expect(q).toContain('?');
+      expect(q.length).toBeLessThanOrEqual(60);
+      expect(q).not.toMatch(/onde você|endereço|escola|segredo|telefone|sozinh/i);
+    }
+  });
+  test('o versículo pronto saiu do Publicar: há um cartão só, igual para todos, no feed', () => {
+    expect(web('components/Composer.tsx')).not.toMatch(/versesOfTheDay|Versículos de hoje/);
+    expect(web('pages/Feed.tsx').split('<VerseCard />')).toHaveLength(2);
   });
 });

@@ -11,6 +11,8 @@ import EmptyState from '../components/EmptyState';
 import { CommunityTabs } from '../components/SectionTabs';
 import Scoreboard from '../components/Scoreboard';
 import CommunityCampaigns from '../components/CommunityCampaigns';
+import CashPanels from '../components/CashPanels';
+import { DonateButton } from '../components/DonateButton';
 import { tr, trx } from '../lib/i18n';
 
 interface EventItem { id: string; title: string; startDate: string; location?: string | null }
@@ -80,6 +82,12 @@ const Community: React.FC = () => {
           {!!community?.cultosDias?.length && <span><Icon name="calendar" size={18} /> {trx('Cultos: {0}', listDays(community.cultosDias))}</span>}
         </div>
         {community?.description && <p className="community-desc">{community.description}</p>}
+      </section>
+
+      <section className="card community-give" aria-labelledby="community-give-title">
+        <h2 id="community-give-title">{tr('Ajude a mocidade')}</h2>
+        <CashPanels />
+        <DonateButton />
       </section>
 
       {loading ? (

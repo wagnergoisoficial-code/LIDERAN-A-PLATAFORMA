@@ -4,15 +4,14 @@ import { money } from '../lib/format';
 import { DonationConfig, loadDonations } from '../lib/donations';
 import { tr } from '../lib/i18n';
 
-// Pede ao botão "Doar" para abrir (os painéis do caixa também levam a doar)
+// Pede à janela de doar para abrir (os painéis do caixa também levam a doar)
 export const OPEN_DONATE_EVENT = 'fourux-open-donate';
 
 /**
- * Dois painéis ao lado do "Doar": o valor em caixa e a meta. Só aparecem se a tesouraria ligou
- * "Mostrar o caixa". No computador ficam no cabeçalho; no celular, numa faixa logo abaixo dele, na Comunidade,
- * e numa linha fina no feed, abaixo de "Continue de onde parou".
+ * Dois painéis acima do "Doar", na Comunidade: o valor em caixa e a meta. Só aparecem se a tesouraria ligou
+ * "Mostrar o caixa". No feed não há valores: lá, o primeiro assunto são as pessoas.
  */
-const CashPanels: React.FC<{ variant: 'header' | 'strip' | 'line' }> = ({ variant }) => {
+const CashPanels: React.FC = () => {
   const { user } = useAuth();
   const [config, setConfig] = useState<DonationConfig | null>(null);
 
@@ -31,7 +30,7 @@ const CashPanels: React.FC<{ variant: 'header' | 'strip' | 'line' }> = ({ varian
   const open = () => window.dispatchEvent(new Event(OPEN_DONATE_EVENT));
 
   return (
-    <button type="button" className={`cash-panels is-${variant}`} onClick={open}
+    <button type="button" className="cash-panels" onClick={open}
       aria-label={goal ? tr('Em caixa {0}, meta {1}. Doar', money(balance.cents / 100, currency, 0), money(goal / 100, currency, 0)) : tr('Em caixa {0}. Doar', money(balance.cents / 100, currency, 0))}>
       <span className="cash-panel">
         <span className="cash-panel-label">{tr('Em caixa')}</span>

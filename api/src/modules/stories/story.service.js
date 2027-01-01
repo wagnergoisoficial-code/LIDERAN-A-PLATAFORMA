@@ -367,7 +367,7 @@ const comment = async (user, id, text, now = new Date()) => {
   if (story.authorId !== user.id) {
     await points.award({ userId: user.id, action: 'comentario', refId: `story-comment:${created.id}`, now });
     await notifyUser(story.authorId, perLang(() => ({
-      type: 'story', title: tr('{0} comentou no seu story', user.name), body: plainText(clean).slice(0, 120), linkId: story.id, linkType: 'story',
+      type: 'story', title: tr('{0} comentou no seu story', user.name), body: plainText(clean).slice(0, 120), linkId: story.id, linkType: 'story', friend: user,
     })));
   }
   await tags.notifyMentions(user, mention.ids, { skip: [story.authorId], text: clean, linkId: story.id, linkType: 'story', where: trKey('num story') });

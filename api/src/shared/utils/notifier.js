@@ -4,7 +4,8 @@ const { byLanguage } = require('../i18n');
 
 // As notificações nunca devem fazer falhar a ação principal.
 // push: true também manda para o celular (só para o que importa; o resto fica no sininho).
-const deliver = async (ids, { type, title, body, linkId = null, linkType = null, push: toPhone = false, tag = null }) => {
+// friend: um amigo falou com a pessoa (comentou ou orou). O celular também toca, com as regras de friend.service.js.
+const deliver = async (ids, { type, title, body, linkId = null, linkType = null, push: toPhone = false, tag = null, friend = null }) => {
   if (toPhone) {
     // Sem esperar: enviar para muitos aparelhos não atrasa a resposta
     push.sendToUsers(ids, { title, body: String(body || ''), url: push.urlFor(linkType, linkId), tag }).catch(() => {});
@@ -19,11 +20,15 @@ const deliver = async (ids, { type, title, body, linkId = null, linkType = null,
         body: String(body || '').slice(0, 200),
         linkId,
         linkType,
+        ...(friend && { friendId: friend.id }),
       })),
     });
   } catch (err) {
     console.error('Falha ao criar notificações:', err.message);
+    return;
   }
+  // Sem esperar, como no push. Carregado na hora: o friend.service usa serviços que usam este ficheiro
+  if (friend) ids.forEach((id) => { require('../../modules/push/friend.service').arrived(id).catch(() => {}); });
 };
 
 const notifyUsers = async (userIds, payload) => {

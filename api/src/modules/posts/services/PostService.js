@@ -133,6 +133,7 @@ class PostService {
         body: preview(plainText(comment.content)),
         linkId: post.id,
         linkType: 'post',
+        friend: user,
       })));
     }
     await tags.notifyMentions(user, mention.ids, { skip: [post.userId], text: comment.content, linkId: post.id, linkType: 'tag_post' });

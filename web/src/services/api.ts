@@ -699,6 +699,7 @@ export const api = {
   treeRelease: (id: string) => request(`/tree/links/${encodeURIComponent(id)}/release`, { method: 'POST' }),
   getFlame: () => request('/flame'),
   flameVerse: () => request('/flame/verse', { method: 'POST' }),
+  getVerseCard: () => request('/flame/verse'),
   getFlameCandidates: () => request('/flame/candidates'),
   getFlameRanking: () => request('/flame/ranking'),
   getFlameProfile: (userId: string) => request(`/flame/user/${userId}`),

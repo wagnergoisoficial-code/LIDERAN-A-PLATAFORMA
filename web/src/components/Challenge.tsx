@@ -7,7 +7,8 @@ import Icon from './Icon';
 import { announcePoints } from './Scoreboard';
 import { tr, trx } from '../lib/i18n';
 
-// Desafio do dia: o cartão em destaque no topo do feed. Sai às 6h e vale até as 21h.
+// Desafio do dia: o primeiro cartão do feed, logo depois dos stories. Sai às 6h e vale até as 21h.
+// Aberto, mostra o título e um botão só; o toque abre o resto. Antes das 6h, cumprido ou encerrado, é uma linha fina.
 interface Challenge {
   day: string; phase: 'cedo' | 'aberto' | 'encerrado'; opensAt: string; closesAt: string; points: number;
   id?: string; kind?: 'livre' | 'mensagem' | 'oracao' | 'biblia'; kindLabel?: string; title?: string; text?: string | null; minutes?: number | null;
@@ -34,6 +35,7 @@ export const ChallengeCard: React.FC = () => {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [open, setOpen] = useState(false);
 
   const load = useCallback(() => { api.getChallenge().then(res => setC(res.data || null)).catch(() => {}); }, []);
   useEffect(() => {
@@ -82,39 +84,41 @@ export const ChallengeCard: React.FC = () => {
     }
   };
 
-  if (c.phase === 'cedo') {
+  const closed = c.phase === 'encerrado';
+  if (c.phase === 'cedo' || c.done || closed) {
+    const state = c.done ? 'is-done' : closed ? 'is-closed' : 'is-waiting';
     return (
-      <section className="card challenge-card is-waiting" aria-label={tr('Desafio do dia')}>
-        <span className="challenge-badge"><Icon name="fire" size={16} /> {tr('Desafio do dia')}</span>
-        <p className="challenge-title">{tr('O desafio de hoje sai às 6h')}</p>
-        <p className="challenge-text">{tr('Vale {0} pontos para a sua igreja. Você tem até as 21h para cumprir.', c.points)}</p>
+      <section className={`card challenge-card is-line ${state}`} aria-label={tr('Desafio do dia')}>
+        <span className="challenge-badge"><Icon name={c.done ? 'check' : 'fire'} size={16} /> {tr('Desafio do dia')}</span>
+        <span className="challenge-line">
+          {c.tried ? tr('Você tentou. Valeu! +{0}', c.triedPoints ?? 10)
+            : c.done ? tr('Cumprido! +{0}', c.points)
+            : closed ? tr('Amanhã, às 6h, tem outro')
+            : tr('Sai às 6h e vale {0} pontos', c.points)}
+        </span>
+        {c.done && !!c.streak && c.streak > 1 && (
+          <span className="challenge-streak">{trx('🔥 {0} dias seguidos{1}', c.streak, c.streak % 7 ? tr(' · faltam {0} para o bônus', 7 - (c.streak % 7)) : '')}</span>
+        )}
       </section>
     );
   }
 
   const prayLeft = c.kind === 'oracao' && c.startedAt ? (c.minutes || 10) * 60000 - (now - new Date(c.startedAt).getTime()) : null;
-  const closed = c.phase === 'encerrado';
+  // A oração já começou: o relógio aparece sem precisar de tocar
+  const expanded = open || praying || !c.canTake;
 
   return (
-    <section className={`card challenge-card${c.done ? ' is-done' : ''}${closed && !c.done ? ' is-closed' : ''}`} aria-labelledby="challenge-title">
+    <section className="card challenge-card" aria-labelledby="challenge-title">
       <div className="challenge-top">
         <span className="challenge-badge"><Icon name="fire" size={16} /> {tr('Desafio do dia')}</span>
         <span className="challenge-points">+{c.points}</span>
       </div>
       <h2 id="challenge-title" className="challenge-title">{c.title}</h2>
-      {c.text && <p className="challenge-text">{c.text}</p>}
+      {expanded && c.text && <p className="challenge-text">{c.text}</p>}
 
-      {c.done ? (
-        <div className="challenge-done">
-          {c.tried
-            ? <p><Icon name="check" size={20} /> <strong>{tr('Você tentou. Valeu pela sinceridade!')}</strong> {tr('+{0} pontos', c.triedPoints ?? 10)}</p>
-            : <p><Icon name="check" size={20} /> <strong>{tr('Desafio cumprido!')}</strong> {tr('+{0} pontos', c.points)}</p>}
-          {!!c.streak && c.streak > 1 && <p className="challenge-streak">{trx('🔥 {0} dias seguidos{1}', c.streak, c.streak % 7 ? tr(' · faltam {0} para o bônus', 7 - (c.streak % 7)) : '')}</p>}
-          {c.note && <p className="challenge-note">“{c.note}”</p>}
-        </div>
-      ) : closed ? (
-        <p className="challenge-closed">{tr('O desafio de hoje terminou às 21h. Amanhã, às 6h, tem outro.')}</p>
-      ) : !c.canTake ? null : (
+      {!c.canTake ? null : !expanded ? (
+        <button type="button" className="challenge-btn is-start" aria-expanded={false} onClick={() => setOpen(true)}>{tr('Fazer o desafio')}</button>
+      ) : (
         <>
           {c.kind === 'mensagem' && c.target && (
             <div className="challenge-target">
@@ -158,7 +162,7 @@ export const ChallengeCard: React.FC = () => {
       )}
 
       <p className="challenge-foot">
-        {!closed && !c.done && <span><Icon name="clock" size={14} /> {trx('Termina às 21h · faltam {0}', left(c.closesAt, now))}</span>}
+        <span><Icon name="clock" size={14} /> {expanded ? trx('Termina às 21h · faltam {0}', left(c.closesAt, now)) : tr('Termina às 21h')}</span>
         {!!c.doneCount && <span>{c.doneCount} {c.doneCount === 1 ? tr('jovem já cumpriu') : tr('jovens já cumpriram')}</span>}
         {!!c.triedCount && <span>{c.triedCount} {c.triedCount === 1 ? tr('tentou') : tr('tentaram')}</span>}
       </p>
