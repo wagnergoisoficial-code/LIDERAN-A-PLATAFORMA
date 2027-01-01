@@ -79,7 +79,7 @@ const ResetPoints: React.FC = () => {
     </form>
   );
 };
-const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(LOCALE, { month: 'long' });
+export const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(LOCALE, { month: 'long' });
 // "2026-12" → "dez/2026" (em inglês, "Dec 2026")
 const monthShort = (month: string) => lang === 'en'
   ? new Date(`${month}-15T12:00:00Z`).toLocaleDateString(LOCALE, { month: 'short', year: 'numeric' })

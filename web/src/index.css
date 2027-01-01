@@ -5370,6 +5370,41 @@ span.story-music-credit { text-decoration: none; }
 .cargo-ask-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
 .cargo-ask-form .form-input { flex: 1 1 200px; margin: 0; }
 
+/* Balões e confete: no cartão da igreja campeã e na festa na tela inteira (party, em src/lib/motion.ts) */
+.balloon { position: absolute; width: 34px; height: 42px; border-radius: 50% 50% 50% 50% / 44% 44% 56% 56%; background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .85) 0 7%, rgba(255, 255, 255, 0) 32%), radial-gradient(circle at 60% 108%, rgba(0, 0, 0, .34), rgba(0, 0, 0, 0) 58%), var(--c); }
+.balloon::before { content: ''; position: absolute; left: 50%; top: calc(100% - 2px); width: 10px; height: 7px; margin-left: -5px; background: var(--c); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.balloon::after { content: ''; position: absolute; left: 50%; top: calc(100% + 5px); width: 1.5px; height: 46px; background: linear-gradient(rgba(150, 150, 175, .9), rgba(150, 150, 175, 0)); }
+.confetti { position: absolute; width: 8px; height: 14px; border-radius: 2px; background: var(--c); }
+.confetti.is-1 { width: 10px; height: 10px; border-radius: 50%; }
+.confetti.is-2 { width: 5px; height: 18px; border-radius: 3px; }
+
+/* A igreja campeã do mês que acabou (3 primeiros dias do mês) */
+.champion { position: relative; overflow: hidden; border: 0; color: #fff; background: radial-gradient(110% 90% at 50% 18%, #5b3fd6 0%, #34208f 46%, #1a1050 100%); }
+.champion-sky { position: absolute; inset: 0; pointer-events: none; }
+.champion-rays { position: absolute; left: 50%; top: 62px; width: 720px; height: 720px; margin: -360px 0 0 -360px; background: repeating-conic-gradient(rgba(255, 221, 110, .2) 0 9deg, transparent 9deg 22.5deg); -webkit-mask-image: radial-gradient(circle, #000 0, transparent 46%); mask-image: radial-gradient(circle, #000 0, transparent 46%); animation: champion-spin 70s linear infinite; }
+.champion-rise { position: absolute; bottom: -100px; animation: champion-rise var(--time) linear var(--delay) infinite; }
+.champion-rise .balloon { position: relative; display: block; transform: scale(var(--size)); }
+.champion .confetti { top: -20px; animation: champion-fall var(--time) linear var(--delay) infinite; }
+.champion:not(.is-on) .champion-sky * { animation-play-state: paused; }
+@keyframes champion-spin { to { transform: rotate(360deg); } }
+@keyframes champion-rise { 0% { transform: translate3d(0, 0, 0) rotate(-5deg); } 25% { transform: translate3d(9px, -115px, 0) rotate(4deg); } 50% { transform: translate3d(-4px, -230px, 0) rotate(-4deg); } 75% { transform: translate3d(8px, -345px, 0) rotate(5deg); } 100% { transform: translate3d(0, -460px, 0) rotate(-5deg); } }
+@keyframes champion-fall { 50% { transform: translate3d(var(--sway), 180px, 0) rotate(260deg) rotateX(400deg); } 100% { transform: translate3d(0, 360px, 0) rotate(520deg) rotateX(800deg); } }
+.champion-body { position: relative; display: grid; justify-items: center; padding: 16px 16px 14px; text-align: center; }
+.champion-trophy { width: 92px; height: 84px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); }
+.champion-month { margin: 10px 0 0; color: #ffe08a; font-size: 14px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.champion-title { margin: 4px 0 0; color: #fff; font-size: 22px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.champion-title strong { display: block; color: #ffd447; font-size: 34px; font-weight: 900; letter-spacing: -.02em; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
+.champion-points { margin: 8px 0 0; font-size: 16px; font-weight: 600; }
+.champion-next { margin: 10px 0 0; color: rgba(255, 255, 255, .88); font-size: 14px; }
+.champion-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 14px; padding: 8px 20px; border: 0; border-radius: 999px; background: #ffd447; color: #2a1a6e; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform 160ms var(--ease-out); }
+.champion-btn:active { transform: scale(.95); }
+/* Movimento reduzido: a festa fica, parada, e sem o botão que a faria voar */
+@media (prefers-reduced-motion: reduce) {
+  .champion-btn { display: none; }
+  .champion-rise, .champion .confetti { animation: none; transform: translateY(var(--rest)); }
+  .champion .confetti:nth-child(odd) { transform: translateY(var(--rest)) rotate(35deg); }
+}
+
 /* Desafio do dia: o cartão em destaque no topo do feed */
 .challenge-card { position: relative; overflow: hidden; padding: 18px 18px 14px; border: 0; color: #fff; background: linear-gradient(135deg, #ff6a00 0%, #ee0979 55%, #7b2ff7 100%); box-shadow: 0 10px 28px rgba(238, 9, 121, .28); }
 .challenge-card::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255, 255, 255, .12); pointer-events: none; }

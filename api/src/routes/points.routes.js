@@ -19,6 +19,12 @@ router.get('/scoreboard', handle(async (req, res) => {
   res.json({ success: true, data: await points.scoreboard(req.user, { month: req.query.month }) });
 }));
 
+// A igreja campeã do mês que acabou (só nos 3 primeiros dias do mês; depois, null)
+router.get('/champion', handle(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await points.champion(req.user) });
+}));
+
 // Os pontos do mês de quem vê (para o aviso "+3 pontos")
 router.get('/me', handle(async (req, res) => {
   res.set('Cache-Control', 'no-store');

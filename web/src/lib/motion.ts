@@ -143,6 +143,49 @@ export function celebrate(origin: Origin, colors: string[] = ['--accent', '--suc
   Promise.allSettled(done).then(() => layer.remove());
 }
 
+export const PARTY_COLORS = ['#ffd447', '#ff5d8f', '#4cc9f0', '#7ae582', '#b388ff', '#ff9f43'];
+
+/** Festa na tela inteira: confete a cair e balões a subir, durante uns 6 segundos. Não impede o toque em nada. */
+export function party() {
+  // No máximo três ao mesmo tempo: tocar muitas vezes no botão não trava o celular
+  if (prefersReducedMotion() || document.querySelectorAll('.fx-layer').length > 2) return;
+  const layer = spawnLayer();
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const done: Promise<unknown>[] = [];
+  const any = (min: number, max: number) => min + Math.random() * (max - min);
+
+  // path: a posição em cada momento (t de 0 a 1)
+  const fly = (className: string, color: string, style: Partial<CSSStyleDeclaration>, path: (t: number) => string, duration: number, delay: number) => {
+    const p = document.createElement('span');
+    p.className = className;
+    p.style.setProperty('--c', color);
+    Object.assign(p.style, style);
+    layer.appendChild(p);
+    const frames = Array.from({ length: 9 }, (_, i) => ({ transform: path(i / 8), opacity: i === 8 ? 0 : 1 }));
+    done.push(p.animate(frames, { duration, delay, fill: 'both' }).finished);
+  };
+
+  for (let i = 0; i < Math.min(90, Math.round(width / 5)); i++) {
+    const sway = any(12, 42);
+    const phase = any(0, Math.PI * 2);
+    const turn = any(360, 900) * (i % 2 ? 1 : -1);
+    fly(`confetti is-${i % 3}`, PARTY_COLORS[i % PARTY_COLORS.length], { left: `${any(0, 100)}%`, top: '-20px' },
+      t => `translate3d(${Math.sin(phase + t * Math.PI * 3) * sway}px, ${t * (height + 40)}px, 0) rotate(${turn * t}deg) rotateX(${turn * 1.6 * t}deg)`,
+      any(2600, 4600), any(0, 1500));
+  }
+  // Os balões sobem dos lados: o meio fica livre para ler
+  for (let i = 0; i < 10; i++) {
+    const sway = any(8, 20);
+    const scale = any(1, 1.7);
+    fly('balloon', PARTY_COLORS[(i * 5 + 1) % PARTY_COLORS.length], { left: `${i % 2 ? any(74, 92) : any(1, 18)}%`, bottom: '-110px' },
+      t => `translate3d(${Math.sin(i + t * Math.PI * 2) * sway}px, ${-t * (height + 260)}px, 0) rotate(${Math.sin(i + t * Math.PI * 2) * 5}deg) scale(${scale})`,
+      any(4200, 6200), i * 170 + any(0, 300));
+  }
+
+  Promise.allSettled(done).then(() => layer.remove());
+}
+
 /** Conta até ao valor (relatórios, números de destaque). Parte do valor anterior. */
 export function useCountUp(target: number, duration = 800) {
   const [value, setValue] = useState(() => (prefersReducedMotion() ? target : 0));

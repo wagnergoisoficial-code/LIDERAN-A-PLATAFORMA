@@ -24,6 +24,7 @@ import StoriesBar from '../components/Stories';
 import { RadioStrip } from '../components/Radio';
 import VideoStrip from '../components/VideoStrip';
 import ChallengeCard from '../components/Challenge';
+import ChampionCard from '../components/Champion';
 import VerseCard from '../components/VerseCard';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
@@ -955,10 +956,11 @@ const Feed = () => {
       <h1 className="visually-hidden">{tr('Feed')}</h1>
 
       <div className="feed-main" ref={feedRef}>
-        {/* Topo: stories, o Desafio do dia (o que fazer agora), continue de onde parou, a barra do "Meu dia" e, logo a seguir,
-            o conteúdo das pessoas. Placar, versículo e os outros cartões entram no meio das publicações (ver "cards", acima).
+        {/* Topo: stories, a campeã do mês que acabou (só nos 3 primeiros dias do mês), o Desafio do dia (o que fazer agora),
+            continue de onde parou, a barra do "Meu dia" e, logo a seguir, o conteúdo das pessoas. Placar, versículo e os outros cartões entram no meio das publicações (ver "cards", acima).
             O caixa, a meta e o "Doar" ficam na Comunidade. */}
         {youth && <StoriesBar />}
+        {youth && <ChampionCard />}
         {youth && <ChallengeCard />}
         <ContinueCard userId={user.id} devotionals={extras.devotionals} seen={seen} onOpened={openedDevotional} onAmen={handleLikeDevotional} />
         {youth && (

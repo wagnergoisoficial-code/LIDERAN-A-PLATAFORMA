@@ -274,6 +274,31 @@ const scoreboard = async (user, { month, now = new Date() } = {}) => {
   };
 };
 
+// Nos primeiros dias do mês, o topo do feed festeja a igreja que ganhou o mês que acabou
+const PARTY_DAYS = 3;
+
+/**
+ * A campeã do mês que acabou, só nos primeiros dias do mês (dia de Connecticut); depois, null.
+ * churches: as igrejas que festejam, pelo nome curto ("Sede", "Chicopee": as que pontuam juntas ganham juntas; num
+ * empate, todas as empatadas). mine: o que a própria pessoa somou para elas.
+ */
+const champion = async (user, { now = new Date() } = {}) => {
+  const today = dayOf(now);
+  if (!user?.churchId || Number(today.slice(8)) > PARTY_DAYS) return null;
+  const { churchId } = user;
+  const month = previousMonth(today.slice(0, 7));
+  const congregations = await prisma().congregation.findMany({ where: { churchId }, select: { id: true, name: true, scoreWithId: true }, orderBy: { name: 'asc' } });
+  const { teams } = teamsOf(congregations);
+  if (teams.length < 2) return null;
+  const totals = await totalsByCongregation(churchId, month);
+  const points = Math.max(...teams.map((t) => sumOf(totals, t.ids)));
+  if (points <= 0) return null;
+  const ids = teams.filter((t) => sumOf(totals, t.ids) === points).flatMap((t) => t.ids);
+  const mine = await prisma().pointEvent.aggregate({ where: { userId: user.id, churchId, day: monthBounds(month), congregationId: { in: ids } }, _sum: { points: true } });
+  const label = (id) => shortName(congregations.find((c) => c.id === id).name, congregations.find((c) => c.id !== id).name);
+  return { month, churches: ids.map(label), points, mine: mine._sum.points || 0 };
+};
+
 /**
  * Zerar o campeonato (ex.: no dia do lançamento): apaga todos os pontos da comunidade.
  * Só o líder, e só escrevendo ZERAR. Não dá para desfazer.
@@ -368,4 +393,4 @@ const memberDetail = async (user, memberId, { now = new Date() } = {}) => {
   };
 };
 
-module.exports = { RULES, MISSION, award, revoke, claimForCongregation, scoreboard, reset, me, members, memberDetail, dayOf, monthOf, monthBounds, seasonOf, teamsOf };
+module.exports = { RULES, MISSION, award, revoke, claimForCongregation, scoreboard, champion, reset, me, members, memberDetail, dayOf, monthOf, monthBounds, seasonOf, teamsOf };

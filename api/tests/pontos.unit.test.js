@@ -6,7 +6,7 @@ jest.mock('../src/config/database', () => {
   const match = (e, w) => (!w.userId || e.userId === w.userId) && (!w.churchId || e.churchId === w.churchId) && inRange(e.day, w.day)
     && (!w.action || (w.action.in ? w.action.in.includes(e.action) : e.action === w.action))
     && (!w.refId || e.refId === w.refId)
-    && (w.congregationId === undefined || (w.congregationId === null ? e.congregationId === null : w.congregationId.not === null ? e.congregationId !== null : e.congregationId === w.congregationId));
+    && (w.congregationId === undefined || (w.congregationId === null ? e.congregationId === null : w.congregationId.in ? w.congregationId.in.includes(e.congregationId) : w.congregationId.not === null ? e.congregationId !== null : e.congregationId === w.congregationId));
   const prisma = {
     db,
     user: {
@@ -162,6 +162,51 @@ test('Campeonato do ano: o mês zera, mas os pontos somam na temporada (dez/2026
   expect(board.season.churches.find((c) => c.id === 'sede')).toMatchObject({ points: 30, monthsWon: 1 });
   expect(board.season.months.map((m) => [m.month, m.winnerId])).toEqual([['2026-12', 'sede'], ['2027-01', 'wtb']]);
   expect(points.seasonOf('2028-03')).toEqual({ start: '2028-01', end: '2028-12' });
+});
+
+describe('a festa da campeã do mês que acabou', () => {
+  const ev = (userId, congregationId, day, pts) => db.events.push({ userId, churchId: 'c1', congregationId, action: 'presenca', refId: `${userId}-${day}-${db.events.length}`, day, points: pts });
+  const ana = { id: 'ana', churchId: 'c1', congregationId: 'sede' };
+  const bia = { id: 'bia', churchId: 'c1', congregationId: 'wtb' };
+  // Meio-dia em Connecticut
+  const noon = (y, m, d) => new Date(Date.UTC(y, m - 1, d, 17));
+  const party = (who, now) => points.champion(who, { now });
+  beforeEach(() => { db.congregations.find((c) => c.id === 'chi').scoreWithId = 'sede'; });
+  afterEach(() => { delete db.congregations.find((c) => c.id === 'chi').scoreWithId; });
+
+  test('Sede e Chicopee, que pontuam juntas, ganham juntas; cada um vê o que somou para elas', async () => {
+    ev('ana', 'sede', '2026-12-05', 30); ev('caio', 'chi', '2026-12-31', 25); ev('bia', 'wtb', '2026-12-06', 50);
+    ev('bia', 'wtb', '2027-01-01', 400); ev('ana', 'sede', '2026-11-30', 90); // fora de dezembro: não contam
+    expect(await party(ana, noon(2027, 1, 1))).toEqual({ month: '2026-12', churches: ['Sede', 'Chicopee'], points: 55, mine: 30 });
+    expect(await party(bia, noon(2027, 1, 1))).toEqual({ month: '2026-12', churches: ['Sede', 'Chicopee'], points: 55, mine: 0 });
+  });
+
+  test('do dia 1 ao dia 3, no dia de Connecticut; depois some, e no mês seguinte volta com a nova campeã', async () => {
+    ev('ana', 'sede', '2026-12-05', 30); ev('bia', 'wtb', '2027-01-20', 10);
+    expect(await party(ana, new Date(Date.UTC(2027, 0, 1, 4, 59)))).toBeNull(); // ainda é 31/12 lá
+    expect((await party(ana, new Date(Date.UTC(2027, 0, 1, 5, 0)))).month).toBe('2026-12');
+    expect((await party(ana, new Date(Date.UTC(2027, 0, 4, 4, 59)))).month).toBe('2026-12'); // dia 3, 23h59
+    expect(await party(ana, new Date(Date.UTC(2027, 0, 4, 5, 0)))).toBeNull();
+    expect(await party(ana, noon(2027, 1, 15))).toBeNull();
+    expect(await party(ana, noon(2027, 2, 1))).toMatchObject({ month: '2027-01', churches: ['Waterbury'], points: 10 });
+  });
+
+  test('empate: festejam as duas; mês sem pontos, igreja sozinha ou pessoa sem comunidade: sem festa', async () => {
+    expect(await party(ana, noon(2027, 1, 1))).toBeNull();
+    ev('ana', 'sede', '2026-12-05', 40); ev('bia', 'wtb', '2026-12-06', 40);
+    expect((await party(bia, noon(2027, 1, 1)))).toMatchObject({ churches: ['Sede', 'Chicopee', 'Waterbury'], points: 40, mine: 40 });
+    expect(await party({ id: 'x', churchId: 'outra' }, noon(2027, 1, 1))).toBeNull();
+    expect(await party({ id: 'adm', role: 'admin' }, noon(2027, 1, 1))).toBeNull();
+  });
+
+  test('uma chamada lançada depois ainda conta: a campeã do cartão é sempre a do placar', async () => {
+    ev('ana', 'sede', '2026-12-05', 30); ev('bia', 'wtb', '2026-12-06', 20);
+    const now = noon(2027, 1, 2);
+    expect((await party(bia, now)).churches).toEqual(['Sede', 'Chicopee']);
+    await points.award({ userId: 'bia', action: 'visitante', refId: 'v1', day: '2026-12-31' });
+    expect((await party(bia, now)).churches).toEqual(['Waterbury']);
+    expect((await points.scoreboard(bia, { now })).lastChampion).toMatchObject({ name: 'UMADBRÁS Waterbury', month: '2026-12' });
+  });
 });
 
 test('Chicopee pontua junto com a Sede: uma linha só, a soma das duas, e é a linha de quem é de Chicopee', async () => {
