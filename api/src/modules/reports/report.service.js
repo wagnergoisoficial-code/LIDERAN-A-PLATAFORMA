@@ -281,6 +281,24 @@ class ReportService {
     return tr('{0}{1} denunciou {2}', reporter.name, reporter.role === 'guardian' ? tr(' (responsável)') : '', trData(TYPE_LABELS[report.targetType]));
   }
 
+  // Líder denunciado não vê a denúncia nem quem a fez: fica com os outros líderes e os administradores (os mesmos que
+  // notifyLeaders avisa). Se não houver mais ninguém, ele continua a vê-la: nenhuma denúncia fica sem dono.
+  async hiddenFrom(user, church) {
+    const others = await this.prisma.user.count({
+      where: {
+        id: { not: user.id },
+        status: 'active',
+        OR: [{ role: 'admin' }, { churchId: church.id, role: 'leader' }, ...(church.leaderID ? [{ id: church.leaderID }] : [])],
+      },
+    });
+    return others > 0;
+  }
+
+  // Sem o "null", o banco deixaria de fora as denúncias sem uma pessoa denunciada (o chat da comunidade inteiro)
+  async visibleTo(user, church) {
+    return (await this.hiddenFrom(user, church)) ? { OR: [{ targetUserId: null }, { targetUserId: { not: user.id } }] } : {};
+  }
+
   async findManageable(user, reportId) {
     const report = await this.prisma.report.findUnique({
       where: { id: reportId },
@@ -292,6 +310,7 @@ class ReportService {
     });
     if (!report) throw new NotFoundError(tr('Denúncia não encontrada'));
     if (!canManageChurch(user, report.church)) throw new NotFoundError(tr('Denúncia não encontrada'));
+    if (report.targetUserId === user.id && await this.hiddenFrom(user, report.church)) throw new NotFoundError(tr('Denúncia não encontrada'));
     return report;
   }
 
@@ -320,7 +339,7 @@ class ReportService {
     if (!church || !canManageChurch(user, church)) throw new ForbiddenError(tr('Apenas os líderes desta comunidade veem as denúncias'));
 
     const reports = await this.prisma.report.findMany({
-      where: { churchId: id, ...(STATUSES.includes(status) && { status }) },
+      where: { churchId: id, ...(STATUSES.includes(status) && { status }), ...(await this.visibleTo(user, church)) },
       include: {
         reporter: { select: USER_BRIEF },
         targetUser: { select: { ...USER_BRIEF, suspendedUntil: true } },
@@ -356,7 +375,7 @@ class ReportService {
     if (!id) return 0;
     const church = await this.prisma.church.findUnique({ where: { id } });
     if (!church || !canManageChurch(user, church)) return 0;
-    return this.prisma.report.count({ where: { churchId: id, status: 'open' } });
+    return this.prisma.report.count({ where: { churchId: id, status: 'open', ...(await this.visibleTo(user, church)) } });
   }
 }
 
