@@ -21,7 +21,7 @@ window.EN_CANAA = {
   'Contra': 'Against',
   'Hora do resultado, todo dia': 'Results time, every day',
   'São 7 noites. Dois reis do computador também disputam o mapa.': 'It lasts 7 nights. Two computer kings also fight for the map.',
-  '<b>Junte pelo menos 5 jovens em cada igreja.</b> Ao tocar em Começar, os jovens das duas já veem o jogo.': '<b>Get at least 5 young people from each church.</b> When you tap Start, the youth from both churches will see the game right away.',
+  '<b>Junte pelo menos 5 jovens em cada igreja.</b> Ao tocar em Começar, os jovens das duas já podem jogar.': '<b>Get at least 5 young people from each church.</b> When you tap Start, the youth from both churches can play right away.',
   'Começar': 'Start',
   'jovem jogou pela sua igreja': 'person played for your church',
   'jovens jogaram pela sua igreja': 'people played for your church',

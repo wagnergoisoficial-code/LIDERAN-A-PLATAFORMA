@@ -77,7 +77,7 @@ window.AoVivo = (K) => {
   };
   const forma = (titulo) => {
     const op = (i) => V.teams.map((t, k) => `<option value="${esc(t.id)}" ${k === i ? 'selected' : ''}>${esc(t.name)}</option>`).join(''), h = V.hours;
-    return `<div class="forma"><h2>${titulo}</h2><label>${tr('Uma igreja')}<select id="ta">${op(0)}</select></label><label>${tr('Contra')}<select id="tb">${op(1)}</select></label><label>${tr('Hora do resultado, todo dia')}<select id="hora">${Array.from({ length: h[1] - h[0] + 1 }, (_, i) => h[0] + i).map((x) => `<option value="${x}" ${x === 21 ? 'selected' : ''}>${horaJogo(x)}</option>`).join('')}</select></label><p>${tr('São 7 noites. Dois reis do computador também disputam o mapa.')}</p><p>${tr('<b>Junte pelo menos 5 jovens em cada igreja.</b> Ao tocar em Começar, os jovens das duas já veem o jogo.')}</p>${erro ? `<p class="erro">${esc(erro)}</p>` : ''}<button class="bt" data-a="comeca">${tr('Começar')}</button></div>`;
+    return `<div class="forma"><h2>${titulo}</h2><label>${tr('Uma igreja')}<select id="ta">${op(0)}</select></label><label>${tr('Contra')}<select id="tb">${op(1)}</select></label><label>${tr('Hora do resultado, todo dia')}<select id="hora">${Array.from({ length: h[1] - h[0] + 1 }, (_, i) => h[0] + i).map((x) => `<option value="${x}" ${x === 21 ? 'selected' : ''}>${horaJogo(x)}</option>`).join('')}</select></label><p>${tr('São 7 noites. Dois reis do computador também disputam o mapa.')}</p><p>${tr('<b>Junte pelo menos 5 jovens em cada igreja.</b> Ao tocar em Começar, os jovens das duas já podem jogar.')}</p>${erro ? `<p class="erro">${esc(erro)}</p>` : ''}<button class="bt" data-a="comeca">${tr('Começar')}</button></div>`;
   };
 
   /* ─── a noite que passou ─── */
