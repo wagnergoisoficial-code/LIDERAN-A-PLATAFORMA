@@ -590,8 +590,6 @@ export const api = {
   getMyDay: (day?: string) => request(`/points/day${day ? `?d=${encodeURIComponent(day)}` : ''}`),
   // Jogos: Quiz da Bíblia
   getQuiz: () => request('/games/quiz'),
-  // Conquista de Canaã: a semana em andamento e se a minha igreja está jogando
-  getCanaa: () => request('/games/canaa'),
   startQuiz: (level: number) => request('/games/quiz/rounds', { method: 'POST', body: JSON.stringify({ level }) }),
   getQuizQuestion: (roundId: string) => request(`/games/quiz/rounds/${encodeURIComponent(roundId)}/question`),
   answerQuiz: (roundId: string, choice: number | null) => request(`/games/quiz/rounds/${encodeURIComponent(roundId)}/answer`, { method: 'POST', body: JSON.stringify({ choice }) }),

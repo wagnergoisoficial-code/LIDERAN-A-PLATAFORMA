@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { GAMES } from '../games';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/api';
 import { tr } from '../lib/i18n';
 
 /** Jogos: a pasta que vai recebendo os jogos da Fourux, um por um. */
@@ -11,15 +10,7 @@ const Games = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const leader = user?.role === 'leader' || user?.role === 'admin';
-  // Conquista de Canaã em teste: aparece também para os jovens das duas igrejas que estão jogando
-  const [playing, setPlaying] = useState(false);
-  useEffect(() => {
-    if (leader) return;
-    let alive = true;
-    api.getCanaa().then(r => { if (alive) setPlaying((r?.data?.war?.side ?? -1) >= 0); }).catch(() => {});
-    return () => { alive = false; };
-  }, [leader]);
-  const games = GAMES.filter(g => !g.testing || leader || (g.id === 'canaa' && playing));
+  const games = GAMES.filter(g => !g.testing || leader);
   return (
     <div className="page is-narrow games-page">
       <button type="button" className="ghost-btn" style={{ paddingLeft: 0, marginBottom: '8px' }} onClick={() => navigate('/')}>
@@ -42,7 +33,7 @@ const Games = () => {
                 <span className="games-tile-icon" aria-hidden="true"><Icon name={g.icon as any} size={26} /></span>
                 <strong>{g.title}</strong>
                 <span className="muted">{g.description}</span>
-                {g.testing && leader && <span className="games-tile-points">{tr('Em teste, só a liderança e quem está jogando veem')}</span>}
+                {g.testing && leader && <span className="games-tile-points">{tr('Em teste, só a liderança vê')}</span>}
                 {g.points && <span className="games-tile-points">{g.points}</span>}
               </>
             );
